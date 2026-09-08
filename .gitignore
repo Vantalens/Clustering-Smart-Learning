@@ -1,0 +1,79 @@
+# Python caches, tooling, and local environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+*.egg-info/
+.eggs/
+
+# JavaScript dependencies and tooling caches
+node_modules/
+.pnpm-store/
+.npm/
+.yarn/cache/
+.yarn/unplugged/
+.turbo/
+.vite/
+.eslintcache
+
+# Generated build and framework output
+/build/
+/dist/
+.next/
+.nuxt/
+.output/
+coverage/
+
+# Runtime data and logs
+*.log
+logs/
+*.pid
+*.sqlite
+*.sqlite3
+*.db
+uploads/
+
+# Reproducible project-generated artifacts
+/clustering_outputs/
+/K-Means智能教学平台竞品分析报告.docx
+/K-Means智能可视化教学平台计划案_百度千帆版.docx
+
+# Local build and rendering workspaces
+.plan_render*/
+.report_work/
+
+# Office temporary lock files
+~$*
+
+# Editor and operating-system metadata
+.idea/
+.vscode/
+.fleet/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Secrets, credentials, and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
