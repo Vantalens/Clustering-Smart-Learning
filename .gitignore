@@ -47,8 +47,6 @@ uploads/
 
 # Reproducible project-generated artifacts
 /clustering_outputs/
-/K-Means智能教学平台竞品分析报告.docx
-/K-Means智能可视化教学平台计划案_百度千帆版.docx
 
 # Local build and rendering workspaces
 .plan_render*/
