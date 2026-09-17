@@ -1,6 +1,6 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台需求追踪矩阵
 
-版本：v0.2.0
+版本：v0.3.0
 状态：待评审
 适用年度：2027 年度四川大学大学生创新训练计划
 Owner：卢欣悦
@@ -12,28 +12,28 @@ Reviewer：尧望
 
 - REQ、FLOW、TASK、API、TEST、REL 和风险编号不得复用；新增 2027 年度申报边界与创新研究项必须保持可追踪。
 - 状态只允许 `todo`、`in_progress`、`in_review`、`done`、`blocked`。
-- TASK 进入 `in_progress` 前补充 codegraph 查询；进入 `in_review` 前补充实际 Review、Issue、覆盖率和证据。
+- TASK 进入 `in_progress` 前补充 `rg` 与静态调用关系检查；进入 `in_review` 前补充实际 Review、Issue、覆盖率和证据。
 - 计划路径不能作为完成证据；只有实际命令、报告、截图、日志、SHA 或签署记录可填入证据字段。
 
 ## 2. 正向追踪矩阵
 
-| REQ | FLOW | TASK | API/组件 | TEST | REL | 主模块 | Reviewer | Impact/Codegraph | Review/Issue/Coverage | 状态 |
+| REQ | FLOW | TASK | API/组件 | TEST | REL | 主模块 | Reviewer | Impact/Static Check | Review/Issue/Coverage | 状态 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| REQ-001 | FLOW-001 | TASK-005,014,015 | API-001–004；auth pages/guards | TEST-001,002 | REL-002 | auth | 尧望 | 待工程索引 | 待实际记录 | todo |
-| REQ-002 | FLOW-002,007 | TASK-015,020,033 | API-005,006；learning map | TEST-003,017 | REL-002,005 | learning | 卢欣悦 | 待工程索引 | 待实际记录 | todo |
-| REQ-003 | FLOW-003 | TASK-004,010–013 | API-013–017；canvas/controls/metrics/timeline | TEST-005,006 | REL-001 | frontend/experiments | 尧望 | 待工程索引 | 待实际记录 | todo |
-| REQ-004 | FLOW-003 | TASK-006–010 | API-013–017；algorithm engine | TEST-004–006 | REL-001 | algorithm | 尧望 | 待工程索引 | 待实际记录 | todo |
-| REQ-005 | FLOW-002,003,006 | TASK-004,005,016–020 | API-007–012,018,019；event collector/replay | TEST-007–009 | REL-002 | sessions/events | 尧望 | 待工程索引 | 待实际记录 | todo |
-| REQ-006 | FLOW-004 | TASK-021–026 | API-018–023；Tutor/knowledge/LLMProvider | TEST-010–012 | REL-003 | tutor | 尧望 | 待工程索引 | 待实际记录 | todo |
-| REQ-007 | FLOW-004,005 | TASK-004,024,027 | API-021,024,025；action executor/card | TEST-013 | REL-003 | actions | 尧望 | 待工程索引 | 待实际记录 | todo |
-| REQ-008 | FLOW-005 | TASK-017,028–030 | API-011,012；observer/policy | TEST-014,015 | REL-005 | observer/policy | 尧望 | 待工程索引 | 待实际记录 | todo |
-| REQ-009 | FLOW-007 | TASK-005,024,031 | API-005,006；evidence/mastery/review | TEST-016 | REL-005 | evidence/learning | 刘可欣 | 待工程索引 | 待实际记录 | todo |
-| REQ-010 | FLOW-007 | TASK-033,034 | API-017；challenge/prediction/reflection | TEST-017 | REL-005 | challenge | 尧望 | 待工程索引 | 待实际记录 | todo |
-| REQ-011 | FLOW-008 | TASK-005,035,036 | API-026–028；research export CLI | TEST-018,019 | REL-005 | research | 卢欣悦 | 待工程索引 | 待实际记录 | todo |
-| REQ-012 | FLOW-009 | TASK-002,003,022,025,032,037–040 | 全部 API 通用协议；infra/audit/fallback | TEST-020–023 | REL-001–005 | infra/quality | 卢欣悦 | 待工程索引 | 待实际记录 | todo |
-| REQ-013 | FLOW-010 | TASK-001,041,047,048 | 年度来源登记、容量表、申报证据包 | TEST-024,030,031 | REL-005 | research/docs | 卢欣悦 | 待工程索引 | 待实际记录 | todo |
-| REQ-014 | FLOW-003,004,007 | TASK-042–046 | DiagnosticEvidence、ContrastExperiment、算法事实校验 | TEST-025–029,031 | REL-003–005 | algorithm/tutor | 刘可欣 | 待工程索引 | 待实际记录 | todo |
-| REQ-015 | FLOW-003,007 | TASK-042,044–048 | 六类算法能力矩阵、TransferAssessment、测评模式 | TEST-025,027–031 | REL-003–005 | curriculum/research | 刘可欣 | 待工程索引 | 待实际记录 | todo |
+| REQ-001 | FLOW-001 | TASK-005,014,015 | API-001–004；auth pages/guards | TEST-001,002 | REL-002 | auth | 尧望 | 待静态检查 | 待实际记录 | todo |
+| REQ-002 | FLOW-002,007 | TASK-015,020,033 | API-005,006；learning map | TEST-003,017 | REL-002,005 | learning | 卢欣悦 | 待静态检查 | 待实际记录 | todo |
+| REQ-003 | FLOW-003 | TASK-004,010–013 | API-013–017；canvas/controls/metrics/timeline | TEST-005,006 | REL-001 | frontend/experiments | 尧望 | 待静态检查 | 待实际记录 | todo |
+| REQ-004 | FLOW-003 | TASK-006–010 | API-013–017；algorithm engine | TEST-004–006 | REL-001 | algorithm | 尧望 | 待静态检查 | 待实际记录 | todo |
+| REQ-005 | FLOW-002,003,006 | TASK-004,005,016–020 | API-007–012,018,019；event collector/replay | TEST-007–009 | REL-002 | sessions/events | 尧望 | 待静态检查 | 待实际记录 | todo |
+| REQ-006 | FLOW-004 | TASK-021–026 | API-018–023；Tutor/knowledge/LLMProvider | TEST-010–012 | REL-003 | tutor | 尧望 | 待静态检查 | 待实际记录 | todo |
+| REQ-007 | FLOW-004,005 | TASK-004,024,027 | API-021,024,025；action executor/card | TEST-013 | REL-003 | actions | 尧望 | 待静态检查 | 待实际记录 | todo |
+| REQ-008 | FLOW-005 | TASK-017,028–030 | API-011,012；observer/policy | TEST-014,015 | REL-005 | observer/policy | 尧望 | 待静态检查 | 待实际记录 | todo |
+| REQ-009 | FLOW-007 | TASK-005,024,031 | API-005,006；evidence/mastery/review | TEST-016 | REL-005 | evidence/learning | 刘可欣 | 待静态检查 | 待实际记录 | todo |
+| REQ-010 | FLOW-007 | TASK-033,034 | API-017；challenge/prediction/reflection | TEST-017 | REL-005 | challenge | 尧望 | 待静态检查 | 待实际记录 | todo |
+| REQ-011 | FLOW-008 | TASK-005,035,036 | API-026–028；research export CLI | TEST-018,019 | REL-005 | research | 卢欣悦 | 待静态检查 | 待实际记录 | todo |
+| REQ-012 | FLOW-009 | TASK-002,003,022,025,032,037–040 | 全部 API 通用协议；infra/audit/fallback | TEST-020–023 | REL-001–005 | infra/quality | 卢欣悦 | 待静态检查 | 待实际记录 | todo |
+| REQ-013 | FLOW-010 | TASK-001,041,047,048 | 年度来源登记、容量表、申报证据包 | TEST-024,030,031 | REL-005 | research/docs | 卢欣悦 | 待静态检查 | 待实际记录 | todo |
+| REQ-014 | FLOW-003,004,007 | TASK-042–046 | DiagnosticEvidence、ContrastExperiment、算法事实校验 | TEST-025–029,031 | REL-003–005 | algorithm/tutor | 刘可欣 | 待静态检查 | 待实际记录 | todo |
+| REQ-015 | FLOW-003,007 | TASK-042,044–048 | 六类算法能力矩阵、TransferAssessment、测评模式 | TEST-025,027–031 | REL-003–005 | curriculum/research | 刘可欣 | 待静态检查 | 待实际记录 | todo |
 
 ## 3. 流程反向覆盖
 
@@ -72,5 +72,6 @@ Reviewer：尧望
 
 ## 6. 变更记录
 
+- v0.3.0（2026-09-17）：将影响面检查字段统一为静态检查，并标注 S0 延后任务的计划状态。
 - v0.2.0（2026-09-12）：增加 2027 年度证据边界、创新研究与六类算法覆盖的追踪链路。
 - v0.1.0（2026-09-11）：建立 12 条需求的端到端计划映射和反向流程覆盖。

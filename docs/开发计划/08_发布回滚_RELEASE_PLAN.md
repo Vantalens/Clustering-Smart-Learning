@@ -1,6 +1,6 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台发布与回滚计划
 
-版本：v0.2.0
+版本：v0.3.0
 状态：待评审
 适用年度：2027 年度四川大学大学生创新训练计划
 Owner：尧望
@@ -10,11 +10,11 @@ Reviewer：卢欣悦
 
 | REL | 候选版本 | 计划周 | 内容 | 目标环境 | 当前状态 |
 |---|---|---:|---|---|---|
-| REL-001 | `v0.1.0-alpha.1` | W6 | 确定性算法与可视化基础 | dev 演示 | todo |
-| REL-002 | `v0.1.0-alpha.2` | W10 | 账号、会话、事件与恢复 | dev 演示 | todo |
-| REL-003 | `v0.1.0-beta.1` | W15 | 自由对话、Harness 和教学动作 | test 候选预演 | todo |
-| REL-004 | `v0.1.0-rc.1` | W23 | 完整闭环发布候选 | test | todo |
-| REL-005 | `v0.1.0` | W24 | 首期可交付版本 | release | todo |
+| REL-001 | `v0.1.0-alpha.1` | W6 | 确定性算法与可视化基础 | main 演示 | todo |
+| REL-002 | `v0.1.0-alpha.2` | W10 | 账号、会话、事件与恢复 | main 演示 | todo |
+| REL-003 | `v0.1.0-beta.1` | W15 | 自由对话、Harness 和教学动作 | main 候选预演 | todo |
+| REL-004 | `v0.1.0-rc.1` | W23 | 完整闭环发布候选 | main + RC Tag | todo |
+| REL-005 | `v0.1.0` | W24 | 首期可交付版本 | main + 签名 Tag | todo |
 
 版本号是计划目标，不表示 Tag 已创建。实际发布号如变更，必须同步追踪矩阵和评审记录。
 
@@ -22,33 +22,32 @@ Reviewer：卢欣悦
 
 ```mermaid
 flowchart LR
-    Work[feature fix refactor] -->|squash PR| Dev[dev]
-    Dev -->|freeze selected SHA| RC[rc/vX.Y.Z]
-    RC -->|merge commit PR| Test[test]
-    RC -->|same verified head merge PR| Release[release]
-    Release -->|signed SemVer tag| Prod[production]
+    Work[feature fix refactor] -->|squash PR| Main[main]
+    Main -->|freeze selected SHA| RC[rc/vX.Y.Z Tag]
+    RC -->|test evidence| Verify[验收记录]
+    Verify -->|signed SemVer Tag| Prod[production]
 ```
 
-- `dev` 执行构建、静态/类型检查、受影响单元与契约测试。
-- `test` 只接收活动 RC，并执行集成、E2E、安全、隐私、性能、回归和部署验证。
-- `release` 只接收已验收的同一 RC 或紧急 hotfix；生产以签名 Tag 和构建摘要为准。
+- `main` PR 执行构建、静态/类型检查、受影响单元、契约和集成测试。
+- 发布候选使用 `main` 的固定 SHA，执行集成、E2E、安全、隐私、性能、回归和部署验证。
+- 生产以 `main` 上的签名 SemVer Tag 和构建摘要为准。
 
 ## 3. RC 冻结与验证
 
-发布负责人从明确的 `dev` SHA 创建唯一活动 `rc/v<version>`，登记：包含的 REQ/TASK/PR/commit、排除项、迁移版本、配置、构建摘要和回滚基线。
+发布负责人从明确的 `main` SHA 创建 `rc/v<version>` 发布候选 Tag，登记：包含的 REQ/TASK/PR/commit、排除项、迁移版本、配置、构建摘要和回滚基线。
 
-测试发现缺陷时，从 `dev` 创建修复分支并 squash 合回 `dev`，再把该修复提交通过 PR 回补活动 RC。若回补冲突或依赖 RC 外提交，RC 标记 blocked 并重新冻结，禁止扩大范围或直接修复 `test`。
+测试发现缺陷时，从 `main` 创建修复分支并通过 PR 合回 `main`，再以新的提交 SHA 重新生成发布候选证据。若修复改变候选范围，旧候选标记 `blocked`，禁止绕过 `main` 检查直接发布。
 
 ## 4. 发布前检查
 
 - [ ] Gate-2 已签署，P0/P1、安全和数据阻断项为 0 或有有效豁免。
-- [ ] RC 头部 SHA 与 `test` 验证记录一致。
+- [ ] 发布候选 Tag 指向的 `main` SHA 与测试记录一致。
 - [ ] 构建产物及依赖/镜像摘要已归档。
 - [ ] 数据库备份、迁移和 downgrade 已在代表性环境演练。
 - [ ] 环境变量、密钥来源和日志脱敏已检查。
 - [ ] 核心 E2E、Harness 50 条评估、安全、隐私、性能和恢复测试达标。
 - [ ] 监控、告警、值守人、观察窗口和回滚阈值已生效。
-- [ ] release PR 包含风险、测试、评审、RC/test SHA 和回滚步骤。
+- [ ] 发布记录包含风险、测试、评审、main SHA、发布 Tag 和回滚步骤。
 - [ ] 发布负责人完成节点 E 签署；当前所有项均未执行，不得预勾选。
 
 ## 5. 灰度 监控与回滚
@@ -66,13 +65,13 @@ flowchart LR
 
 ## 6. Hotfix 与回流
 
-hotfix 从 `release` 创建，只包含恢复服务所需最小改动；必要测试与紧急审批后 merge commit 合入 `release` 并创建签名 PATCH Tag。相同 hotfix 必须分别通过 PR 回流 `dev` 和活动 RC；任何回流失败都阻断相关分支后续晋级。
+hotfix 从 `main` 创建，只包含恢复服务所需最小改动；必要测试与紧急审批后通过 PR 合入 `main` 并创建签名 PATCH Tag。发布候选需重新执行受影响验证，不设置额外回流分支。
 
 ## 7. 发布记录模板
 
 - REL ID / 版本：
 - 发布时间与观察窗口：
-- 源 RC、`dev` 基线、RC 头部、`test` 合并、`release` 合并 SHA：
+- 发布候选 Tag、`main` 基线 SHA、测试记录 SHA、发布 Tag SHA：
 - 签名 Tag 与构建摘要：
 - 变更与排除项：
 - 数据迁移/配置变化：
@@ -85,5 +84,6 @@ hotfix 从 `release` 创建，只包含恢复服务所需最小改动；必要�
 
 ## 8. 变更记录
 
+- v0.3.0（2026-09-17）：统一为 main-only 发布候选 Tag、同 SHA 测试证据和回滚记录。
 - v0.2.0（2026-09-12）：明确内部 RC 节奏与 2027 年学校节点的年度边界。
 - v0.1.0（2026-09-11）：建立首期版本、环境晋级、回滚和 hotfix 基线。
