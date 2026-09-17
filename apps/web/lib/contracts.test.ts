@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  isExperimentFrame,
+  isExperimentSnapshotExport,
+  isLearningEvent,
+  isTeachingAction,
+  isTutorStreamEvent,
+  type TeachingActionPayload,
+} from "@clustering/contracts";
+import invalidContracts from "../../../packages/contracts/fixtures/invalid-public-contracts.json";
+import validContracts from "../../../packages/contracts/fixtures/valid-public-contracts.json";
+
+function actionLabel(action: TeachingActionPayload): string {
+  switch (action.type) {
+    case "highlight_points":
+    case "highlight_centroids":
+    case "show_distance_lines":
+    case "focus_iteration":
+    case "show_metric":
+    case "pause_animation":
+    case "create_prediction_prompt":
+    case "suggest_parameter":
+    case "suggest_scenario":
+      return action.type;
+    default: {
+      const exhaustive: never = action;
+      return exhaustive;
+    }
+  }
+}
+
+const allActionPayloads = [
+  { type: "highlight_points", pointIds: ["p1"] },
+  { type: "highlight_centroids", centroidIds: ["c1"] },
+  { type: "show_distance_lines", pointIds: ["p1"] },
+  { type: "focus_iteration", iteration: 0 },
+  { type: "show_metric", metric: "inertia" },
+  { type: "pause_animation" },
+  { type: "create_prediction_prompt", prompt: "先预测中心移动方向" },
+  { type: "suggest_parameter", name: "k", value: 3, reason: "比较不同 K" },
+  { type: "suggest_scenario", scenarioId: "outlier-v1", reason: "观察异常值" },
+] as const satisfies readonly TeachingActionPayload[];
+
+describe("public contract golden fixtures", () => {
+  it("accepts the shared valid payloads", () => {
+    expect(isExperimentFrame(validContracts.experimentFrame)).toBe(true);
+    expect(isExperimentSnapshotExport(validContracts.experimentSnapshot)).toBe(true);
+    expect(isLearningEvent(validContracts.learningEvent)).toBe(true);
+    expect(validContracts.teachingActions.every(isTeachingAction)).toBe(true);
+    expect(validContracts.tutorStreamEvents.every(isTutorStreamEvent)).toBe(true);
+  });
+
+  it("rejects every shared invalid payload", () => {
+    const guards: Record<string, (value: unknown) => boolean> = {
+      experimentFrame: isExperimentFrame,
+      learningEvent: isLearningEvent,
+      teachingAction: isTeachingAction,
+      tutorStreamEvent: isTutorStreamEvent,
+    };
+
+    for (const testCase of invalidContracts) {
+      expect(guards[testCase.contract](testCase.payload), testCase.reason).toBe(false);
+    }
+  });
+
+  it("rejects non-finite numbers", () => {
+    expect(
+      isExperimentFrame({
+        ...validContracts.experimentFrame,
+        payload: { score: Number.NaN },
+      }),
+    ).toBe(false);
+    expect(
+      isExperimentSnapshotExport({
+        ...validContracts.experimentSnapshot,
+        dataset: {
+          ...validContracts.experimentSnapshot.dataset,
+          points: [{ id: "p1", x: Number.POSITIVE_INFINITY, y: 0 }],
+        },
+      }),
+    ).toBe(false);
+  });
+
+  it("keeps the teaching action union exhaustive", () => {
+    expect(allActionPayloads.map(actionLabel)).toEqual(allActionPayloads.map((action) => action.type));
+  });
+});
