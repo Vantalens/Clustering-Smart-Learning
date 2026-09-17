@@ -1,8 +1,8 @@
 # S0 工程基线阶段记录
 
 日期：2026-09-17  
-release 基线提交：`81ed4ab`  
-PR #4 源分支：`codex/main-only-cleanup`；源提交：`b615184`  
+release 基线提交：`81ed4ab`
+PR #4 源分支：`codex/main-only-cleanup`；源提交：`b615184`
 合并目标分支：`main`；PR：#4；当前合并提交：`090f978`
 状态：Gate-1 已由项目 Owner 批准通过；遗留审计项待补
 
