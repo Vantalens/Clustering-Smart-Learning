@@ -13,6 +13,8 @@ htmlcov/
 .hypothesis/
 .ipynb_checkpoints/
 .venv/
+.uv-cache/
+.pip-audit-cache/
 venv/
 env/
 *.egg-info/
@@ -20,6 +22,7 @@ env/
 
 # JavaScript dependencies and tooling caches
 node_modules/
+*.tsbuildinfo
 .pnpm-store/
 .npm/
 .yarn/cache/
