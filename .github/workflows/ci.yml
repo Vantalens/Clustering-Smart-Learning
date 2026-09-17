@@ -26,7 +26,7 @@ jobs:
       - run: uv run ruff check apps/api scripts workers
       - run: uv run pytest --cov=apps/api/app --cov-report=term-missing --cov-fail-under=80
       - run: uv run --with pip-audit==2.9.0 pip-audit --strict --cache-dir .pip-audit-cache
-      - run: python clustering_algorithms.py --demo
+      - run: uv run python clustering_algorithms.py --demo
 
   web:
     runs-on: ubuntu-latest
@@ -50,8 +50,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
