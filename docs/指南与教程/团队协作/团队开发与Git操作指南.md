@@ -543,7 +543,7 @@ git push -u origin docs/clarify-installation
 本项目采用单一 `main` 长期分支。开发集成、验收和发布基线均围绕 `main` 的可审计提交完成；测试环境和发布候选使用固定提交 SHA、CI 记录和 Tag 表达，不创建额外长期环境分支。
 
 ```text
-feature/* → main
+agent/* → main
 ```
 
 工作分支合并后删除；`main` 负责保存唯一长期基线，发布候选和回滚点由 Tag 及测试证据记录。
@@ -552,12 +552,10 @@ feature/* → main
 
 | 分支 | 主要职责 | 允许进入的内容 | 典型门禁 |
 | --- | --- | --- | --- |
-| `main` | 唯一长期集成、验收和发布基线 | 通过 PR 检查并获批准的功能、修复和重构 | 构建、静态/类型检查、测试、Review、发布记录 |
-| `feature/*` | 单项功能或文档任务 | 与一个任务边界对应的可审查改动 | 本地验证、影响面检查、PR |
-| `fix/*` | 缺陷修复 | 最小范围修复及其回归测试 | 受影响测试、PR、回滚说明 |
-| `refactor/*` | 结构调整 | 不改变既有行为的明确重构 | 全量受影响检查、PR |
+| `main` | 唯一长期集成、验收和发布基线 | 通过 PR 和 CI 检查的任务改动 | 构建、静态/类型检查、测试、发布记录 |
+| `agent/*` | 单项功能、修复、重构或文档任务 | 与一个任务边界对应的可审查改动 | 本地验证、影响面检查、PR、CI |
 
-`main` 应受保护。开发者在短期工作分支修改，通过 PR 合入 `main`，不直接在 `main` 提交或推送。
+`main` 应受保护。开发者从最新 `main` 创建 `agent/<任务说明>` 短期工作分支，通过 PR 和 CI 合入 `main`，不直接在 `main` 提交或推送。本项目不设置 Reviewer 数量作为强制合并门禁，由 Owner 完成检查和合并。
 
 ### 7.3 正向交付
 
@@ -566,10 +564,10 @@ feature/* → main
 ```powershell
 git switch main
 git pull --ff-only origin main
-git switch -c feature/search-filter
+git switch -c agent/search-filter
 ```
 
-完成后通过 `feature/search-filter → main` PR 合并。PR 必须记录源分支、目标分支、纳入范围、验证结果、已知风险和回退方式。发布候选从已合入 `main` 的固定 SHA 创建 Tag，不创建长期候选分支。
+完成后通过 `agent/search-filter → main` PR 合并。PR 必须记录源分支、目标分支、纳入范围、验证结果、已知风险和回退方式。发布候选从已合入 `main` 的固定 SHA 创建 Tag，不创建长期候选分支。
 
 ### 7.4 并行开发和批次边界
 
@@ -577,27 +575,27 @@ git switch -c feature/search-filter
 
 ### 7.5 测试缺陷
 
-测试缺陷从最新 `main` 创建临时修复分支：
+测试缺陷从最新 `main` 创建临时 `agent/*` 修复分支：
 
 ```powershell
 git switch main
 git pull --ff-only origin main
-git switch -c fix/test-empty-result
+git switch -c agent/test-empty-result
 ```
 
 修复通过 PR 合回 `main` 后，以新的提交 SHA 重新生成受影响的测试和发布候选证据。不得在已冻结的 Tag 或已发布提交上直接修复，也不需要在环境分支之间回流。
 
 ### 7.6 发布阶段缺陷和 Hotfix
 
-正式版本的紧急问题从 `main` 创建 `hotfix/*`：
+正式版本的紧急问题也从 `main` 创建 `agent/*`：
 
 ```powershell
 git switch main
 git pull --ff-only origin main
-git switch -c hotfix/session-expiry
+git switch -c agent/session-expiry
 ```
 
-Hotfix 必须保持最小范围，验证并审批后通过 PR 合入 `main`，再创建新的 PATCH Tag。回滚以最近一次已验证 Tag 为准，不设置额外长期回流分支。
+紧急修复必须保持最小范围，验证后通过 PR 合入 `main`，再创建新的 PATCH Tag。回滚以最近一次已验证 Tag 为准，不设置额外长期回流分支。
 
 ### 7.7 Cherry pick 的边界
 
