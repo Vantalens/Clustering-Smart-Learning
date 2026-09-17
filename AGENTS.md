@@ -50,10 +50,11 @@
 
 ## 5. Git 与交付
 
-本项目采用 `main-only` 分支模型：`main` 是唯一长期分支，功能和修复从 `main` 创建短生命周期的 `feature/*`、`fix/*` 或 `refactor/*` 分支，并通过 PR 合回 `main`。测试证据、发布记录、SemVer Tag 和回滚 Tag 负责环境晋级与发布审计。若项目尚未初始化 Git，应明确说明无法执行分支、PR、diff 和 commit 门禁，不得伪造完成记录。
+本项目采用 `main-only` 分支模型：`main` 是唯一长期分支，任务从最新 `main` 创建短生命周期的 `agent/<任务说明>` 分支，并通过 PR 和 CI 检查后由项目 Owner 合回 `main`。不设置 GitHub Reviewer 数量作为强制合并门禁；`main` 仍要求 CI 通过，并禁止直接 push、强推和删除。测试证据、发布记录、SemVer Tag 和回滚 Tag 负责环境晋级与发布审计。若项目尚未初始化 Git，应明确说明无法执行分支、PR、diff 和 commit 门禁，不得伪造完成记录。
 
 完成任务时至少说明：修改文件、验证结果、审核结论、未解决风险、规范门禁适用情况，以及是否完成 Git 操作。
 
 ## 6. 变更记录
 
+- v1.1.0（2026-09-17）：采用 `main` + 短生命周期 `agent/*` + PR/CI/Owner 协作策略，不设置 Reviewer 强制门禁，并保留 `main` 的 CI 保护。
 - v1.0.0：接入 DevDocsKit v3.0.0 的通用与团队开发规范，确立本项目的团队、Web 全栈和 AI/Agent 分流。

@@ -1,8 +1,9 @@
 # S0 工程基线阶段记录
 
 日期：2026-09-17  
-基线提交：`81ed4ab`  
-当前工作分支：`feature/TASK-001-project-baseline`  
+release 基线提交：`81ed4ab`
+PR #4 源分支：`codex/main-only-cleanup`；源提交：`b615184`
+合并目标分支：`main`；PR：#4；当前合并提交：`090f978`
 状态：Gate-1 已由项目 Owner 批准通过；遗留审计项待补
 
 ## 范围
@@ -15,6 +16,7 @@
 - 已将目标架构、AI Tutor Harness 和历史计划案标注为目标设计或历史输入，避免把后续能力误读为 S0 已实现能力。
 - 已清理项目事实源中的旧分支、旧提交、旧远端、额外代码索引工具和过期依赖版本引用。
 - 通用开发标准中的默认模板仍保留原文，但标准入口已明确本项目使用 `main-only` 和静态影响面检查；通用模板不构成本项目当前事实。
+- 已参考 CommercialCreditInvestigation 将项目协作策略统一为 `main` + 短生命周期 `agent/*` + PR/CI/Owner；本项目不设置 Reviewer 强制门禁，继续保留 `main` 的 CI 与基础保护，不引入额外代码索引工具。
 
 ## 环境
 
@@ -52,6 +54,7 @@
 | 影响面 | `rg` + 静态调用关系检查 | 已执行；未使用额外代码索引工具 |
 | JavaScript 依赖审计 | `pnpm audit --audit-level high` | 通过；无已知高危漏洞 |
 | Python 依赖审计 | `uv run --with pip-audit==2.9.0 pip-audit --strict --cache-dir .pip-audit-cache` | 通过；无已知漏洞，pytest 已固定为 9.0.3 |
+| GitHub CI | PR #4、PR #5 的 `docs`、`api`、`web`、`secret-scan` | 通过；远端检查记录已归档 |
 
 ## 非阻断环境噪声
 
@@ -59,12 +62,14 @@
 
 ## 未完成和风险
 
-- Gate-1 已由项目 Owner 批准通过，放行 TASK-004 公共 Schema 和 TASK-006 K-Means 确定性运行时开发；REV-001/REV-002 的正式评分和 Reviewer 签署尚未实际完成。
-- 远端默认分支、分支保护、CI 运行链接和干净环境第二次复现尚未验证，继续作为后续审计项。
+- Gate-1 已由项目 Owner 批准通过，放行 TASK-004 公共 Schema 和 TASK-006 K-Means 确定性运行时开发；REV-001/REV-002 的正式评分和文档评审签署尚未实际完成。
+- 远端默认分支、`main` 分支保护和 CI 运行链接已验证；干净环境第二次复现尚未验证，继续作为后续审计项。
 - 检查覆盖率目标为 80%；当前只对 API 骨架取得 93% 覆盖率，不能代表全项目覆盖率。
 - `pnpm` 安装期间 Next 生态包存在网络请求延迟；最终冻结安装已通过。
 - 本阶段没有启动数据库，也没有声明跨进程或跨设备实验恢复能力。
 
 ## Owner 决策
 
-2026-09-17，项目 Owner 尧望批准 Gate-1 通过，允许进入 TASK-004 公共 Schema 和 TASK-006 K-Means 确定性运行时开发。远端 CI、`main` 分支保护、干净环境第二次复现和正式 Reviewer 签署仍未验证，保留为后续审计项。
+2026-09-17，项目 Owner 尧望批准 Gate-1 通过，允许进入 TASK-004 公共 Schema 和 TASK-006 K-Means 确定性运行时开发。远端 CI、`main` 分支保护已验证；干净环境第二次复现和 REV-001/REV-002 正式签署仍未验证，保留为后续审计项。
+
+本阶段基线已于 2026-09-17 通过 PR #4 合入 GitHub `main`；PR 的 docs、api、web 和 secret-scan 检查均通过。后续状态以 `main` 和新的短生命周期工作分支为准。

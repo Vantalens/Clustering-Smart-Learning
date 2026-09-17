@@ -90,7 +90,7 @@ Markdown 是后续维护的单一事实源。旧版 K-Means Word 计划案已经
 
 当前结论：**Gate-1 已由项目 Owner 批准通过**。
 
-放行范围：允许进入 TASK-004 公共 Schema 和 TASK-006 K-Means 确定性运行时开发。远端 CI 运行链接、`main` 分支保护、干净环境第二次复现和正式 Reviewer 签署仍保持未验证状态，不能作为已完成证据或发布依据；具体保留项见[项目初始化与门禁](./13_项目初始化与门禁_PROJECT_CHECKLIST.md)、[评审与签署记录](./14_评审签署_REVIEW_RECORDS.md)和[S0 阶段报告](./S0_阶段报告_ENGINEERING_BASELINE.md)。
+放行范围：允许进入 TASK-004 公共 Schema 和 TASK-006 K-Means 确定性运行时开发。远端 CI 运行链接和 `main` 分支保护已产生验证证据；干净环境第二次复现和正式文档评审签署仍保持未完成，不能作为已完成证据或发布依据；具体保留项见[项目初始化与门禁](./13_项目初始化与门禁_PROJECT_CHECKLIST.md)、[评审与签署记录](./14_评审签署_REVIEW_RECORDS.md)和[S0 阶段报告](./S0_阶段报告_ENGINEERING_BASELINE.md)。
 
 ## 8. 变更记录
 
