@@ -2,7 +2,7 @@
 
 日期：2026-09-17  
 基线提交：`81ed4ab`  
-当前工作分支：`feature/TASK-001-project-baseline`  
+合并目标分支：`main`；PR：#4；当前合并提交：`090f978`
 状态：Gate-1 已由项目 Owner 批准通过；遗留审计项待补
 
 ## 范围
@@ -68,3 +68,5 @@
 ## Owner 决策
 
 2026-09-17，项目 Owner 尧望批准 Gate-1 通过，允许进入 TASK-004 公共 Schema 和 TASK-006 K-Means 确定性运行时开发。远端 CI、`main` 分支保护、干净环境第二次复现和正式 Reviewer 签署仍未验证，保留为后续审计项。
+
+本阶段基线已于 2026-09-17 通过 PR #4 合入 GitHub `main`；PR 的 docs、api、web 和 secret-scan 检查均通过。后续状态以 `main` 和新的短生命周期工作分支为准。
