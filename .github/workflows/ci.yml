@@ -26,6 +26,7 @@ jobs:
       - run: uv run ruff check apps/api scripts workers
       - run: uv run pytest --cov=apps/api/app --cov-report=term-missing --cov-fail-under=80
       - run: uv run --with pip-audit==2.9.0 pip-audit --strict --cache-dir .pip-audit-cache
+      - run: uv sync --locked --group algorithm
       - run: uv run python clustering_algorithms.py --demo
 
   web:
