@@ -1,10 +1,12 @@
 # TASK-004 公共 Schema 与契约测试记录
 
 日期：2026-09-17
-状态：`in_review`（本地实现、审核和原子提交完成，尚未 push 或创建 PR）
+状态：`done`（PR #6 已通过 CI 并合入 `main`）
 源分支：`agent/task-004-public-schema`
 目标分支：`main`
 基线提交：`83ede24223a464920a416ebffa9fb3dd5bc23562`
+
+合并提交：`7998a32`
 
 ## 1. 任务冻结
 
@@ -73,4 +75,4 @@ rg -n "TASK-004|LearningEvent|TeachingAction|ExperimentState" docs
 
 ## 6. 回滚与交付状态
 
-回滚只需 revert 本任务的原子提交；无迁移、数据修复或外部服务回滚。当前没有 push、PR 或发布 Tag；本地提交 SHA 以 Git 历史为准，后续远端操作仍须由 Owner 另行确认。
+回滚只需 revert 本任务的原子提交；无迁移、数据修复或外部服务回滚。PR #6 已通过 CI 并合入 `main`，合并提交为 `7998a32`；本任务未创建发布 Tag。
