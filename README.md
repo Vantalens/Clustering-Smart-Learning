@@ -69,4 +69,4 @@ docker compose -f infra/compose.yaml config
 
 ## 分支与交付
 
-项目只保留 `main` 作为长期分支。功能、修复和重构从最新 `main` 创建短生命周期工作分支，经检查和评审后合回 `main`。发布候选和正式版本使用 Tag 及同一提交 SHA 的测试证据记录。S0 基线已通过 PR #4 合入 GitHub main，当前合并提交为 `090f978`。
+项目只保留 `main` 作为长期分支。功能、修复和重构从最新 `main` 创建短生命周期工作分支，经 PR 和 CI 检查后由 Owner 合回 `main`。发布候选和正式版本使用 Tag 及同一提交 SHA 的测试证据记录。S0 基线已通过 PR #4 合入 GitHub main，当前合并提交为 `090f978`。
