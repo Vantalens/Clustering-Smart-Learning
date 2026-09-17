@@ -53,6 +53,7 @@ PR #4 源分支：`codex/main-only-cleanup`；源提交：`b615184`
 | 影响面 | `rg` + 静态调用关系检查 | 已执行；未使用额外代码索引工具 |
 | JavaScript 依赖审计 | `pnpm audit --audit-level high` | 通过；无已知高危漏洞 |
 | Python 依赖审计 | `uv run --with pip-audit==2.9.0 pip-audit --strict --cache-dir .pip-audit-cache` | 通过；无已知漏洞，pytest 已固定为 9.0.3 |
+| GitHub CI | PR #4、PR #5 的 `docs`、`api`、`web`、`secret-scan` | 通过；远端检查记录已归档 |
 
 ## 非阻断环境噪声
 
@@ -61,13 +62,13 @@ PR #4 源分支：`codex/main-only-cleanup`；源提交：`b615184`
 ## 未完成和风险
 
 - Gate-1 已由项目 Owner 批准通过，放行 TASK-004 公共 Schema 和 TASK-006 K-Means 确定性运行时开发；REV-001/REV-002 的正式评分和 Reviewer 签署尚未实际完成。
-- 远端默认分支、分支保护、CI 运行链接和干净环境第二次复现尚未验证，继续作为后续审计项。
+- 远端默认分支、`main` 分支保护和 CI 运行链接已验证；干净环境第二次复现尚未验证，继续作为后续审计项。
 - 检查覆盖率目标为 80%；当前只对 API 骨架取得 93% 覆盖率，不能代表全项目覆盖率。
 - `pnpm` 安装期间 Next 生态包存在网络请求延迟；最终冻结安装已通过。
 - 本阶段没有启动数据库，也没有声明跨进程或跨设备实验恢复能力。
 
 ## Owner 决策
 
-2026-09-17，项目 Owner 尧望批准 Gate-1 通过，允许进入 TASK-004 公共 Schema 和 TASK-006 K-Means 确定性运行时开发。远端 CI、`main` 分支保护、干净环境第二次复现和正式 Reviewer 签署仍未验证，保留为后续审计项。
+2026-09-17，项目 Owner 尧望批准 Gate-1 通过，允许进入 TASK-004 公共 Schema 和 TASK-006 K-Means 确定性运行时开发。远端 CI、`main` 分支保护已验证；干净环境第二次复现和 REV-001/REV-002 正式签署仍未验证，保留为后续审计项。
 
 本阶段基线已于 2026-09-17 通过 PR #4 合入 GitHub `main`；PR 的 docs、api、web 和 secret-scan 检查均通过。后续状态以 `main` 和新的短生命周期工作分支为准。
