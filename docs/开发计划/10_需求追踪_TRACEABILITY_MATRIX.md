@@ -1,7 +1,7 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台需求追踪矩阵
 
-版本：v0.4.0
-状态：待评审
+版本：v0.5.0
+状态：TASK-004 已合入，后续模块待对应 Executor 实现
 适用年度：2027 年度四川大学大学生创新训练计划
 Owner：卢欣悦
 Reviewer：尧望
@@ -21,11 +21,11 @@ Reviewer：尧望
 |---|---|---|---|---|---|---|---|---|---|---|
 | REQ-001 | FLOW-001 | TASK-005,014,015 | API-001–004；auth pages/guards | TEST-001,002 | REL-002 | auth | 尧望 | 待静态检查 | 待实际记录 | todo |
 | REQ-002 | FLOW-002,007 | TASK-015,020,033 | API-005,006；learning map | TEST-003,017 | REL-002,005 | learning | 卢欣悦 | 待静态检查 | 待实际记录 | todo |
-| REQ-003 | FLOW-003 | TASK-004,010–013 | API-013–017；canvas/controls/metrics/timeline | TEST-005,006 | REL-001 | frontend/experiments | 尧望 | TASK-004 已检查 contracts/API/Web 调用边界 | TASK-004 双端契约测试通过；核心覆盖率 96.07%；in_review | todo |
+| REQ-003 | FLOW-003 | TASK-004,010–013 | API-013–017；canvas/controls/metrics/timeline | TEST-005,006 | REL-001 | frontend/experiments | 尧望 | TASK-004 已检查 contracts/API/Web 调用边界 | TASK-004 双端契约测试通过；核心覆盖率 96.07%；PR #6 已合入；后续实验与前端任务待完成 | todo |
 | REQ-004 | FLOW-003 | TASK-006–010 | API-013–017；algorithm engine | TEST-004–006 | REL-001 | algorithm | 尧望 | 待静态检查 | 待实际记录 | todo |
-| REQ-005 | FLOW-002,003,006 | TASK-004,005,016–020 | API-007–012,018,019；event collector/replay | TEST-007–009 | REL-002 | sessions/events | 尧望 | TASK-004 已检查 LearningEvent 数据和隐私边界 | TASK-004 双端契约测试通过；核心覆盖率 96.07%；in_review | todo |
-| REQ-006 | FLOW-004 | TASK-004,021–026 | API-018–023；Tutor/knowledge/LLMProvider | TEST-010–012 | REL-003 | tutor | 尧望 | TASK-004 已检查 Tutor SSE 判别联合边界 | TASK-004 双端契约测试通过；核心覆盖率 96.07%；in_review | todo |
-| REQ-007 | FLOW-004,005 | TASK-004,024,027 | API-021,024,025；action executor/card | TEST-013 | REL-003 | actions | 尧望 | TASK-004 已检查动作白名单和确认权限 | TASK-004 双端契约测试通过；核心覆盖率 96.07%；in_review | todo |
+| REQ-005 | FLOW-002,003,006 | TASK-004,005,016–020 | API-007–012,018,019；event collector/replay | TEST-007–009 | REL-002 | sessions/events | 尧望 | TASK-004 已检查 LearningEvent 数据和隐私边界 | TASK-004 双端契约测试通过；核心覆盖率 96.07%；PR #6 已合入；事件与持久化任务待完成 | todo |
+| REQ-006 | FLOW-004 | TASK-004,021–026 | API-018–023；Tutor/knowledge/LLMProvider | TEST-010–012 | REL-003 | tutor | 尧望 | TASK-004 已检查 Tutor SSE 判别联合边界 | TASK-004 双端契约测试通过；核心覆盖率 96.07%；PR #6 已合入；Tutor 任务待完成 | todo |
+| REQ-007 | FLOW-004,005 | TASK-004,024,027 | API-021,024,025；action executor/card | TEST-013 | REL-003 | actions | 尧望 | TASK-004 已检查动作白名单和确认权限 | TASK-004 双端契约测试通过；核心覆盖率 96.07%；PR #6 已合入；动作执行任务待完成 | todo |
 | REQ-008 | FLOW-005 | TASK-017,028–030 | API-011,012；observer/policy | TEST-014,015 | REL-005 | observer/policy | 尧望 | 待静态检查 | 待实际记录 | todo |
 | REQ-009 | FLOW-007 | TASK-005,024,031 | API-005,006；evidence/mastery/review | TEST-016 | REL-005 | evidence/learning | 刘可欣 | 待静态检查 | 待实际记录 | todo |
 | REQ-010 | FLOW-007 | TASK-033,034 | API-017；challenge/prediction/reflection | TEST-017 | REL-005 | challenge | 尧望 | 待静态检查 | 待实际记录 | todo |
@@ -72,6 +72,7 @@ Reviewer：尧望
 
 ## 6. 变更记录
 
+- v0.5.0（2026-09-17）：补录 TASK-004 PR #6 合入和负责人集成验证；REQ-003/005/006/007 后续实现仍由对应模块 Executor 负责。
 - v0.4.0（2026-09-17）：补录 TASK-004 对 REQ-003/005/006/007 的影响面、契约测试、覆盖率和 in_review 证据。
 - v0.3.0（2026-09-17）：将影响面检查字段统一为静态检查，并标注 S0 延后任务的计划状态。
 - v0.2.0（2026-09-12）：增加 2027 年度证据边界、创新研究与六类算法覆盖的追踪链路。
