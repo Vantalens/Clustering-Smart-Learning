@@ -1,0 +1,188 @@
+{
+  "experimentFrame": {
+    "schemaVersion": 1,
+    "frameId": "10000000-0000-4000-8000-000000000001",
+    "experimentId": "20000000-0000-4000-8000-000000000001",
+    "experimentVersion": 1,
+    "datasetVersion": "dataset-v1",
+    "preprocessVersion": "none-v1",
+    "algorithm": "kmeans",
+    "configuration": {
+      "k": 2,
+      "initialization": "kmeans++"
+    },
+    "stepIndex": 0,
+    "objectIds": ["p1", "p2", "c1", "c2"],
+    "terminal": false,
+    "payload": {
+      "phase": "initialized"
+    }
+  },
+  "experimentSnapshot": {
+    "schemaVersion": 1,
+    "experimentId": "20000000-0000-4000-8000-000000000001",
+    "sessionId": "30000000-0000-4000-8000-000000000001",
+    "version": 1,
+    "dataset": {
+      "datasetVersion": "dataset-v1",
+      "points": [
+        { "id": "p1", "x": -1.5, "y": 0.5 },
+        { "id": "p2", "x": 1.5, "y": -0.5 }
+      ]
+    },
+    "preprocessVersion": "none-v1",
+    "randomSeed": 7,
+    "algorithm": "kmeans",
+    "configuration": {
+      "k": 2,
+      "initialization": "kmeans++"
+    },
+    "frames": [
+      {
+        "schemaVersion": 1,
+        "frameId": "10000000-0000-4000-8000-000000000001",
+        "experimentId": "20000000-0000-4000-8000-000000000001",
+        "experimentVersion": 1,
+        "datasetVersion": "dataset-v1",
+        "preprocessVersion": "none-v1",
+        "algorithm": "kmeans",
+        "configuration": {
+          "k": 2,
+          "initialization": "kmeans++"
+        },
+        "stepIndex": 0,
+        "objectIds": ["p1", "p2", "c1", "c2"],
+        "terminal": false,
+        "payload": {
+          "phase": "initialized"
+        }
+      }
+    ]
+  },
+  "learningEvent": {
+    "schemaVersion": 1,
+    "eventId": "40000000-0000-4000-8000-000000000001",
+    "sessionId": "30000000-0000-4000-8000-000000000001",
+    "sequence": 1,
+    "clientTime": "2026-09-17T10:00:00Z",
+    "eventType": "point.moved",
+    "target": "p1",
+    "payload": {
+      "from": { "x": -1.0, "y": 0.5 },
+      "to": { "x": -1.5, "y": 0.5 }
+    },
+    "experimentVersion": 1,
+    "viewState": {
+      "route": "/lab/demo",
+      "visible": true,
+      "focusedPanel": "canvas",
+      "selectedObjectIds": ["p1"],
+      "animationState": "paused",
+      "typing": false
+    },
+    "source": "student"
+  },
+  "teachingActions": [
+    {
+      "schemaVersion": 1,
+      "actionId": "50000000-0000-4000-8000-000000000001",
+      "experimentVersion": 1,
+      "executionMode": "automatic",
+      "action": {
+        "type": "highlight_points",
+        "pointIds": ["p1"]
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "actionId": "50000000-0000-4000-8000-000000000002",
+      "experimentVersion": 1,
+      "executionMode": "confirmation_required",
+      "action": {
+        "type": "suggest_parameter",
+        "name": "k",
+        "value": 3,
+        "reason": "用于比较簇数变化"
+      }
+    }
+  ],
+  "tutorStreamEvents": [
+    {
+      "schemaVersion": 1,
+      "eventId": "60000000-0000-4000-8000-000000000001",
+      "turnId": "70000000-0000-4000-8000-000000000001",
+      "sequence": 1,
+      "experimentVersion": 1,
+      "type": "text_delta",
+      "data": { "text": "中心移动是因为" }
+    },
+    {
+      "schemaVersion": 1,
+      "eventId": "60000000-0000-4000-8000-000000000002",
+      "turnId": "70000000-0000-4000-8000-000000000001",
+      "sequence": 2,
+      "experimentVersion": 1,
+      "type": "citation",
+      "data": {
+        "citationId": "citation-1",
+        "sourceId": "course-kmeans-v1",
+        "title": "K-Means 中心更新",
+        "url": null
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "eventId": "60000000-0000-4000-8000-000000000003",
+      "turnId": "70000000-0000-4000-8000-000000000001",
+      "sequence": 3,
+      "experimentVersion": 1,
+      "type": "teaching_action",
+      "data": {
+        "action": {
+          "schemaVersion": 1,
+          "actionId": "50000000-0000-4000-8000-000000000001",
+          "experimentVersion": 1,
+          "executionMode": "automatic",
+          "action": {
+            "type": "highlight_points",
+            "pointIds": ["p1"]
+          }
+        }
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "eventId": "60000000-0000-4000-8000-000000000004",
+      "turnId": "70000000-0000-4000-8000-000000000001",
+      "sequence": 4,
+      "experimentVersion": 1,
+      "type": "usage",
+      "data": { "inputTokens": 120, "outputTokens": 35, "model": "provider-stub" }
+    },
+    {
+      "schemaVersion": 1,
+      "eventId": "60000000-0000-4000-8000-000000000005",
+      "turnId": "70000000-0000-4000-8000-000000000001",
+      "sequence": 5,
+      "experimentVersion": 1,
+      "type": "completed",
+      "data": {
+        "finishReason": "stop",
+        "messageId": "80000000-0000-4000-8000-000000000001"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "eventId": "60000000-0000-4000-8000-000000000006",
+      "turnId": "70000000-0000-4000-8000-000000000001",
+      "sequence": 6,
+      "experimentVersion": 1,
+      "type": "failed",
+      "data": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "模型服务暂不可用。",
+        "retryable": true
+      }
+    }
+  ]
+}

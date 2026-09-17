@@ -1,0 +1,152 @@
+[
+  {
+    "contract": "experimentFrame",
+    "reason": "unknown schema version",
+    "payload": {
+      "schemaVersion": 2,
+      "frameId": "10000000-0000-4000-8000-000000000001",
+      "experimentId": "20000000-0000-4000-8000-000000000001",
+      "experimentVersion": 1,
+      "datasetVersion": "dataset-v1",
+      "preprocessVersion": "none-v1",
+      "algorithm": "kmeans",
+      "configuration": {},
+      "stepIndex": 0,
+      "objectIds": [],
+      "terminal": false,
+      "payload": {}
+    }
+  },
+  {
+    "contract": "experimentFrame",
+    "reason": "unknown field",
+    "payload": {
+      "schemaVersion": 1,
+      "frameId": "10000000-0000-4000-8000-000000000001",
+      "experimentId": "20000000-0000-4000-8000-000000000001",
+      "experimentVersion": 1,
+      "datasetVersion": "dataset-v1",
+      "preprocessVersion": "none-v1",
+      "algorithm": "kmeans",
+      "configuration": {},
+      "stepIndex": 0,
+      "objectIds": [],
+      "terminal": false,
+      "payload": {},
+      "unexpected": true
+    }
+  },
+  {
+    "contract": "experimentFrame",
+    "reason": "invalid UUID",
+    "payload": {
+      "schemaVersion": 1,
+      "frameId": "not-a-uuid",
+      "experimentId": "20000000-0000-4000-8000-000000000001",
+      "experimentVersion": 1,
+      "datasetVersion": "dataset-v1",
+      "preprocessVersion": "none-v1",
+      "algorithm": "kmeans",
+      "configuration": {},
+      "stepIndex": 0,
+      "objectIds": [],
+      "terminal": false,
+      "payload": {}
+    }
+  },
+  {
+    "contract": "learningEvent",
+    "reason": "non-UTC time",
+    "payload": {
+      "schemaVersion": 1,
+      "eventId": "40000000-0000-4000-8000-000000000001",
+      "sessionId": "30000000-0000-4000-8000-000000000001",
+      "sequence": 1,
+      "clientTime": "2026-09-17T18:00:00+08:00",
+      "eventType": "point.moved",
+      "target": "p1",
+      "payload": {},
+      "experimentVersion": 1,
+      "viewState": {
+        "route": "/lab/demo",
+        "visible": true,
+        "focusedPanel": null,
+        "selectedObjectIds": [],
+        "animationState": "idle",
+        "typing": false
+      },
+      "source": "student"
+    }
+  },
+  {
+    "contract": "learningEvent",
+    "reason": "forbidden privacy field",
+    "payload": {
+      "schemaVersion": 1,
+      "eventId": "40000000-0000-4000-8000-000000000001",
+      "sessionId": "30000000-0000-4000-8000-000000000001",
+      "sequence": 1,
+      "clientTime": "2026-09-17T10:00:00Z",
+      "eventType": "control.clicked",
+      "target": null,
+      "payload": { "unsentText": "not allowed" },
+      "experimentVersion": null,
+      "viewState": {
+        "route": "/lab/demo",
+        "visible": true,
+        "focusedPanel": null,
+        "selectedObjectIds": [],
+        "animationState": "idle",
+        "typing": true
+      },
+      "source": "student"
+    }
+  },
+  {
+    "contract": "teachingAction",
+    "reason": "write suggestion cannot run automatically",
+    "payload": {
+      "schemaVersion": 1,
+      "actionId": "50000000-0000-4000-8000-000000000002",
+      "experimentVersion": 1,
+      "executionMode": "automatic",
+      "action": {
+        "type": "suggest_parameter",
+        "name": "k",
+        "value": 3,
+        "reason": "用于比较簇数变化"
+      }
+    }
+  },
+  {
+    "contract": "tutorStreamEvent",
+    "reason": "unknown stream event",
+    "payload": {
+      "schemaVersion": 1,
+      "eventId": "60000000-0000-4000-8000-000000000001",
+      "turnId": "70000000-0000-4000-8000-000000000001",
+      "sequence": 1,
+      "experimentVersion": 1,
+      "type": "raw_model_output",
+      "data": { "text": "not allowed" }
+    }
+  },
+  {
+    "contract": "tutorStreamEvent",
+    "reason": "invalid citation URL",
+    "payload": {
+      "schemaVersion": 1,
+      "eventId": "60000000-0000-4000-8000-000000000002",
+      "turnId": "70000000-0000-4000-8000-000000000001",
+      "sequence": 2,
+      "experimentVersion": 1,
+      "type": "citation",
+      "data": {
+        "citationId": "citation-1",
+        "sourceId": "course-kmeans-v1",
+        "title": null,
+        "url": "not-a-url"
+      }
+    }
+  }
+]
