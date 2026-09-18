@@ -51,6 +51,7 @@ rg -n "TASK-006|TASK-007|TASK-008|TASK-009|TASK-010|REQ-004|TEST-004" docs apps 
 | `docker compose -f infra/compose.yaml build api` | 通过；镜像包含 `numpy==2.3.5` |
 | 容器真实 HTTP smoke test | 通过；ready、initialize/step/run、422、404、409 |
 | 干净临时目录锁定安装与回归 | 连续 2 次通过；API 33 passed，Web lint/typecheck/test/build 通过 |
+| GitHub PR #8 CI | `api`、`web`、`docs`、`secret-scan` 全部通过 |
 
 测试覆盖初始化、输入边界、重复点、全同点、距离事实、SSE、空簇、最大迭代、幂等、版本冲突、完整 API 闭环和双端契约验证。
 
@@ -58,7 +59,7 @@ rg -n "TASK-006|TASK-007|TASK-008|TASK-009|TASK-010|REQ-004|TEST-004" docs apps 
 
 - Docker Compose 配置解析通过；已构建 API 镜像并确认生产安装包含 `numpy==2.3.5`。真实容器 HTTP 已验证健康检查、`initialize → step → run`、422、404 和 409 路径，验证后已关闭容器。
 - 已在隔离临时目录完成锁定安装，并连续两次通过 API 与 Web 回归；首次尝试受主机 uv 全局缓存权限影响，改用临时 `UV_CACHE_DIR` 后通过。
-- 当前工作分支已完成提交 `c6e26ca`；尚未 push 或创建 PR。
+- 当前工作分支已提交 `c6e26ca`、`fd70fcb` 并推送；PR #8 已创建，首轮 `api`、`web`、`docs`、`secret-scan` CI 全部通过，等待 Owner 合入。
 - GitHub CLI 设备认证已恢复并通过远端 `main` 可达性验证；当前分支仍未 commit、push 或创建 PR，因此 CI 状态尚未验证。
 - FastAPI TestClient、Vitest native config loader 的已有弃用警告仍为非阻断项。
 

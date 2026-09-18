@@ -30,12 +30,12 @@
 - TASK-001 文档评审包：编号和引用自动检查已通过；正式签署和干净环境复现仍待补审计证据，远端保护已有验证记录。
 - TASK-002/TASK-003：工程入口和本地检查基线已实现，已作为 Gate-1 放行依据之一。
 - TASK-004：状态为 `done`；PR #6 已通过 CI 并合入 `main`，证据见 `docs/阶段报告/S1/TASK-004_PUBLIC_SCHEMA.md`。
-- TASK-006～010：状态为 `in_review`；本地实现、测试和阶段证据已完成，已提交 `c6e26ca`，尚未 push 或创建 PR，证据见 `docs/阶段报告/S2/TASK-006_010_ALGORITHM_API.md`。
+- TASK-006～010：状态为 `in_review`；本地实现、测试和阶段证据已完成，提交 `c6e26ca`、`fd70fcb` 已推送，PR #8 已创建且首轮 CI 全部通过，证据见 `docs/阶段报告/S2/TASK-006_010_ALGORITHM_API.md`。
 
 ## Next
 
-1. TASK-006～010 已完成 Owner 范围确认和提交 `c6e26ca`；GitHub CLI 设备认证已恢复并验证远端 `main` 可达，下一步 push 任务分支并创建 PR。
-2. CI 通过后由 Owner 合入 `main`，再单独规划前端工作台任务。
+1. PR #8 的 `api`、`web`、`docs`、`secret-scan` 首轮 CI 已全部通过；由 Owner 完成合入 `main`，再单独规划前端工作台任务。
+2. 合入后补录 REV-001/REV-002 独立评分与签署，不以 Owner 草案替代 Reviewer 签署。
 3. 补录 REV-001/REV-002 实际评分与签署；干净环境连续复现和 Docker API 验证已完成。
 
 ## Blockers
@@ -48,7 +48,7 @@
 ## Known Issues
 
 - 前端和后端锁文件已生成并在本机执行冻结安装；npm 审计和 Python 审计均通过，pytest 已按 Owner 确认升级至 9.0.3。
-- 当前项目采用 `main-only` 分支模型；本地基线已快进到 `570e224`，当前工作分支为 `agent/task-006-010-backend-algorithm-closure`，实现提交为 `c6e26ca`；尚未 push 或创建 PR。
+- 当前项目采用 `main-only` 分支模型；本地基线已快进到 `570e224`，当前工作分支为 `agent/task-006-010-backend-algorithm-closure`，实现提交为 `c6e26ca`、证据提交为 `fd70fcb`；PR #8 已创建，首轮 CI 全部通过，等待 Owner 合入。
 - 浏览器真实路由、API 健康接口和 Worker 启动入口已在本机验证；隔离临时目录已连续复现两次，尚未执行真正独立机器复现。
 - 性能、覆盖率、可用性、RTO/RPO 和教学效果均为目标或待实测项，不是当前结果。
 - Docker Compose 配置可解析；已完成 API 镜像构建及真实容器 HTTP 验证（健康检查、成功闭环、422、404、409），验证后已关闭容器。
