@@ -1,11 +1,11 @@
 # 聚类智学
 
-认知驱动的聚类算法智能教学与可视化实验平台。当前仓库处于 S0 工程基线阶段：先建立可复现的 Web、API、Worker 和公共契约入口，再进入 K-Means 业务闭环开发。
+认知驱动的聚类算法智能教学与可视化实验平台。当前仓库已完成 S0 工程基线，并在内存模式下提供可复现的 K-Means 后端算法闭环；正式账号、持久化和可视化工作台仍按后续任务推进。
 
 ## 当前状态
 
-- 当前工作基线：`main@83ede24`；TASK-004 工作分支为 `agent/task-004-public-schema`。
-- 当前阶段：S1 开始，Gate-1 已由项目 Owner 批准通过；TASK-004 公共 Schema 已完成本地实现、测试、代码审核和本地原子提交，状态为 `in_review`，尚未 push 或创建 PR。TASK-006 将在 TASK-004 合入后单独开始。
+- 当前工作基线：本地 `main@570e224`；当前实现分支为 `agent/task-006-010-backend-algorithm-closure`。
+- 当前阶段：TASK-006～010 本地实现、Docker/干净环境复现、提交和 PR #8 CI 已完成，等待 Owner 合入；TASK-005 数据库与迁移继续延后。
 - 持久化模式：服务端内存模式，仅用于验证实验契约；不承诺跨进程或跨设备恢复。
 - AI Tutor：未启用；不调用外部模型服务。
 - 行为观察 Worker：入口已提供但默认禁用，不读取数据库、不分析行为、不主动提示。
@@ -14,7 +14,7 @@
 
 ```text
 apps/web/                   Next.js 前端最小应用
-apps/api/                   FastAPI 健康检查和版本入口
+apps/api/                   FastAPI 健康检查、K-Means 算法和内存实验 API
 workers/observer/           独立的观察 Worker 占位入口
 packages/contracts/         前后端共享契约类型
 infra/                      本地编排和容器扩展位置
@@ -38,6 +38,8 @@ uv sync --locked
 pnpm install --frozen-lockfile
 ```
 
+教程参考实现和 scikit-learn 对照依赖属于可选组，需要额外执行 `uv sync --locked --group algorithm`；API 生产运行时只需要锁定的核心依赖。
+
 ## 启动
 
 分别打开终端：
@@ -50,6 +52,8 @@ uv run python workers/observer/main.py
 
 访问 `http://127.0.0.1:3000/`、`/learn` 和 `/lab/demo`。前端会展示 API 就绪状态；API 直接访问 `http://127.0.0.1:8000/health/live` 和 `/health/ready`。
 
+K-Means 内存 API 位于 `/api/v1/experiments/initialize`、`/step`、`/run` 和 `/{experimentId}/reset`；实验状态在 API 进程重启后丢失。
+
 ## 检查与测试
 
 ```powershell
@@ -59,7 +63,7 @@ pnpm lint:web
 pnpm typecheck:web
 pnpm test:web
 pnpm build:web
-python clustering_algorithms.py --demo
+uv run python clustering_algorithms.py --demo
 docker compose -f infra/compose.yaml config
 ```
 
@@ -69,4 +73,4 @@ docker compose -f infra/compose.yaml config
 
 ## 分支与交付
 
-项目只保留 `main` 作为长期分支。任务从最新 `main` 创建短生命周期的 `agent/<任务说明>` 分支，经 PR 和 CI 检查后由 Owner 合回 `main`；不设置 Reviewer 数量作为强制合并门禁。`main` 仍要求 CI 通过，并禁止直接 push、强推和删除。发布候选和正式版本使用 Tag 及同一提交 SHA 的测试证据记录。S0 基线已通过 PR #4 合入 GitHub main，当前合并提交为 `090f978`。
+项目只保留 `main` 作为长期分支。任务从最新 `main` 创建短生命周期的 `agent/<任务说明>` 分支，经 PR 和 CI 检查后由 Owner 合回 `main`；不设置 Reviewer 数量作为强制合并门禁。`main` 仍要求 CI 通过，并禁止直接 push、强推和删除。发布候选和正式版本使用 Tag 及同一提交 SHA 的测试证据记录。S0 基线已通过 PR #4 合入，TASK-004 已通过 PR #6 合入；最新本地已获取的 Owner 集成文档提交为 `570e224`。

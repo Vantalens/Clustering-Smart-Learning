@@ -2,12 +2,20 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .contracts import ErrorResponse, HealthResponse
+from .contracts import ErrorResponse, ExperimentSnapshotExport, HealthResponse
+from .experiments import (
+    ExperimentServiceError,
+    ExperimentStepRequest,
+    ExperimentStepResponse,
+    ExperimentStore,
+    InitializeExperimentRequest,
+    RunExperimentResponse,
+)
 
 app = FastAPI(
     title="Clustering Smart Learning API",
@@ -17,7 +25,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://127.0.0.1:3000", "http://localhost:3000"],
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
@@ -68,3 +76,60 @@ async def api_metadata():
         "persistence_mode": "memory",
         "ai_tutor": "disabled",
     }
+
+
+experiment_store = ExperimentStore()
+
+
+@app.exception_handler(ExperimentServiceError)
+async def experiment_service_error_handler(request: Request, exc: ExperimentServiceError):
+    body = ErrorResponse(
+        code=exc.code,
+        message=exc.message,
+        trace_id=request.state.trace_id,
+        details=exc.details,
+    )
+    return JSONResponse(status_code=exc.status_code, content=body.model_dump())
+
+
+@app.post(
+    "/api/v1/experiments/initialize",
+    response_model=ExperimentSnapshotExport,
+    tags=["experiments"],
+)
+async def initialize_experiment(
+    payload: InitializeExperimentRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    return experiment_store.initialize(payload, idempotency_key or "")
+
+
+@app.post("/api/v1/experiments/step", response_model=ExperimentStepResponse, tags=["experiments"])
+async def step_experiment(
+    payload: ExperimentStepRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+) -> ExperimentStepResponse:
+    return experiment_store.step(payload, idempotency_key or "")
+
+
+@app.post("/api/v1/experiments/run", response_model=RunExperimentResponse, tags=["experiments"])
+async def run_experiment(
+    payload: ExperimentStepRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+) -> RunExperimentResponse:
+    return experiment_store.run(payload, idempotency_key or "")
+
+
+@app.post(
+    "/api/v1/experiments/{experiment_id}/reset",
+    response_model=ExperimentStepResponse,
+    tags=["experiments"],
+)
+async def reset_experiment(
+    experiment_id: str,
+    payload: ExperimentStepRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+) -> ExperimentStepResponse:
+    if str(payload.experiment_id) != experiment_id:
+        raise ExperimentServiceError("INVALID_REQUEST", "路径中的实验 ID 与请求体不一致。", 400)
+    return experiment_store.reset(payload, idempotency_key or "")

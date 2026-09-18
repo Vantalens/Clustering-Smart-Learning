@@ -13,7 +13,22 @@ from .actions import (
 )
 from .common import AlgorithmId, ErrorResponse, HealthResponse, SchemaVersion
 from .events import LearningEvent, ViewState
-from .experiments import ExperimentDataset, ExperimentFrame, ExperimentSnapshotExport, Point2D
+from .experiments import (
+    ExperimentDataset,
+    ExperimentFrame,
+    ExperimentSnapshotExport,
+    KMeansAssignment,
+    KMeansAssignPayload,
+    KMeansCenter,
+    KMeansConfiguration,
+    KMeansConvergedPayload,
+    KMeansFramePayload,
+    KMeansIdlePayload,
+    KMeansInitializedPayload,
+    KMeansReseed,
+    KMeansUpdatePayload,
+    Point2D,
+)
 from .tutor import TutorStreamEvent
 
 __all__ = [
@@ -23,6 +38,16 @@ __all__ = [
     "ExperimentDataset",
     "ExperimentFrame",
     "ExperimentSnapshotExport",
+    "KMeansAssignment",
+    "KMeansAssignPayload",
+    "KMeansCenter",
+    "KMeansConfiguration",
+    "KMeansConvergedPayload",
+    "KMeansFramePayload",
+    "KMeansInitializedPayload",
+    "KMeansIdlePayload",
+    "KMeansReseed",
+    "KMeansUpdatePayload",
     "FocusIterationAction",
     "HealthResponse",
     "HighlightCentroidsAction",

@@ -5,6 +5,7 @@ description = "S0 API baseline for Clustering Smart Learning"
 requires-python = ">=3.13,<3.14"
 dependencies = [
   "fastapi==0.141.1",
+  "numpy==2.3.5",
   "uvicorn[standard]==0.53.0",
 ]
 
@@ -17,7 +18,6 @@ dev = [
 ]
 algorithm = [
   "matplotlib==3.10.6",
-  "numpy==2.3.5",
   "pandas==2.3.3",
   "scikit-learn==1.7.2",
   "scipy==1.16.3",
