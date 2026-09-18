@@ -1,10 +1,12 @@
 # TASK-006～010 K-Means 算法与内存实验 API 阶段报告
 
 日期：2026-09-18
-状态：`in_review`（本地实现和测试完成，Owner 集成审查待补）
+状态：`done`（PR #8 已合入 `main`，Reviewer 签署补录待完成）
 源分支：`agent/task-006-010-backend-algorithm-closure`
 基线提交：`570e224`
 实现提交：`c6e26ca`
+Review 修复提交：`7c05f6a`
+合并提交：`06f6c28`
 目标：在 ADR-007 内存模式下形成可复现的 K-Means 后端闭环
 
 ## 1. 范围与边界
@@ -59,10 +61,10 @@ rg -n "TASK-006|TASK-007|TASK-008|TASK-009|TASK-010|REQ-004|TEST-004" docs apps 
 
 - Docker Compose 配置解析通过；已构建 API 镜像并确认生产安装包含 `numpy==2.3.5`。真实容器 HTTP 已验证健康检查、`initialize → step → run`、422、404 和 409 路径，验证后已关闭容器。
 - 已在隔离临时目录完成锁定安装，并连续两次通过 API 与 Web 回归；首次尝试受主机 uv 全局缓存权限影响，改用临时 `UV_CACHE_DIR` 后通过。
-- 当前工作分支已提交 `c6e26ca`、`fd70fcb` 并推送；PR #8 已创建，首轮 `api`、`web`、`docs`、`secret-scan` CI 全部通过，等待 Owner 合入。
-- GitHub CLI 设备认证已恢复并通过远端 `main` 可达性验证；当前分支仍未 commit、push 或创建 PR，因此 CI 状态尚未验证。
+- PR #8 已合入 `main`（合并提交 `06f6c28`）；任务分支已删除，`api`、`web`、`docs`、`secret-scan` CI 和 review 修复均已完成。
+- GitHub CLI 设备认证、远端推送和合并状态均已验证；当前任务分支已按 main-only 规范删除。
 - FastAPI TestClient、Vitest native config loader 的已有弃用警告仍为非阻断项。
 
 ## 6. 回滚与验收
 
-本阶段无数据库迁移和外部服务变更；可按 TASK-006～010 的原子提交分别 revert。通过 Owner 集成评审、Docker、干净环境复现、CI 和 PR 合入前，不进入发布 Tag 或 Gate-2。
+本阶段无数据库迁移和外部服务变更；可按 TASK-006～010 的提交分别 revert。Reviewer 正式签署补录前，不进入发布 Tag 或 Gate-2。
