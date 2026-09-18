@@ -9,9 +9,9 @@ export default async function LabPage({ params }: { params: Promise<{ sessionId:
       <h1>实验入口已建立</h1>
       <p className="lead">会话标识：<code>{sessionId}</code></p>
       <section className="panel">
-        <h2>运行时尚未接入</h2>
-        <p>后续 TASK-004 和 TASK-006 将补充公共 Schema 与确定性 K-Means 运行时。</p>
-        <p className="muted">这里不会生成虚假的聚类标签、中心或指标。</p>
+        <h2>后端运行时已接入</h2>
+        <p>确定性 K-Means 可通过内存模式 API 初始化、单步运行、运行至终止并重置。</p>
+        <p className="muted">正式 SVG 工作台尚未接入；页面不会自行生成聚类标签、中心或指标。</p>
       </section>
     </main>
   );

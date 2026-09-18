@@ -52,6 +52,184 @@ export interface ExperimentSnapshotExport<TPayload extends JsonObject = JsonObje
   frames: ExperimentFrame<TPayload>[];
 }
 
+export type KMeansInitialization = "random" | "kmeans++";
+
+export interface KMeansConfiguration {
+  k: number;
+  initialization: KMeansInitialization;
+  maxIterations: number;
+  tolerance: number;
+}
+
+export interface KMeansCenter {
+  id: string;
+  x: number;
+  y: number;
+  sourcePointId: string | null;
+}
+
+export interface KMeansDistance {
+  centerId: string;
+  squaredDistance: number;
+}
+
+export interface KMeansAssignment {
+  pointId: string;
+  selectedCenterId: string;
+  distances: KMeansDistance[];
+}
+
+export type KMeansFramePayload =
+  | { phase: "idle"; iteration: 0 }
+  | { phase: "initialized"; iteration: 0; centers: KMeansCenter[] }
+  | {
+      phase: "assign";
+      iteration: number;
+      centers: KMeansCenter[];
+      assignments: KMeansAssignment[];
+      sse: number;
+      labelsChanged: boolean | null;
+    }
+  | {
+      phase: "update";
+      iteration: number;
+      centers: KMeansCenter[];
+      assignments: KMeansAssignment[];
+      sse: number;
+      labelsChanged: boolean | null;
+      centerShifts: number[];
+      maxCenterShift: number;
+      emptyClusterReseeds: { centerId: string; pointId: string; reason: "farthest_point" }[];
+    }
+  | {
+      phase: "converged";
+      iteration: number;
+      centers: KMeansCenter[];
+      assignments: KMeansAssignment[];
+      sse: number;
+      converged: boolean;
+      terminationReason: "labels_stable" | "tolerance" | "max_iterations";
+    };
+
+export function isKMeansConfiguration(value: unknown): value is KMeansConfiguration {
+  return (
+    isRecord(value) &&
+    hasOnlyKeys(value, ["k", "initialization", "maxIterations", "tolerance"]) &&
+    isIntegerAtLeast(value.k, 1) &&
+    value.k <= 10 &&
+    (value.initialization === "random" || value.initialization === "kmeans++") &&
+    isIntegerAtLeast(value.maxIterations, 1) &&
+    value.maxIterations <= 1000 &&
+    typeof value.tolerance === "number" &&
+    Number.isFinite(value.tolerance) &&
+    value.tolerance >= 0
+  );
+}
+
+function isKMeansCenter(value: unknown): value is KMeansCenter {
+  return (
+    isRecord(value) &&
+    hasOnlyKeys(value, ["id", "x", "y", "sourcePointId"]) &&
+    typeof value.id === "string" &&
+    /^c[1-9][0-9]*$/.test(value.id) &&
+    typeof value.x === "number" &&
+    Number.isFinite(value.x) &&
+    typeof value.y === "number" &&
+    Number.isFinite(value.y) &&
+    (value.sourcePointId === null || typeof value.sourcePointId === "string")
+  );
+}
+
+function isKMeansAssignment(value: unknown): value is KMeansAssignment {
+  return (
+    isRecord(value) &&
+    hasOnlyKeys(value, ["pointId", "selectedCenterId", "distances"]) &&
+    typeof value.pointId === "string" &&
+    typeof value.selectedCenterId === "string" &&
+    Array.isArray(value.distances) &&
+    value.distances.every(
+      (distance) =>
+        isRecord(distance) &&
+        hasOnlyKeys(distance, ["centerId", "squaredDistance"]) &&
+        typeof distance.centerId === "string" &&
+        typeof distance.squaredDistance === "number" &&
+        Number.isFinite(distance.squaredDistance) &&
+        distance.squaredDistance >= 0,
+    )
+  );
+}
+
+export function isKMeansFramePayload(value: unknown): value is KMeansFramePayload {
+  if (!isRecord(value) || typeof value.phase !== "string") return false;
+  if (value.phase === "idle") return value.iteration === 0 && hasOnlyKeys(value, ["phase", "iteration"]);
+  if (value.phase === "initialized") {
+    return (
+      value.iteration === 0 &&
+      hasOnlyKeys(value, ["phase", "iteration", "centers"]) &&
+      Array.isArray(value.centers) &&
+      value.centers.length > 0 &&
+      value.centers.every(isKMeansCenter)
+    );
+  }
+  if (!Array.isArray(value.centers) || !value.centers.length || !value.centers.every(isKMeansCenter)) return false;
+  if (
+    typeof value.iteration !== "number" ||
+    !Number.isInteger(value.iteration) ||
+    value.iteration < 1
+  ) {
+    return false;
+  }
+  if (value.phase === "assign") {
+    return (
+      hasOnlyKeys(value, ["phase", "iteration", "centers", "assignments", "sse", "labelsChanged"]) &&
+      Array.isArray(value.assignments) &&
+      value.assignments.length > 0 &&
+      value.assignments.every(isKMeansAssignment) &&
+      typeof value.sse === "number" &&
+      Number.isFinite(value.sse) &&
+      value.sse >= 0 &&
+      (value.labelsChanged === null || typeof value.labelsChanged === "boolean")
+    );
+  }
+  if (value.phase === "update") {
+    return (
+      hasOnlyKeys(value, [
+        "phase",
+        "iteration",
+        "centers",
+        "assignments",
+        "sse",
+        "labelsChanged",
+        "centerShifts",
+        "maxCenterShift",
+        "emptyClusterReseeds",
+      ]) &&
+      Array.isArray(value.assignments) &&
+      value.assignments.length > 0 &&
+      value.assignments.every(isKMeansAssignment) &&
+      Array.isArray(value.centerShifts) &&
+      value.centerShifts.length > 0 &&
+      value.centerShifts.every((shift) => typeof shift === "number" && Number.isFinite(shift) && shift >= 0) &&
+      typeof value.maxCenterShift === "number" &&
+      Number.isFinite(value.maxCenterShift) &&
+      value.maxCenterShift >= 0 &&
+      Array.isArray(value.emptyClusterReseeds)
+    );
+  }
+  return (
+    value.phase === "converged" &&
+    hasOnlyKeys(value, ["phase", "iteration", "centers", "assignments", "sse", "converged", "terminationReason"]) &&
+    Array.isArray(value.assignments) &&
+    value.assignments.length > 0 &&
+    value.assignments.every(isKMeansAssignment) &&
+    typeof value.sse === "number" &&
+    Number.isFinite(value.sse) &&
+    value.sse >= 0 &&
+    typeof value.converged === "boolean" &&
+    ["labels_stable", "tolerance", "max_iterations"].includes(value.terminationReason as string)
+  );
+}
+
 function isPoint2D(value: unknown): value is Point2D {
   return (
     isRecord(value) &&

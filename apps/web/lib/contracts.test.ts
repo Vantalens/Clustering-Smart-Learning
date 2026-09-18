@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   isExperimentFrame,
   isExperimentSnapshotExport,
+  isKMeansConfiguration,
+  isKMeansFramePayload,
   isLearningEvent,
   isTeachingAction,
   isTutorStreamEvent,
@@ -80,6 +82,29 @@ describe("public contract golden fixtures", () => {
         },
       }),
     ).toBe(false);
+  });
+
+  it("validates K-Means configuration and phase payloads", () => {
+    expect(
+      isKMeansConfiguration({
+        k: 2,
+        initialization: "kmeans++",
+        maxIterations: 20,
+        tolerance: 0.0001,
+      }),
+    ).toBe(true);
+    expect(isKMeansConfiguration({ k: 11, initialization: "random", maxIterations: 20, tolerance: 0 })).toBe(
+      false,
+    );
+    expect(isKMeansFramePayload({ phase: "idle", iteration: 0 })).toBe(true);
+    expect(
+      isKMeansFramePayload({
+        phase: "initialized",
+        iteration: 0,
+        centers: [{ id: "c1", x: 0, y: 0, sourcePointId: "p1" }],
+      }),
+    ).toBe(true);
+    expect(isKMeansFramePayload({ phase: "initialized", iteration: 0, centers: [] })).toBe(false);
   });
 
   it("keeps the teaching action union exhaustive", () => {

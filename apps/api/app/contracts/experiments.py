@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal, TypeAlias
 from uuid import UUID
 
 from pydantic import Field, field_validator, model_validator
@@ -30,6 +30,89 @@ class ExperimentDataset(ContractModel):
     def point_ids_must_be_unique(cls, points: list[Point2D]) -> list[Point2D]:
         ensure_unique([point.id for point in points], field_name="points.id")
         return points
+
+
+class KMeansConfiguration(ContractModel):
+    k: Annotated[int, Field(ge=1, le=10)]
+    initialization: Literal["random", "kmeans++"] = "kmeans++"
+    max_iterations: Annotated[int, Field(ge=1, le=1000)] = 300
+    tolerance: float = Field(default=1e-4, ge=0, allow_inf_nan=False)
+
+
+class KMeansCenter(ContractModel):
+    id: Annotated[str, Field(pattern=r"^c[1-9][0-9]*$")]
+    x: float = Field(allow_inf_nan=False)
+    y: float = Field(allow_inf_nan=False)
+    source_point_id: str | None = None
+
+
+class KMeansDistance(ContractModel):
+    center_id: str
+    squared_distance: float = Field(ge=0, allow_inf_nan=False)
+
+
+class KMeansAssignment(ContractModel):
+    point_id: str
+    selected_center_id: str
+    distances: list[KMeansDistance]
+
+
+class KMeansIdlePayload(ContractModel):
+    phase: Literal["idle"]
+    iteration: Literal[0] = 0
+
+
+class KMeansInitializedPayload(ContractModel):
+    phase: Literal["initialized"]
+    iteration: Literal[0] = 0
+    centers: Annotated[list[KMeansCenter], Field(min_length=1)]
+
+
+class KMeansAssignPayload(ContractModel):
+    phase: Literal["assign"]
+    iteration: Annotated[int, Field(ge=1)]
+    centers: Annotated[list[KMeansCenter], Field(min_length=1)]
+    assignments: Annotated[list[KMeansAssignment], Field(min_length=1)]
+    sse: float = Field(ge=0, allow_inf_nan=False)
+    labels_changed: bool | None = None
+
+
+class KMeansReseed(ContractModel):
+    center_id: str
+    point_id: str
+    reason: Literal["farthest_point"]
+
+
+class KMeansUpdatePayload(ContractModel):
+    phase: Literal["update"]
+    iteration: Annotated[int, Field(ge=1)]
+    centers: Annotated[list[KMeansCenter], Field(min_length=1)]
+    assignments: Annotated[list[KMeansAssignment], Field(min_length=1)]
+    sse: float = Field(ge=0, allow_inf_nan=False)
+    labels_changed: bool | None = None
+    center_shifts: Annotated[list[float], Field(min_length=1)]
+    max_center_shift: float = Field(ge=0, allow_inf_nan=False)
+    empty_cluster_reseeds: list[KMeansReseed] = Field(default_factory=list)
+
+
+class KMeansConvergedPayload(ContractModel):
+    phase: Literal["converged"]
+    iteration: Annotated[int, Field(ge=1)]
+    centers: Annotated[list[KMeansCenter], Field(min_length=1)]
+    assignments: Annotated[list[KMeansAssignment], Field(min_length=1)]
+    sse: float = Field(ge=0, allow_inf_nan=False)
+    converged: bool
+    termination_reason: Literal["labels_stable", "tolerance", "max_iterations"]
+
+
+KMeansFramePayload: TypeAlias = Annotated[
+    KMeansIdlePayload
+    | KMeansInitializedPayload
+    | KMeansAssignPayload
+    | KMeansUpdatePayload
+    | KMeansConvergedPayload,
+    Field(discriminator="phase"),
+]
 
 
 class ExperimentFrame(VersionedContractModel):

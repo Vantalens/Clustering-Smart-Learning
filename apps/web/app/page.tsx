@@ -15,8 +15,8 @@ export default function HomePage() {
       </nav>
       <section className="panel">
         <h2>当前工程状态</h2>
-        <p>Web、API、Worker 和公共契约入口已建立。K-Means 实验运行时将在后续任务中接入。</p>
-        <p className="muted">本阶段不伪造学习数据、掌握度或算法结果。</p>
+        <p>Web、API、Worker、公共契约和内存模式 K-Means 后端运行时已建立。</p>
+        <p className="muted">正式可视化工作台、账号和持久化仍在后续任务；页面不自行计算算法事实。</p>
       </section>
     </main>
   );
