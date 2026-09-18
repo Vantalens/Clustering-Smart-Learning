@@ -1,7 +1,7 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台项目进度
 
-版本：v0.7.0
-状态：TASK-006～010 本地实现完成，等待 Owner 集成评审
+版本：v0.8.0
+状态：TASK-006～010 已合入 `main`，等待 Reviewer 签署补录
 适用年度：2027 年度四川大学大学生创新训练计划
 最后更新：2026-09-18
 
@@ -30,12 +30,12 @@
 - TASK-001 文档评审包：编号和引用自动检查已通过；正式签署和干净环境复现仍待补审计证据，远端保护已有验证记录。
 - TASK-002/TASK-003：工程入口和本地检查基线已实现，已作为 Gate-1 放行依据之一。
 - TASK-004：状态为 `done`；PR #6 已通过 CI 并合入 `main`，证据见 `docs/阶段报告/S1/TASK-004_PUBLIC_SCHEMA.md`。
-- TASK-006～010：状态为 `in_review`；本地实现、测试和阶段证据已完成，提交 `c6e26ca`、`fd70fcb` 已推送，PR #8 已创建且首轮 CI 全部通过，证据见 `docs/阶段报告/S2/TASK-006_010_ALGORITHM_API.md`。
+- TASK-006～010：状态为 `done`；实现提交 `c6e26ca`、review 修复 `7c05f6a` 和证据提交已通过 PR #8 合入 `main`（合并提交 `06f6c28`），证据见 `docs/阶段报告/S2/TASK-006_010_ALGORITHM_API.md`。
 
 ## Next
 
-1. PR #8 的 `api`、`web`、`docs`、`secret-scan` 首轮 CI 已全部通过；由 Owner 完成合入 `main`，再单独规划前端工作台任务。
-2. 合入后补录 REV-001/REV-002 独立评分与签署，不以 Owner 草案替代 Reviewer 签署。
+1. PR #8 已合入 `main`；后续单独规划前端工作台任务，不回溯扩展本周期算法范围。
+2. 补录 REV-001/REV-002 独立评分与签署，不以 Owner 草案替代 Reviewer 签署。
 3. 补录 REV-001/REV-002 实际评分与签署；干净环境连续复现和 Docker API 验证已完成。
 
 ## Blockers
@@ -48,7 +48,7 @@
 ## Known Issues
 
 - 前端和后端锁文件已生成并在本机执行冻结安装；npm 审计和 Python 审计均通过，pytest 已按 Owner 确认升级至 9.0.3。
-- 当前项目采用 `main-only` 分支模型；本地基线已快进到 `570e224`，当前工作分支为 `agent/task-006-010-backend-algorithm-closure`，实现提交为 `c6e26ca`、证据提交为 `fd70fcb`；PR #8 已创建，首轮 CI 全部通过，等待 Owner 合入。
+- 当前项目采用 `main-only` 分支模型；`main` 已更新到合并提交 `06f6c28`，PR #8 的任务分支已删除；实现提交为 `c6e26ca`，review 修复为 `7c05f6a`。
 - 浏览器真实路由、API 健康接口和 Worker 启动入口已在本机验证；隔离临时目录已连续复现两次，尚未执行真正独立机器复现。
 - 性能、覆盖率、可用性、RTO/RPO 和教学效果均为目标或待实测项，不是当前结果。
 - Docker Compose 配置可解析；已完成 API 镜像构建及真实容器 HTTP 验证（健康检查、成功闭环、422、404、409），验证后已关闭容器。
@@ -60,12 +60,13 @@
 |---|---|---|
 | S0 基线 | `docs/开发计划/S0_阶段报告_ENGINEERING_BASELINE.md` | Gate-1 已通过；遗留审计项待补 |
 | S1 | `docs/阶段报告/S1/TASK-004_PUBLIC_SCHEMA.md` | TASK-004 done；PR #6 已合入 |
-| S2 | `docs/阶段报告/S2/TASK-006_010_ALGORITHM_API.md` | TASK-006～010 本地实现 in_review；Owner 集成待补 |
+| S2 | `docs/阶段报告/S2/TASK-006_010_ALGORITHM_API.md` | TASK-006～010 done；PR #8 已合入 `main` |
 | S3–S8 | 按 `docs/阶段报告/Sx/` 约定在实际收尾时创建 | todo |
 
 ## 变更记录
 
 - v0.6.0（2026-09-17）：补充 REV-001/REV-002 Owner 评分草案；正式 Reviewer 签署、干净环境复现和 Gate-2/Gate-3 仍保持未完成。
+- v0.8.0（2026-09-18）：记录 PR #8 合入 `main`、review 修复、CI 通过和任务分支删除；REV-001/REV-002 正式签署仍待补录。
 - v0.7.0（2026-09-18）：记录 TASK-006～010 本地实现、算法/API 测试证据、内存边界和待 Owner 集成评审状态；TASK-005 继续延后。
 - v0.5.0（2026-09-17）：记录 TASK-004 PR #6 合入和负责人集成验证；后续算法、后端和前端任务仍按 RACI 由对应 Executor 推进。
 - v0.4.0（2026-09-17）：记录 TASK-004 公共 Schema 本地实现、双端测试、覆盖率、代码审核和待确认 Git 操作。
