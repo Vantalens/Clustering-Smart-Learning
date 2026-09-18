@@ -105,13 +105,19 @@ async def initialize_experiment(
 
 
 @app.post("/api/v1/experiments/step", response_model=ExperimentStepResponse, tags=["experiments"])
-async def step_experiment(payload: ExperimentStepRequest) -> ExperimentStepResponse:
-    return experiment_store.step(payload)
+async def step_experiment(
+    payload: ExperimentStepRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+) -> ExperimentStepResponse:
+    return experiment_store.step(payload, idempotency_key or "")
 
 
 @app.post("/api/v1/experiments/run", response_model=RunExperimentResponse, tags=["experiments"])
-async def run_experiment(payload: ExperimentStepRequest) -> RunExperimentResponse:
-    return experiment_store.run(payload)
+async def run_experiment(
+    payload: ExperimentStepRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+) -> RunExperimentResponse:
+    return experiment_store.run(payload, idempotency_key or "")
 
 
 @app.post(
@@ -120,8 +126,10 @@ async def run_experiment(payload: ExperimentStepRequest) -> RunExperimentRespons
     tags=["experiments"],
 )
 async def reset_experiment(
-    experiment_id: str, payload: ExperimentStepRequest
+    experiment_id: str,
+    payload: ExperimentStepRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> ExperimentStepResponse:
     if str(payload.experiment_id) != experiment_id:
         raise ExperimentServiceError("INVALID_REQUEST", "路径中的实验 ID 与请求体不一致。", 400)
-    return experiment_store.reset(payload)
+    return experiment_store.reset(payload, idempotency_key or "")

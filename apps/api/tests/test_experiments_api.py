@@ -33,6 +33,10 @@ def initialize_payload(*, seed: int = 7) -> dict[str, object]:
     }
 
 
+def mutation_headers(prefix: str) -> dict[str, str]:
+    return {"Idempotency-Key": f"{prefix}-{uuid4()}"}
+
+
 def test_initialize_is_idempotent_and_returns_initialized_snapshot() -> None:
     payload = initialize_payload()
     headers = {"Idempotency-Key": f"init-{uuid4()}"}
@@ -61,6 +65,7 @@ def test_full_initialize_step_run_reset_step_flow() -> None:
     step = client.post(
         "/api/v1/experiments/step",
         json={"experimentId": experiment_id, "expectedVersion": 1},
+        headers=mutation_headers("step"),
     )
     assert step.status_code == 200
     assert step.json()["version"] == 2
@@ -69,6 +74,7 @@ def test_full_initialize_step_run_reset_step_flow() -> None:
     run = client.post(
         "/api/v1/experiments/run",
         json={"experimentId": experiment_id, "expectedVersion": 2},
+        headers=mutation_headers("run"),
     )
     assert run.status_code == 200
     assert run.json()["version"] == 3
@@ -77,6 +83,7 @@ def test_full_initialize_step_run_reset_step_flow() -> None:
     reset = client.post(
         f"/api/v1/experiments/{experiment_id}/reset",
         json={"experimentId": experiment_id, "expectedVersion": 3},
+        headers=mutation_headers("reset"),
     )
     assert reset.status_code == 200
     assert reset.json()["version"] == 4
@@ -85,6 +92,7 @@ def test_full_initialize_step_run_reset_step_flow() -> None:
     reinitialize = client.post(
         "/api/v1/experiments/step",
         json={"experimentId": experiment_id, "expectedVersion": 4},
+        headers=mutation_headers("reinitialize"),
     )
     assert reinitialize.status_code == 200
     assert reinitialize.json()["frame"]["payload"] == snapshot["frames"][0]["payload"]
@@ -107,10 +115,12 @@ def test_idempotency_conflict_and_version_conflict_are_safe() -> None:
     advanced = client.post(
         "/api/v1/experiments/step",
         json={"experimentId": experiment_id, "expectedVersion": 1},
+        headers=mutation_headers("advanced"),
     )
     stale = client.post(
         "/api/v1/experiments/step",
         json={"experimentId": experiment_id, "expectedVersion": 1},
+        headers=mutation_headers("stale"),
     )
 
     assert changed_response.status_code == 409
@@ -126,6 +136,7 @@ def test_validation_unknown_experiment_and_missing_idempotency_key() -> None:
     unknown = client.post(
         "/api/v1/experiments/step",
         json={"experimentId": str(uuid4()), "expectedVersion": 1},
+        headers=mutation_headers("unknown"),
     )
     invalid_k = initialize_payload()
     invalid_k["configuration"]["k"] = 5
@@ -141,6 +152,13 @@ def test_validation_unknown_experiment_and_missing_idempotency_key() -> None:
     assert invalid.status_code == 422
     assert invalid.json()["code"] == "K_EXCEEDS_POINT_COUNT"
 
+    missing_mutation_key = client.post(
+        "/api/v1/experiments/step",
+        json={"experimentId": str(uuid4()), "expectedVersion": 1},
+    )
+    assert missing_mutation_key.status_code == 400
+    assert missing_mutation_key.json()["code"] == "IDEMPOTENCY_KEY_REQUIRED"
+
 
 def test_same_expected_version_allows_only_one_mutation() -> None:
     response = client.post(
@@ -154,9 +172,72 @@ def test_same_expected_version_allows_only_one_mutation() -> None:
         return client.post(
             "/api/v1/experiments/step",
             json={"experimentId": experiment_id, "expectedVersion": 1},
+            headers=mutation_headers("concurrent-step"),
         ).status_code
 
     with ThreadPoolExecutor(max_workers=2) as executor:
         statuses = list(executor.map(lambda _: submit(), range(2)))
 
     assert sorted(statuses) == [200, 409]
+
+
+def test_step_run_and_reset_replay_same_idempotency_key() -> None:
+    response = client.post(
+        "/api/v1/experiments/initialize",
+        json=initialize_payload(),
+        headers=mutation_headers("replay-init"),
+    )
+    experiment_id = response.json()["experimentId"]
+
+    step_request = {"experimentId": experiment_id, "expectedVersion": 1}
+    first_step = client.post(
+        "/api/v1/experiments/step",
+        json=step_request,
+        headers={"Idempotency-Key": "replay-step"},
+    )
+    replay_step = client.post(
+        "/api/v1/experiments/step",
+        json=step_request,
+        headers={"Idempotency-Key": "replay-step"},
+    )
+    assert first_step.status_code == replay_step.status_code == 200
+    assert replay_step.json() == first_step.json()
+
+    run_request = {"experimentId": experiment_id, "expectedVersion": 2}
+    first_run = client.post(
+        "/api/v1/experiments/run",
+        json=run_request,
+        headers={"Idempotency-Key": "replay-run"},
+    )
+    replay_run = client.post(
+        "/api/v1/experiments/run",
+        json=run_request,
+        headers={"Idempotency-Key": "replay-run"},
+    )
+    assert first_run.status_code == replay_run.status_code == 200
+    assert replay_run.json() == first_run.json()
+
+    reset_request = {"experimentId": experiment_id, "expectedVersion": 3}
+    first_reset = client.post(
+        f"/api/v1/experiments/{experiment_id}/reset",
+        json=reset_request,
+        headers={"Idempotency-Key": "replay-reset"},
+    )
+    replay_reset = client.post(
+        f"/api/v1/experiments/{experiment_id}/reset",
+        json=reset_request,
+        headers={"Idempotency-Key": "replay-reset"},
+    )
+    assert first_reset.status_code == replay_reset.status_code == 200
+    assert replay_reset.json() == first_reset.json()
+
+
+def test_point_id_cannot_collide_with_generated_center_id() -> None:
+    payload = initialize_payload()
+    payload["dataset"]["points"][0]["id"] = "c1"
+    response = client.post(
+        "/api/v1/experiments/initialize",
+        json=payload,
+        headers=mutation_headers("center-id-collision"),
+    )
+    assert response.status_code == 422

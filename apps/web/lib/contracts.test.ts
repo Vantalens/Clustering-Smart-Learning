@@ -105,6 +105,26 @@ describe("public contract golden fixtures", () => {
       }),
     ).toBe(true);
     expect(isKMeansFramePayload({ phase: "initialized", iteration: 0, centers: [] })).toBe(false);
+    const validAssignment = {
+      pointId: "p1",
+      selectedCenterId: "c1",
+      distances: [{ centerId: "c1", squaredDistance: 0 }],
+    };
+    const validUpdate = {
+      phase: "update",
+      iteration: 1,
+      centers: [{ id: "c1", x: 0, y: 0, sourcePointId: "p1" }],
+      assignments: [validAssignment],
+      sse: 0,
+      labelsChanged: false,
+      centerShifts: [0],
+      maxCenterShift: 0,
+      emptyClusterReseeds: [],
+    };
+    expect(isKMeansFramePayload(validUpdate)).toBe(true);
+    expect(isKMeansFramePayload({ ...validUpdate, sse: "bad" })).toBe(false);
+    expect(isKMeansFramePayload({ ...validUpdate, labelsChanged: {} })).toBe(false);
+    expect(isKMeansFramePayload({ ...validUpdate, emptyClusterReseeds: [null] })).toBe(false);
   });
 
   it("keeps the teaching action union exhaustive", () => {

@@ -159,6 +159,18 @@ function isKMeansAssignment(value: unknown): value is KMeansAssignment {
   );
 }
 
+function isKMeansReseed(
+  value: unknown,
+): value is { centerId: string; pointId: string; reason: "farthest_point" } {
+  return (
+    isRecord(value) &&
+    hasOnlyKeys(value, ["centerId", "pointId", "reason"]) &&
+    typeof value.centerId === "string" &&
+    typeof value.pointId === "string" &&
+    value.reason === "farthest_point"
+  );
+}
+
 export function isKMeansFramePayload(value: unknown): value is KMeansFramePayload {
   if (!isRecord(value) || typeof value.phase !== "string") return false;
   if (value.phase === "idle") return value.iteration === 0 && hasOnlyKeys(value, ["phase", "iteration"]);
@@ -207,13 +219,18 @@ export function isKMeansFramePayload(value: unknown): value is KMeansFramePayloa
       Array.isArray(value.assignments) &&
       value.assignments.length > 0 &&
       value.assignments.every(isKMeansAssignment) &&
+      typeof value.sse === "number" &&
+      Number.isFinite(value.sse) &&
+      value.sse >= 0 &&
+      (value.labelsChanged === null || typeof value.labelsChanged === "boolean") &&
       Array.isArray(value.centerShifts) &&
       value.centerShifts.length > 0 &&
       value.centerShifts.every((shift) => typeof shift === "number" && Number.isFinite(shift) && shift >= 0) &&
       typeof value.maxCenterShift === "number" &&
       Number.isFinite(value.maxCenterShift) &&
       value.maxCenterShift >= 0 &&
-      Array.isArray(value.emptyClusterReseeds)
+      Array.isArray(value.emptyClusterReseeds) &&
+      value.emptyClusterReseeds.every(isKMeansReseed)
     );
   }
   return (

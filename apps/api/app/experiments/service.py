@@ -4,9 +4,10 @@ import hashlib
 import json
 from dataclasses import dataclass
 from threading import RLock
+from typing import cast
 from uuid import UUID, uuid4
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from ..algorithm import KMeansConfiguration as DomainConfiguration
 from ..algorithm import KMeansDomainError, KMeansEngine, KMeansPoint
@@ -40,6 +41,18 @@ class InitializeExperimentRequest(ContractModel):
     preprocess_version: str = Field(min_length=1, max_length=128, default="none-v1")
     random_seed: int = Field(ge=0, le=2**32 - 1)
     configuration: KMeansConfiguration
+
+    @model_validator(mode="after")
+    def point_ids_do_not_collide_with_centers(self) -> "InitializeExperimentRequest":
+        center_ids = {f"c{index}" for index in range(1, self.configuration.k + 1)}
+        collisions = sorted(
+            point.id for point in self.dataset.points if point.id in center_ids
+        )
+        if collisions:
+            raise ValueError(
+                "点 ID 不能与生成的中心 ID 冲突：" + ", ".join(collisions)
+            )
+        return self
 
 
 class ExperimentStepRequest(ContractModel):
@@ -90,31 +103,55 @@ class ExperimentStore:
 
     def __init__(self) -> None:
         self._records: dict[UUID, _ExperimentRecord] = {}
-        self._idempotency: dict[str, tuple[str, ExperimentSnapshotExport]] = {}
+        self._idempotency: dict[str, tuple[str, object]] = {}
         self._lock = RLock()
 
-    def initialize(
-        self, request: InitializeExperimentRequest, idempotency_key: str
-    ) -> ExperimentSnapshotExport:
+    @staticmethod
+    def _fingerprint(operation: str, request: object) -> str:
+        if isinstance(request, ContractModel):
+            body = request.model_dump(mode="json", by_alias=True)
+        else:  # pragma: no cover - all current mutation requests are Pydantic models
+            body = request
+        return hashlib.sha256(
+            json.dumps({"operation": operation, "request": body}, sort_keys=True).encode(
+                "utf-8"
+            )
+        ).hexdigest()
+
+    @staticmethod
+    def _require_idempotency_key(idempotency_key: str) -> str:
         if not idempotency_key.strip():
             raise ExperimentServiceError(
                 "IDEMPOTENCY_KEY_REQUIRED", "必须提供 Idempotency-Key。", 400
             )
-        fingerprint = hashlib.sha256(
-            json.dumps(
-                request.model_dump(mode="json", by_alias=True), sort_keys=True
-            ).encode("utf-8")
-        ).hexdigest()
+        return idempotency_key
+
+    def _cached_mutation(self, idempotency_key: str, fingerprint: str) -> object | None:
+        previous = self._idempotency.get(idempotency_key)
+        if previous:
+            if previous[0] != fingerprint:
+                raise ExperimentServiceError(
+                    "IDEMPOTENCY_KEY_CONFLICT",
+                    "同一 Idempotency-Key 不能复用不同请求。",
+                    409,
+                )
+            return previous[1]
+        return None
+
+    def _store_mutation(
+        self, idempotency_key: str, fingerprint: str, response: object
+    ) -> None:
+        self._idempotency[idempotency_key] = (fingerprint, response)
+
+    def initialize(
+        self, request: InitializeExperimentRequest, idempotency_key: str
+    ) -> ExperimentSnapshotExport:
+        idempotency_key = self._require_idempotency_key(idempotency_key)
+        fingerprint = self._fingerprint("initialize", request)
         with self._lock:
-            previous = self._idempotency.get(idempotency_key)
-            if previous:
-                if previous[0] != fingerprint:
-                    raise ExperimentServiceError(
-                        "IDEMPOTENCY_KEY_CONFLICT",
-                        "同一 Idempotency-Key 不能复用不同请求。",
-                        409,
-                    )
-                return previous[1]
+            cached = self._cached_mutation(idempotency_key, fingerprint)
+            if cached is not None:
+                return cast(ExperimentSnapshotExport, cached)
             experiment_id = uuid4()
             try:
                 engine = KMeansEngine(
@@ -147,11 +184,18 @@ class ExperimentStore:
             )
             self._records[experiment_id] = record
             snapshot = self._snapshot(record)
-            self._idempotency[idempotency_key] = (fingerprint, snapshot)
+            self._store_mutation(idempotency_key, fingerprint, snapshot)
             return snapshot
 
-    def step(self, request: ExperimentStepRequest) -> ExperimentStepResponse:
+    def step(
+        self, request: ExperimentStepRequest, idempotency_key: str
+    ) -> ExperimentStepResponse:
+        idempotency_key = self._require_idempotency_key(idempotency_key)
+        fingerprint = self._fingerprint("step", request)
         with self._lock:
+            cached = self._cached_mutation(idempotency_key, fingerprint)
+            if cached is not None:
+                return cast(ExperimentStepResponse, cached)
             record = self._record(request.experiment_id)
             self._check_version(record, request.expected_version)
             try:
@@ -170,10 +214,19 @@ class ExperimentStore:
                 payload,
             )
             record.frames.append(frame)
-            return ExperimentStepResponse(version=record.version, frame=frame)
+            response = ExperimentStepResponse(version=record.version, frame=frame)
+            self._store_mutation(idempotency_key, fingerprint, response)
+            return response
 
-    def run(self, request: ExperimentStepRequest) -> RunExperimentResponse:
+    def run(
+        self, request: ExperimentStepRequest, idempotency_key: str
+    ) -> RunExperimentResponse:
+        idempotency_key = self._require_idempotency_key(idempotency_key)
+        fingerprint = self._fingerprint("run", request)
         with self._lock:
+            cached = self._cached_mutation(idempotency_key, fingerprint)
+            if cached is not None:
+                return cast(RunExperimentResponse, cached)
             record = self._record(request.experiment_id)
             self._check_version(record, request.expected_version)
             try:
@@ -196,15 +249,24 @@ class ExperimentStore:
             ]
             record.frames.extend(frames)
             final_payload = payloads[-1]
-            return RunExperimentResponse(
+            response = RunExperimentResponse(
                 version=record.version,
                 frames=frames,
                 converged=bool(final_payload.get("converged", False)),
                 termination_reason=str(final_payload.get("terminationReason", "unknown")),
             )
+            self._store_mutation(idempotency_key, fingerprint, response)
+            return response
 
-    def reset(self, request: ExperimentStepRequest) -> ExperimentStepResponse:
+    def reset(
+        self, request: ExperimentStepRequest, idempotency_key: str
+    ) -> ExperimentStepResponse:
+        idempotency_key = self._require_idempotency_key(idempotency_key)
+        fingerprint = self._fingerprint("reset", request)
         with self._lock:
+            cached = self._cached_mutation(idempotency_key, fingerprint)
+            if cached is not None:
+                return cast(ExperimentStepResponse, cached)
             record = self._record(request.experiment_id)
             self._check_version(record, request.expected_version)
             record.engine = KMeansEngine(
@@ -223,7 +285,9 @@ class ExperimentStore:
                 record.engine.idle_frame(),
             )
             record.frames.append(frame)
-            return ExperimentStepResponse(version=record.version, frame=frame)
+            response = ExperimentStepResponse(version=record.version, frame=frame)
+            self._store_mutation(idempotency_key, fingerprint, response)
+            return response
 
     def _record(self, experiment_id: UUID) -> _ExperimentRecord:
         record = self._records.get(experiment_id)

@@ -116,6 +116,15 @@ def test_invalid_points_and_seed_are_rejected_without_partial_state() -> None:
         KMeansEngine([KMeansPoint("p1", 0.0, 0.0)], KMeansConfiguration(k=1), 2**32)
 
 
+def test_distance_overflow_is_rejected_before_initialization() -> None:
+    with pytest.raises(KMeansDomainError, match="超出"):
+        KMeansEngine(
+            [KMeansPoint("p1", -1e308, 0.0), KMeansPoint("p2", 1e308, 0.0)],
+            KMeansConfiguration(k=1, initialization="random"),
+            1,
+        )
+
+
 def test_empty_cluster_reseed_is_deterministic_and_recorded() -> None:
     engine = KMeansEngine(
         [KMeansPoint("p1", 0.0, 0.0), KMeansPoint("p2", 0.0, 0.0)],

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Literal
 
@@ -72,6 +73,7 @@ class KMeansEngine:
         self.random_seed = random_seed
         self._rng = np.random.Generator(np.random.PCG64(random_seed))
         self._values = np.asarray([(point.x, point.y) for point in self.points], dtype=np.float64)
+        self._squared_distances(self._values, self._values)
         self._centers = np.empty((configuration.k, 2), dtype=np.float64)
         self._center_source_ids: list[str | None] = [None] * configuration.k
         self._labels: np.ndarray | None = None
@@ -185,18 +187,68 @@ class KMeansEngine:
 
     @staticmethod
     def _squared_distances(values: np.ndarray, centers: np.ndarray) -> np.ndarray:
-        difference = values[:, None, :] - centers[None, :, :]
-        return np.einsum("ijk,ijk->ij", difference, difference)
+        distances = np.empty((len(values), len(centers)), dtype=np.float64)
+        for value_index, value in enumerate(values):
+            for center_index, center in enumerate(centers):
+                distances[value_index, center_index] = KMeansEngine._squared_distance(
+                    value, center
+                )
+        return distances
+
+    @staticmethod
+    def _squared_distance(value: np.ndarray, center: np.ndarray) -> float:
+        differences = [
+            KMeansEngine._difference_magnitude(float(value[axis]), float(center[axis]))
+            for axis in range(2)
+        ]
+        scale = max(differences)
+        if scale == 0.0:
+            return 0.0
+        normalized_sum = sum((difference / scale) ** 2 for difference in differences)
+        if scale > math.sqrt(np.finfo(np.float64).max / normalized_sum):
+            raise KMeansDomainError(
+                "DISTANCE_OVERFLOW",
+                "点之间的平方欧氏距离超出 float64 可表示范围。",
+            )
+        squared = scale * scale * normalized_sum
+        if not math.isfinite(squared):
+            raise KMeansDomainError(
+                "DISTANCE_OVERFLOW",
+                "点之间的平方欧氏距离超出 float64 可表示范围。",
+            )
+        return float(squared)
+
+    @staticmethod
+    def _difference_magnitude(left: float, right: float) -> float:
+        if (left >= 0) == (right >= 0):
+            difference = abs(left - right)
+        else:
+            scale = max(abs(left), abs(right))
+            if scale == 0.0:
+                return 0.0
+            difference = scale * (abs(left) / scale + abs(right) / scale)
+        if not math.isfinite(difference):
+            raise KMeansDomainError(
+                "DISTANCE_OVERFLOW",
+                "点之间的坐标差超出 float64 可表示范围。",
+            )
+        return difference
 
     def _assign(self) -> None:
         distances = self._squared_distances(self._values, self._centers)
         labels = distances.argmin(axis=1).astype(np.int64)
-        self._last_labels_changed = (
+        sse = math.fsum(
+            float(value) for value in distances[np.arange(len(labels)), labels]
+        )
+        if not math.isfinite(sse):
+            raise KMeansDomainError("SSE_OVERFLOW", "SSE 超出 float64 可表示范围。")
+        labels_changed = (
             None if self._labels is None else not np.array_equal(labels, self._labels)
         )
         self._labels = labels
         self._assigned_distances = distances
-        self._last_sse = float(distances[np.arange(len(labels)), labels].sum())
+        self._last_labels_changed = labels_changed
+        self._last_sse = sse
         self._iteration += 1
         self._phase = "assign"
 
@@ -229,10 +281,25 @@ class KMeansEngine:
                     "reason": "farthest_point",
                 }
             )
+        updated_distances = self._squared_distances(self._values, new_centers)
+        center_shift_squared = np.diag(
+            self._squared_distances(previous_centers, new_centers)
+        )
+        center_shifts = np.sqrt(center_shift_squared)
+        updated_sse = math.fsum(
+            float(value)
+            for value in updated_distances[np.arange(len(self._labels)), self._labels]
+        )
+        if not all(math.isfinite(float(value)) for value in center_shifts) or not math.isfinite(
+            updated_sse
+        ):
+            raise KMeansDomainError(
+                "DISTANCE_OVERFLOW",
+                "更新后的距离或 SSE 超出 float64 可表示范围。",
+            )
         self._centers = new_centers
-        self._last_center_shifts = np.linalg.norm(new_centers - previous_centers, axis=1)
-        updated_distances = self._squared_distances(self._values, self._centers)
-        self._last_sse = float(updated_distances[np.arange(len(self._labels)), self._labels].sum())
+        self._last_center_shifts = center_shifts
+        self._last_sse = updated_sse
         self._assigned_distances = updated_distances
         self._last_reseeds = reseeds
         self._should_terminate = bool(
