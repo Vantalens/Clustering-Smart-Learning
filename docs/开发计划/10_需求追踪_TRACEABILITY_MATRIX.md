@@ -1,14 +1,14 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台需求追踪矩阵
 
-版本：v0.6.0
-状态：TASK-006～010 本地实现进入 Owner 集成评审
+版本：v0.8.0
+状态：TASK-006～010 已合入 `main`；REQ-004 六类算法范围仍在实施中
 适用年度：2027 年度四川大学大学生创新训练计划
 Owner：卢欣悦
 Reviewer：尧望
 
 ## 1. 使用规则
 
-本矩阵建立 `REQ → FLOW → TASK → API/COMPONENT → TEST → REL` 计划链路。当前覆盖率表示“是否已有计划映射”，不表示实现或测试已经完成。所有行初始状态为 `todo`。
+本矩阵建立 `REQ → FLOW → TASK → API/COMPONENT → TEST → REL` 计划链路。计划覆盖率表示“是否已有计划映射”，不表示实现或测试已经完成。各行建立时为 `todo`，后续状态以该行实际证据为准。
 
 - REQ、FLOW、TASK、API、TEST、REL 和风险编号不得复用；新增 2027 年度申报边界与创新研究项必须保持可追踪。
 - 状态只允许 `todo`、`in_progress`、`in_review`、`done`、`blocked`。
@@ -22,7 +22,7 @@ Reviewer：尧望
 | REQ-001 | FLOW-001 | TASK-005,014,015 | API-001–004；auth pages/guards | TEST-001,002 | REL-002 | auth | 尧望 | 待静态检查 | 待实际记录 | todo |
 | REQ-002 | FLOW-002,007 | TASK-015,020,033 | API-005,006；learning map | TEST-003,017 | REL-002,005 | learning | 卢欣悦 | 待静态检查 | 待实际记录 | todo |
 | REQ-003 | FLOW-003 | TASK-004,010–013 | API-013–017；canvas/controls/metrics/timeline | TEST-005,006 | REL-001 | frontend/experiments | 尧望 | TASK-004、TASK-010 已检查 contracts/API/algorithm 调用边界 | TASK-004 双端契约通过；TASK-010 API 测试通过；前端工作台 TASK-011～013 待完成 | in_progress |
-| REQ-004 | FLOW-003 | TASK-006–010 | API-013–017；algorithm engine | TEST-004–006 | REL-001 | algorithm | 尧望 | 已检查 algorithm、experiments、contracts、Docker 依赖方向 | TASK-006～009 算法核心 97.93%；TASK-010 API 覆盖于阶段报告；Owner 集成评审待补 | in_review |
+| REQ-004 | FLOW-003 | TASK-006–010；六类扩展见 TASK-042、044、045 | API-013–017；algorithm engine | TEST-004–006、025、027、028 | REL-001 | algorithm | 尧望 | 已检查 algorithm、experiments、contracts、Docker 依赖方向 | K-Means TASK-006～010 已经 PR #8 合入；算法核心 97.93% 为该阶段证据；DBSCAN、层次聚类、GMM、谱聚类、模糊 C-Means 的生产运行时仍待交付 | in_progress |
 | REQ-005 | FLOW-002,003,006 | TASK-004,005,016–020 | API-007–012,018,019；event collector/replay | TEST-007–009 | REL-002 | sessions/events | 尧望 | TASK-004 已检查 LearningEvent 数据和隐私边界 | TASK-004 双端契约测试通过；核心覆盖率 96.07%；PR #6 已合入；事件与持久化任务待完成 | todo |
 | REQ-006 | FLOW-004 | TASK-004,021–026 | API-018–023；Tutor/knowledge/LLMProvider | TEST-010–012 | REL-003 | tutor | 尧望 | TASK-004 已检查 Tutor SSE 判别联合边界 | TASK-004 双端契约测试通过；核心覆盖率 96.07%；PR #6 已合入；Tutor 任务待完成 | todo |
 | REQ-007 | FLOW-004,005 | TASK-004,024,027 | API-021,024,025；action executor/card | TEST-013 | REL-003 | actions | 尧望 | TASK-004 已检查动作白名单和确认权限 | TASK-004 双端契约测试通过；核心覆盖率 96.07%；PR #6 已合入；动作执行任务待完成 | todo |
@@ -30,7 +30,7 @@ Reviewer：尧望
 | REQ-009 | FLOW-007 | TASK-005,024,031 | API-005,006；evidence/mastery/review | TEST-016 | REL-005 | evidence/learning | 刘可欣 | 待静态检查 | 待实际记录 | todo |
 | REQ-010 | FLOW-007 | TASK-033,034 | API-017；challenge/prediction/reflection | TEST-017 | REL-005 | challenge | 尧望 | 待静态检查 | 待实际记录 | todo |
 | REQ-011 | FLOW-008 | TASK-005,035,036 | API-026–028；research export CLI | TEST-018,019 | REL-005 | research | 卢欣悦 | 待静态检查 | 待实际记录 | todo |
-| REQ-012 | FLOW-009 | TASK-002,003,022,025,032,037–040 | 全部 API 通用协议；infra/audit/fallback | TEST-020–023 | REL-001–005 | infra/quality | 卢欣悦 | TASK-010 已检查内存模式、锁、版本冲突、幂等和生产 NumPy 依赖 | API 测试和静态检查通过；Docker/干净环境/完整质量任务待完成 | in_progress |
+| REQ-012 | FLOW-009 | TASK-002,003,022,025,032,037–040 | 全部 API 通用协议；infra/audit/fallback | TEST-020–023 | REL-001–005 | infra/quality | 卢欣悦 | TASK-010 已检查内存模式、锁、版本冲突、幂等和生产 NumPy 依赖 | API 测试、Docker API HTTP 与隔离目录双次回归已有 S2 证据；TEST-022 的非作者计时验收、故障降级、恢复和完整质量任务仍待完成 | in_progress |
 | REQ-013 | FLOW-010 | TASK-001,041,047,048 | 年度来源登记、容量表、申报证据包 | TEST-024,030,031 | REL-005 | research/docs | 卢欣悦 | 待静态检查 | 待实际记录 | todo |
 | REQ-014 | FLOW-003,004,007 | TASK-042–046 | DiagnosticEvidence、ContrastExperiment、算法事实校验 | TEST-025–029,031 | REL-003–005 | algorithm/tutor | 刘可欣 | 待静态检查 | 待实际记录 | todo |
 | REQ-015 | FLOW-003,007 | TASK-042,044–048 | 六类算法能力矩阵、TransferAssessment、测评模式 | TEST-025,027–031 | REL-003–005 | curriculum/research | 刘可欣 | 待静态检查 | 待实际记录 | todo |
@@ -58,7 +58,7 @@ Reviewer：尧望
 | REQ 有 FLOW | 15/15 | 100% | 0% |
 | REQ 有 TASK | 15/15 | 100% | 0% |
 | REQ 有 TEST | 15/15 | 100% | 0% |
-| FLOW 有 TEST | 9/9 | 100% | 0% |
+| FLOW 有 TEST | 11/11 | 100% | 0% |
 | REQ 有 REL | 15/15 | 100% | 0% |
 
 完成覆盖率只有在对应项状态为 `done` 且存在可核验记录后更新。不得把本表的 100% 计划覆盖率表述为测试通过率或代码覆盖率。
@@ -72,6 +72,8 @@ Reviewer：尧望
 
 ## 6. 变更记录
 
+- v0.8.0（2026-09-29）：将“所有行初始状态”改为建立时状态，避免与当前 `in_progress` 行冲突；TASK-001 评审包记录编号映射。
+- v0.7.0（2026-09-29）：依据 PR #8 合入和 S2 阶段证据更新 REQ-004/012 的部分完成口径；补齐 REQ-004 六类算法后续任务映射，并修正 FLOW 计划覆盖分母为 11。
 - v0.5.0（2026-09-17）：补录 TASK-004 PR #6 合入和负责人集成验证；REQ-003/005/006/007 后续实现仍由对应模块 Executor 负责。
 - v0.6.0（2026-09-18）：补录 TASK-006～010 的算法/API 实现、测试覆盖和静态影响面；REQ-004 进入 Owner 集成评审，REQ-003/012 保持后续任务未完成边界。
 - v0.4.0（2026-09-17）：补录 TASK-004 对 REQ-003/005/006/007 的影响面、契约测试、覆盖率和 in_review 证据。
