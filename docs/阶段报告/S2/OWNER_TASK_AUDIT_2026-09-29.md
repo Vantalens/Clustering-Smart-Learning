@@ -36,8 +36,12 @@
 
 ## 4. Git 与回滚
 
-本次只在短期文档任务分支修改追踪记录；根目录既有未跟踪的 `聚类大创/` 保持原样。文档修改可按单次文档提交回滚。远端推送、PR、CI 和合入尚未执行，须使用获准访问系统凭据的执行环境并经过实际审核，不能因本地检查通过而视为完成。
+本次只在短期文档任务分支修改追踪记录；根目录既有未跟踪的 `聚类大创/` 保持原样。文档修改可按单次文档提交回滚。初始审计时远端推送、PR、CI 和合入尚未执行；后续交付结果见第 6 节。
 
 ## 5. 后续 GitHub 认证复核
 
 同日后续重新完成 GitHub CLI 网页认证。获准访问系统凭据的执行环境中，`gh auth status` 和 `gh api user --jq .login` 均确认账号 `Vantalens`；`git ls-remote origin refs/heads/main` 返回 `179c67c70c1f7b2e500caaa6715228c9e742065b`；开放 Issue 与 PR 列表均为空。普通受限执行环境中，`gh auth token` 取值仍失败，获准环境成功，因此上文“凭据无效”是当时对受限环境表现的记录，不代表账号令牌实际失效。后续远端操作须使用获准环境；不将令牌改存为明文或写入仓库。
+
+## 6. PR 与 CI 交付结果
+
+同日以 `agent/owner-task-audit` 向 `main` 创建 PR #10。PR 基线为 `179c67c`，源提交为 `047950e`；`api`、`web`、`docs`、`secret-scan` 四项 CI 均通过，合并前 `mergeStateStatus=CLEAN`，无评审留言。项目 Owner 按 main-only 流程 squash 合入，合并提交 `805bc1725e26fb4dfbcc089a074b70a6b9095768`，并删除任务分支。正式 REV-001/REV-002 和 TEST-022 仍由对应 Reviewer 独立完成，PR/CI 不能替代签署。
