@@ -6,6 +6,7 @@ from .service import (
     ExperimentStepResponse,
     ExperimentStore,
     InitializeExperimentRequest,
+    RunExperimentRequest,
     RunExperimentResponse,
 )
 
@@ -15,5 +16,6 @@ __all__ = [
     "ExperimentStepRequest",
     "ExperimentStore",
     "InitializeExperimentRequest",
+    "RunExperimentRequest",
     "RunExperimentResponse",
 ]

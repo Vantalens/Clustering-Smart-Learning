@@ -19,21 +19,21 @@ Reviewer：尧望
 
 | REQ | FLOW | TASK | API/组件 | TEST | REL | 主模块 | Reviewer | Impact/Static Check | Review/Issue/Coverage | 状态 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| REQ-001 | FLOW-001 | TASK-005,014,015 | API-001–004；auth pages/guards | TEST-001,002 | REL-002 | auth | 尧望 | 待静态检查 | 待实际记录 | todo |
-| REQ-002 | FLOW-002,007 | TASK-015,020,033 | API-005,006；learning map | TEST-003,017 | REL-002,005 | learning | 卢欣悦 | 待静态检查 | 待实际记录 | todo |
-| REQ-003 | FLOW-003 | TASK-004,010–013 | API-013–017；canvas/controls/metrics/timeline | TEST-005,006 | REL-001 | frontend/experiments | 尧望 | TASK-004、TASK-010 已检查 contracts/API/algorithm 调用边界 | TASK-004 双端契约通过；TASK-010 API 测试通过；前端工作台 TASK-011～013 待完成 | in_progress |
-| REQ-004 | FLOW-003 | TASK-006–010；六类扩展见 TASK-042、044、045 | API-013–017；algorithm engine | TEST-004–006、025、027、028 | REL-001 | algorithm | 尧望 | 已检查 algorithm、experiments、contracts、Docker 依赖方向 | K-Means TASK-006～010 已经 PR #8 合入；算法核心 97.93% 为该阶段证据；DBSCAN、层次聚类、GMM、谱聚类、模糊 C-Means 的生产运行时仍待交付 | in_progress |
-| REQ-005 | FLOW-002,003,006 | TASK-004,005,016–020 | API-007–012,018,019；event collector/replay | TEST-007–009 | REL-002 | sessions/events | 尧望 | TASK-004 已检查 LearningEvent 数据和隐私边界 | TASK-004 双端契约测试通过；核心覆盖率 96.07%；PR #6 已合入；事件与持久化任务待完成 | todo |
-| REQ-006 | FLOW-004 | TASK-004,021–026 | API-018–023；Tutor/knowledge/LLMProvider | TEST-010–012 | REL-003 | tutor | 尧望 | TASK-004 已检查 Tutor SSE 判别联合边界 | TASK-004 双端契约测试通过；核心覆盖率 96.07%；PR #6 已合入；Tutor 任务待完成 | todo |
-| REQ-007 | FLOW-004,005 | TASK-004,024,027 | API-021,024,025；action executor/card | TEST-013 | REL-003 | actions | 尧望 | TASK-004 已检查动作白名单和确认权限 | TASK-004 双端契约测试通过；核心覆盖率 96.07%；PR #6 已合入；动作执行任务待完成 | todo |
-| REQ-008 | FLOW-005 | TASK-017,028–030 | API-011,012；observer/policy | TEST-014,015 | REL-005 | observer/policy | 尧望 | 待静态检查 | 待实际记录 | todo |
+| REQ-001 | FLOW-001 | TASK-005,014,015 | API-001–004；auth pages/guards | TEST-001,002 | REL-002 | auth | 尧望 | 本地审查账号所有权、CSRF、刷新轮换与 Web 请求边界 | SQLite/API/Web 合成测试通过；PostgreSQL、限流、独立评审与 PR/CI 待验证 | in_progress |
+| REQ-002 | FLOW-002,007 | TASK-015,020,033 | API-005,006；learning map | TEST-003,017 | REL-002,005 | learning | 卢欣悦 | 已检查学习首页只显示本人会话和未评估空状态 | 最近会话 UI 已本地实现；知识地图投影、复习接口与教学审核待完成 | in_progress |
+| REQ-003 | FLOW-003 | TASK-004,010–013 | API-013–017、033；canvas/controls/metrics/timeline | TEST-005,006 | REL-001 | frontend/experiments | 尧望 | K-Means 工作台与服务端手动中心、快照读取、冲突处理已本地检查 | API/Web/构建通过；浏览器视觉 E2E、PR/CI 与独立审核待完成 | in_progress |
+| REQ-004 | FLOW-003 | TASK-006–010；六类扩展见 TASK-042、044、045 | API-013–017、029；algorithm engine | TEST-004–006、025、027、028 | REL-001 | algorithm | 尧望 | 六类专用配置、逐步/关键阶段、持久化回放与双端金样例本地检查 | 六类 API/SQLite/Web 合成测试通过；PostgreSQL、500 点 P95、教师确认和 PR/CI 待完成 | in_progress |
+| REQ-005 | FLOW-002,003,006 | TASK-004,005,016–020 | API-007–011、033、034；event collector/replay | TEST-007–009 | REL-002 | sessions/events | 尧望 | 会话所有权、事务回滚、乱序去重、游标回放、前端队列本地检查 | SQLite/API/Web 合成测试通过；跨设备真实浏览器 E2E、PostgreSQL 并发和 API-012 待完成 | in_progress |
+| REQ-006 | FLOW-004 | TASK-004,021–026 | API-018–023；Tutor/knowledge/LLMProvider | TEST-010–012 | REL-003 | tutor | 尧望 | 本地检查本人快照锚定、审核片段过滤、SSE 续传、供应商异常降级与前端事件守卫 | Stub/API/Web 合成测试通过；50 条 Harness、真实供应商、教学审核、PostgreSQL 和独立评审待完成 | in_progress |
+| REQ-007 | FLOW-004,005 | TASK-004,024,027 | API-021,024,025；action executor/card | TEST-013 | REL-003 | actions | 尧望 | 本地检查白名单建议、确认卡、动作所有权、版本 409 与拒绝审计 | SQLite/HTTP 单元和 Web 静态检查通过；浏览器 E2E、独立审核待完成 | in_progress |
+| REQ-008 | FLOW-005 | TASK-017,028–030 | API-011,012,035–037；observer/policy | TEST-014,015 | REL-005 | observer/policy | 尧望 | 已检查事件范围、同实验锚定、默认关闭、勿扰与版本门控 | API/Worker/前端合成测试通过；PostgreSQL 调度、浏览器 E2E、教育审核及独立验收待完成 | in_progress |
 | REQ-009 | FLOW-007 | TASK-005,024,031 | API-005,006；evidence/mastery/review | TEST-016 | REL-005 | evidence/learning | 刘可欣 | 待静态检查 | 待实际记录 | todo |
 | REQ-010 | FLOW-007 | TASK-033,034 | API-017；challenge/prediction/reflection | TEST-017 | REL-005 | challenge | 尧望 | 待静态检查 | 待实际记录 | todo |
-| REQ-011 | FLOW-008 | TASK-005,035,036 | API-026–028；research export CLI | TEST-018,019 | REL-005 | research | 卢欣悦 | 待静态检查 | 待实际记录 | todo |
+| REQ-011 | FLOW-008 | TASK-005,035,036 | API-026–028；research export CLI | TEST-018,019 | REL-005 | research | 卢欣悦 | 已检查默认未授权、撤回/删除登记和 `.invalid` 合成导出白名单 | SQLite/API/Web 合成测试通过；真实保存期限/审批、删除执行、双人复核待完成 | in_progress |
 | REQ-012 | FLOW-009 | TASK-002,003,022,025,032,037–040 | 全部 API 通用协议；infra/audit/fallback | TEST-020–023 | REL-001–005 | infra/quality | 卢欣悦 | TASK-010 已检查内存模式、锁、版本冲突、幂等和生产 NumPy 依赖 | API 测试、Docker API HTTP 与隔离目录双次回归已有 S2 证据；TEST-022 的非作者计时验收、故障降级、恢复和完整质量任务仍待完成 | in_progress |
 | REQ-013 | FLOW-010 | TASK-001,041,047,048 | 年度来源登记、容量表、申报证据包 | TEST-024,030,031 | REL-005 | research/docs | 卢欣悦 | 待静态检查 | 待实际记录 | todo |
-| REQ-014 | FLOW-003,004,007 | TASK-042–046 | DiagnosticEvidence、ContrastExperiment、算法事实校验 | TEST-025–029,031 | REL-003–005 | algorithm/tutor | 刘可欣 | 待静态检查 | 待实际记录 | todo |
-| REQ-015 | FLOW-003,007 | TASK-042,044–048 | 六类算法能力矩阵、TransferAssessment、测评模式 | TEST-025,027–031 | REL-003–005 | curriculum/research | 刘可欣 | 待静态检查 | 待实际记录 | todo |
+| REQ-014 | FLOW-003,004,007 | TASK-042–046 | DiagnosticEvidence、ContrastExperiment、算法事实校验 | TEST-025–029,031 | REL-003–005 | algorithm/tutor | 刘可欣 | 六算法确定性帧与关键阶段双端契约已本地检查 | 对照案例、误概念联合证据、程序检查和教师审核待完成 | in_progress |
+| REQ-015 | FLOW-003,007 | TASK-042,044–048 | 六类算法能力矩阵、TransferAssessment、测评模式 | TEST-025,027–031 | REL-003–005 | curriculum/research | 刘可欣 | 六类能力接口及专用前端阶段视图已本地检查 | 无辅助测评、评分量表、教师审核与研究验收待完成 | in_progress |
 
 ## 3. 流程反向覆盖
 

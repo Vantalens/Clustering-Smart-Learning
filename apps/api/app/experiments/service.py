@@ -9,15 +9,59 @@ from uuid import UUID, uuid4
 
 from pydantic import Field, model_validator
 
-from ..algorithm import KMeansConfiguration as DomainConfiguration
-from ..algorithm import KMeansDomainError, KMeansEngine, KMeansPoint
+from ..algorithm import AgglomerativeConfiguration as DomainAgglomerativeConfiguration
+from ..algorithm import (
+    AgglomerativeEngine,
+    DBSCANEngine,
+    FuzzyCMeansEngine,
+    GMMEngine,
+    KMeansDomainError,
+    KMeansEngine,
+    KMeansPoint,
+    SpectralEngine,
+)
+from ..algorithm import DBSCANConfiguration as DomainDBSCANConfiguration
+from ..algorithm import FuzzyCMeansConfiguration as DomainFuzzyCMeansConfiguration
+from ..algorithm import GMMConfiguration as DomainGMMConfiguration
+from ..algorithm import KMeansConfiguration as DomainKMeansConfiguration
+from ..algorithm import SpectralConfiguration as DomainSpectralConfiguration
 from ..contracts import (
+    AgglomerativeConfiguration,
+    DBSCANConfiguration,
     ExperimentDataset,
     ExperimentFrame,
     ExperimentSnapshotExport,
+    FuzzyCMeansConfiguration,
+    GMMConfiguration,
     KMeansConfiguration,
+    SpectralConfiguration,
 )
-from ..contracts.common import ContractModel
+from ..contracts.common import AlgorithmId, ContractModel
+
+AlgorithmConfiguration = (
+    KMeansConfiguration
+    | DBSCANConfiguration
+    | AgglomerativeConfiguration
+    | GMMConfiguration
+    | SpectralConfiguration
+    | FuzzyCMeansConfiguration
+)
+AlgorithmEngine = (
+    KMeansEngine
+    | DBSCANEngine
+    | AgglomerativeEngine
+    | GMMEngine
+    | SpectralEngine
+    | FuzzyCMeansEngine
+)
+CONFIGURATION_TYPES = {
+    "kmeans": KMeansConfiguration,
+    "dbscan": DBSCANConfiguration,
+    "agglomerative": AgglomerativeConfiguration,
+    "gmm": GMMConfiguration,
+    "spectral": SpectralConfiguration,
+    "fuzzy_cmeans": FuzzyCMeansConfiguration,
+}
 
 
 class ExperimentServiceError(RuntimeError):
@@ -40,10 +84,28 @@ class InitializeExperimentRequest(ContractModel):
     dataset: ExperimentDataset
     preprocess_version: str = Field(min_length=1, max_length=128, default="none-v1")
     random_seed: int = Field(ge=0, le=2**32 - 1)
-    configuration: KMeansConfiguration
+    algorithm: AlgorithmId = "kmeans"
+    configuration: AlgorithmConfiguration
+
+    @model_validator(mode="before")
+    @classmethod
+    def parse_algorithm_configuration(cls, value):
+        if isinstance(value, dict):
+            expected_type = CONFIGURATION_TYPES.get(value.get("algorithm", "kmeans"))
+            if expected_type is not None and isinstance(value.get("configuration"), dict):
+                return {
+                    **value,
+                    "configuration": expected_type.model_validate(value["configuration"]),
+                }
+        return value
 
     @model_validator(mode="after")
     def point_ids_do_not_collide_with_centers(self) -> "InitializeExperimentRequest":
+        expected_type = CONFIGURATION_TYPES[self.algorithm]
+        if not isinstance(self.configuration, expected_type):
+            raise ValueError("configuration 与 algorithm 不匹配")
+        if self.algorithm != "kmeans":
+            return self
         center_ids = {f"c{index}" for index in range(1, self.configuration.k + 1)}
         collisions = sorted(
             point.id for point in self.dataset.points if point.id in center_ids
@@ -58,6 +120,10 @@ class InitializeExperimentRequest(ContractModel):
 class ExperimentStepRequest(ContractModel):
     experiment_id: UUID
     expected_version: int = Field(ge=1)
+
+
+class RunExperimentRequest(ExperimentStepRequest):
+    max_frames: int | None = Field(default=None, ge=1, le=100)
 
 
 class ExperimentStepResponse(ContractModel):
@@ -79,32 +145,106 @@ class _ExperimentRecord:
     dataset: ExperimentDataset
     preprocess_version: str
     random_seed: int
-    configuration: KMeansConfiguration
-    engine: KMeansEngine
+    algorithm: AlgorithmId
+    configuration: AlgorithmConfiguration
+    engine: AlgorithmEngine
     version: int
     frames: list[ExperimentFrame]
-
-
-def _domain_configuration(configuration: KMeansConfiguration) -> DomainConfiguration:
-    return DomainConfiguration(
-        k=configuration.k,
-        initialization=configuration.initialization,
-        max_iterations=configuration.max_iterations,
-        tolerance=configuration.tolerance,
-    )
 
 
 def _domain_points(dataset: ExperimentDataset) -> list[KMeansPoint]:
     return [KMeansPoint(id=point.id, x=point.x, y=point.y) for point in dataset.points]
 
 
+def _domain_configuration(configuration: KMeansConfiguration) -> DomainKMeansConfiguration:
+    return DomainKMeansConfiguration(
+        k=configuration.k,
+        initialization=configuration.initialization,
+        max_iterations=configuration.max_iterations,
+        tolerance=configuration.tolerance,
+        initial_centers=(
+            tuple(
+                KMeansPoint(id=center.id, x=center.x, y=center.y)
+                for center in configuration.initial_centers
+            )
+            if configuration.initial_centers is not None
+            else None
+        ),
+    )
+
+
+def _engine(
+    dataset: ExperimentDataset,
+    configuration: AlgorithmConfiguration,
+    random_seed: int,
+    *,
+    auto_initialize: bool = True,
+) -> AlgorithmEngine:
+    points = _domain_points(dataset)
+    if isinstance(configuration, KMeansConfiguration):
+        return KMeansEngine(
+            points,
+            _domain_configuration(configuration),
+            random_seed,
+            auto_initialize=auto_initialize,
+        )
+    if isinstance(configuration, DBSCANConfiguration):
+        return DBSCANEngine(
+            points,
+            DomainDBSCANConfiguration(
+                eps=configuration.eps, min_samples=configuration.min_samples
+            ),
+        )
+    if isinstance(configuration, AgglomerativeConfiguration):
+        return AgglomerativeEngine(
+            points,
+            DomainAgglomerativeConfiguration(k=configuration.k, linkage=configuration.linkage),
+        )
+    if isinstance(configuration, GMMConfiguration):
+        return GMMEngine(
+            points,
+            DomainGMMConfiguration(
+                k=configuration.k,
+                max_iterations=configuration.max_iterations,
+                tolerance=configuration.tolerance,
+                regularization=configuration.regularization,
+            ),
+            random_seed,
+        )
+    if isinstance(configuration, SpectralConfiguration):
+        return SpectralEngine(
+            points,
+            DomainSpectralConfiguration(
+                k=configuration.k,
+                n_neighbors=configuration.n_neighbors,
+                sigma=configuration.sigma,
+                max_iterations=configuration.max_iterations,
+            ),
+            random_seed,
+        )
+    return FuzzyCMeansEngine(
+        points,
+        DomainFuzzyCMeansConfiguration(
+            k=configuration.k,
+            fuzzifier=configuration.fuzzifier,
+            max_iterations=configuration.max_iterations,
+            tolerance=configuration.tolerance,
+        ),
+        random_seed,
+    )
+
+
 class ExperimentStore:
-    """Single-process store; persistence and authentication remain future tasks."""
+    """Single-process algorithm store for isolated tests and local demos."""
 
     def __init__(self) -> None:
         self._records: dict[UUID, _ExperimentRecord] = {}
         self._idempotency: dict[str, tuple[str, object]] = {}
         self._lock = RLock()
+
+    def get_snapshot(self, experiment_id: UUID) -> ExperimentSnapshotExport:
+        with self._lock:
+            return self._snapshot(self._record(experiment_id))
 
     @staticmethod
     def _fingerprint(operation: str, request: object) -> str:
@@ -154,11 +294,7 @@ class ExperimentStore:
                 return cast(ExperimentSnapshotExport, cached)
             experiment_id = uuid4()
             try:
-                engine = KMeansEngine(
-                    _domain_points(request.dataset),
-                    _domain_configuration(request.configuration),
-                    request.random_seed,
-                )
+                engine = _engine(request.dataset, request.configuration, request.random_seed)
             except KMeansDomainError as error:
                 raise ExperimentServiceError(
                     error.code, error.message, 422, error.details
@@ -167,6 +303,7 @@ class ExperimentStore:
                 experiment_id,
                 request.dataset,
                 request.preprocess_version,
+                request.algorithm,
                 request.configuration,
                 1,
                 engine.current_frame(),
@@ -177,6 +314,7 @@ class ExperimentStore:
                 dataset=request.dataset,
                 preprocess_version=request.preprocess_version,
                 random_seed=request.random_seed,
+                algorithm=request.algorithm,
                 configuration=request.configuration,
                 engine=engine,
                 version=1,
@@ -209,6 +347,7 @@ class ExperimentStore:
                 record.experiment_id,
                 record.dataset,
                 record.preprocess_version,
+                record.algorithm,
                 record.configuration,
                 record.version,
                 payload,
@@ -219,7 +358,7 @@ class ExperimentStore:
             return response
 
     def run(
-        self, request: ExperimentStepRequest, idempotency_key: str
+        self, request: RunExperimentRequest, idempotency_key: str
     ) -> RunExperimentResponse:
         idempotency_key = self._require_idempotency_key(idempotency_key)
         fingerprint = self._fingerprint("run", request)
@@ -230,7 +369,21 @@ class ExperimentStore:
             record = self._record(request.experiment_id)
             self._check_version(record, request.expected_version)
             try:
-                payloads = record.engine.run_until_terminal()
+                if record.engine.terminal:
+                    raise KMeansDomainError(
+                        "STATE_TRANSITION_CONFLICT", "实验已经终止，不能重复运行。"
+                    )
+                max_frames = request.max_frames
+                if max_frames is None and record.algorithm != "kmeans":
+                    max_frames = 100
+                if max_frames is None:
+                    payloads = record.engine.run_until_terminal()
+                else:
+                    payloads = []
+                    for _ in range(max_frames):
+                        if record.engine.terminal:
+                            break
+                        payloads.append(record.engine.step())
             except KMeansDomainError as error:
                 raise ExperimentServiceError(
                     error.code, error.message, 409, error.details
@@ -241,6 +394,7 @@ class ExperimentStore:
                     record.experiment_id,
                     record.dataset,
                     record.preprocess_version,
+                    record.algorithm,
                     record.configuration,
                     record.version,
                     payload,
@@ -252,8 +406,12 @@ class ExperimentStore:
             response = RunExperimentResponse(
                 version=record.version,
                 frames=frames,
-                converged=bool(final_payload.get("converged", False)),
-                termination_reason=str(final_payload.get("terminationReason", "unknown")),
+                converged=record.engine.terminal,
+                termination_reason=(
+                    str(final_payload.get("terminationReason", "unknown"))
+                    if record.engine.terminal
+                    else "frame_limit"
+                ),
             )
             self._store_mutation(idempotency_key, fingerprint, response)
             return response
@@ -269,20 +427,22 @@ class ExperimentStore:
                 return cast(ExperimentStepResponse, cached)
             record = self._record(request.experiment_id)
             self._check_version(record, request.expected_version)
-            record.engine = KMeansEngine(
-                _domain_points(record.dataset),
-                _domain_configuration(record.configuration),
-                record.random_seed,
-                auto_initialize=False,
+            record.engine = _engine(
+                record.dataset, record.configuration, record.random_seed, auto_initialize=False
             )
             record.version += 1
             frame = self._make_frame(
                 record.experiment_id,
                 record.dataset,
                 record.preprocess_version,
+                record.algorithm,
                 record.configuration,
                 record.version,
-                record.engine.idle_frame(),
+                (
+                    record.engine.idle_frame()
+                    if isinstance(record.engine, KMeansEngine)
+                    else record.engine.current_frame()
+                ),
             )
             record.frames.append(frame)
             response = ExperimentStepResponse(version=record.version, frame=frame)
@@ -310,7 +470,8 @@ class ExperimentStore:
         experiment_id: UUID,
         dataset: ExperimentDataset,
         preprocess_version: str,
-        configuration: KMeansConfiguration,
+        algorithm: AlgorithmId,
+        configuration: AlgorithmConfiguration,
         version: int,
         payload: dict[str, object],
     ) -> ExperimentFrame:
@@ -329,11 +490,11 @@ class ExperimentStore:
             experiment_version=version,
             dataset_version=dataset.dataset_version,
             preprocess_version=preprocess_version,
-            algorithm="kmeans",
-            configuration=configuration.model_dump(mode="json", by_alias=True),
-            step_index=int(payload.get("iteration", 0)),
+            algorithm=algorithm,
+            configuration=configuration.model_dump(mode="json", by_alias=True, exclude_none=True),
+            step_index=int(payload.get("stepIndex", payload.get("iteration", 0))),
             object_ids=object_ids,
-            terminal=phase == "converged",
+            terminal=phase in ("converged", "complete"),
             payload=payload,
         )
 
@@ -346,7 +507,9 @@ class ExperimentStore:
             dataset=record.dataset,
             preprocess_version=record.preprocess_version,
             random_seed=record.random_seed,
-            algorithm="kmeans",
-            configuration=record.configuration.model_dump(mode="json", by_alias=True),
+            algorithm=record.algorithm,
+            configuration=record.configuration.model_dump(
+                mode="json", by_alias=True, exclude_none=True
+            ),
             frames=record.frames.copy(),
         )

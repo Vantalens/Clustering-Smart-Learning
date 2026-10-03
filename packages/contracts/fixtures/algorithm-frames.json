@@ -1,0 +1,25 @@
+{
+  "dbscan": {
+    "phase": "complete",
+    "stepIndex": 7,
+    "activePointId": null,
+    "neighborIds": [],
+    "clusterCount": 1,
+    "points": [
+      { "id": "p1", "status": "core", "clusterId": "d1" },
+      { "id": "p2", "status": "core", "clusterId": "d1" }
+    ],
+    "converged": true,
+    "terminationReason": "all_points_visited"
+  },
+  "agglomerative": {
+    "phase": "complete",
+    "stepIndex": 2,
+    "mergeIndex": 1,
+    "clusters": [{ "id": "h3", "memberIds": ["p1", "p2"] }],
+    "cutK": 1,
+    "cutClusters": [{ "id": "h3", "memberIds": ["p1", "p2"] }],
+    "converged": true,
+    "terminationReason": "full_tree_built"
+  }
+}

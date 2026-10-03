@@ -1,0 +1,19 @@
+.shell {
+  width: min(440px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: clamp(48px, 10vh, 100px) 0;
+}
+.back { color: #526579; text-decoration: none; }
+.eyebrow { margin: 48px 0 8px; color: #1d4ed8; font-size: .8rem; font-weight: 700; letter-spacing: .08em; }
+.shell h1 { font-size: clamp(2.2rem, 6vw, 3rem); margin: 0; }
+.intro { color: #526579; line-height: 1.6; }
+.form { display: grid; gap: 10px; margin-top: 30px; }
+.form label { font-weight: 650; }
+.form input { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid #b6c4d4; border-radius: 9px; font: inherit; }
+.form input:focus-visible, .submit:focus-visible, .back:focus-visible, .switch a:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+.hint { margin: 0; color: #526579; font-size: .9rem; }
+.error { padding: 12px; background: #fff1f2; border: 1px solid #fda4af; border-radius: 8px; color: #9f1239; }
+.submit { min-height: 48px; margin-top: 10px; border: 0; border-radius: 9px; background: #1d4ed8; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+.submit:disabled { opacity: .6; cursor: wait; }
+.switch { text-align: center; margin-top: 24px; color: #526579; }
+.switch a { color: #1d4ed8; font-weight: 650; }

@@ -11,12 +11,12 @@ export default function HomePage() {
       <HealthStatus />
       <nav className="actions" aria-label="主要页面">
         <Link className="button primary" href="/learn">进入学习空间</Link>
-        <Link className="button" href="/lab/demo">打开实验占位页</Link>
+        <Link className="button" href="/lab/demo">打开 K-Means 实验</Link>
       </nav>
       <section className="panel">
         <h2>当前工程状态</h2>
-        <p>Web、API、Worker、公共契约和内存模式 K-Means 后端运行时已建立。</p>
-        <p className="muted">正式可视化工作台、账号和持久化仍在后续任务；页面不自行计算算法事实。</p>
+        <p>可在 K-Means 工作台编辑二维点并查看服务端生成的逐步帧。</p>
+        <p className="muted">当前为本地内存演示。账号、历史恢复与其他算法仍在后续阶段。</p>
       </section>
     </main>
   );

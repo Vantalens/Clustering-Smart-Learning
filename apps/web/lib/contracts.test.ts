@@ -96,6 +96,15 @@ describe("public contract golden fixtures", () => {
     expect(isKMeansConfiguration({ k: 11, initialization: "random", maxIterations: 20, tolerance: 0 })).toBe(
       false,
     );
+    const manual = {
+      k: 2,
+      initialization: "manual",
+      initialCenters: [{ id: "c1", x: 0, y: 0 }, { id: "c2", x: 10, y: 10 }],
+      maxIterations: 20,
+      tolerance: 0.0001,
+    };
+    expect(isKMeansConfiguration(manual)).toBe(true);
+    expect(isKMeansConfiguration({ ...manual, initialCenters: manual.initialCenters.slice(0, 1) })).toBe(false);
     expect(isKMeansFramePayload({ phase: "idle", iteration: 0 })).toBe(true);
     expect(
       isKMeansFramePayload({

@@ -1,12 +1,18 @@
 from __future__ import annotations
 
-from uuid import uuid4
+import os
+from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
+from uuid import UUID, uuid4
 
 from fastapi import FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import create_engine, text
 
+from .auth.router import router as auth_router
+from .auth.service import AuthError, AuthService
 from .contracts import ErrorResponse, ExperimentSnapshotExport, HealthResponse
 from .experiments import (
     ExperimentServiceError,
@@ -14,20 +20,100 @@ from .experiments import (
     ExperimentStepResponse,
     ExperimentStore,
     InitializeExperimentRequest,
+    RunExperimentRequest,
     RunExperimentResponse,
 )
+from .observer.router import router as observer_router
+from .observer.service import ObserverService
+from .persistence.experiments import PersistentExperimentStore
+from .research.router import router as research_router
+from .research.service import ResearchService
+from .sessions.router import router as sessions_router
+from .sessions.service import SessionService
+from .tutor.router import router as tutor_router
+from .tutor.service import TutorService
+
+
+def _persistence_mode() -> str:
+    return os.environ.get("PERSISTENCE_MODE", "memory")
+
+
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    mode = _persistence_mode()
+    app_env = os.environ.get("APP_ENV", "local")
+    if mode not in ("memory", "postgres"):
+        raise RuntimeError("PERSISTENCE_MODE must be memory or postgres")
+    if app_env in ("rc", "production") and mode != "postgres":
+        raise RuntimeError("Candidate and production environments require PostgreSQL")
+    application.state.secure_cookies = app_env != "local"
+    application.state.auth_service = None
+    application.state.persistence_engine = None
+    application.state.persistent_experiments = None
+    application.state.session_service = None
+    application.state.tutor_service = None
+    application.state.research_service = None
+    application.state.observer_service = None
+    if mode == "postgres":
+        database_url = os.environ.get("DATABASE_URL", "")
+        site_url = os.environ.get("PUBLIC_SITE_URL", "")
+        parsed = urlsplit(site_url)
+        if not database_url.startswith("postgresql+psycopg://"):
+            raise RuntimeError("PostgreSQL mode requires a psycopg DATABASE_URL")
+        if not parsed.scheme or not parsed.netloc or parsed.path not in ("", "/"):
+            raise RuntimeError("PUBLIC_SITE_URL must be an origin without a path")
+        if app_env in ("rc", "production") and parsed.scheme != "https":
+            raise RuntimeError("Candidate and production site origins must use HTTPS")
+        engine = create_engine(database_url, pool_pre_ping=True)
+        try:
+            with engine.connect() as connection:
+                revision = connection.execute(
+                    text("SELECT version_num FROM alembic_version")
+                ).scalar_one()
+            if revision != "20261003_0004":
+                raise RuntimeError("Database migration is not at the required revision")
+            application.state.auth_service = AuthService(engine, site_url)
+            application.state.persistence_engine = engine
+            application.state.persistent_experiments = PersistentExperimentStore(engine)
+            application.state.session_service = SessionService(engine)
+            application.state.tutor_service = TutorService(engine)
+            application.state.research_service = ResearchService(
+                engine,
+                consent_enabled=(
+                    app_env == "local" and os.environ.get("RESEARCH_SYNTHETIC_CONSENT") == "1"
+                ),
+                text_version=os.environ.get("RESEARCH_CONSENT_TEXT_VERSION", "1.0"),
+            )
+            application.state.observer_service = ObserverService(engine)
+            yield
+        finally:
+            engine.dispose()
+    else:
+        yield
+
 
 app = FastAPI(
     title="Clustering Smart Learning API",
     version="0.1.0",
     description="S0 service and contract baseline.",
+    lifespan=lifespan,
 )
+configured_origin = os.environ.get("PUBLIC_SITE_URL", "http://127.0.0.1:3000").rstrip("/")
+allowed_origins = [configured_origin]
+if _persistence_mode() == "memory":
+    allowed_origins = list({*allowed_origins, "http://127.0.0.1:3000", "http://localhost:3000"})
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1:3000", "http://localhost:3000"],
-    allow_methods=["GET", "POST"],
+    allow_origins=allowed_origins,
+    allow_methods=["GET", "POST", "PUT"],
     allow_headers=["*"],
+    allow_credentials=True,
 )
+app.include_router(auth_router)
+app.include_router(sessions_router)
+app.include_router(tutor_router)
+app.include_router(research_router)
+app.include_router(observer_router)
 
 
 @app.middleware("http")
@@ -50,6 +136,17 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     return JSONResponse(status_code=422, content=body.model_dump())
 
 
+@app.exception_handler(AuthError)
+async def auth_error_handler(request: Request, exc: AuthError):
+    body = ErrorResponse(
+        code=exc.code,
+        message=exc.message,
+        trace_id=request.state.trace_id,
+        details={},
+    )
+    return JSONResponse(status_code=exc.status_code, content=body.model_dump())
+
+
 @app.get("/health/live", response_model=HealthResponse, tags=["health"])
 async def health_live(request: Request) -> HealthResponse:
     return HealthResponse(
@@ -61,9 +158,20 @@ async def health_live(request: Request) -> HealthResponse:
 
 @app.get("/health/ready", response_model=HealthResponse, tags=["health"])
 async def health_ready(request: Request) -> HealthResponse:
+    mode = _persistence_mode()
+    if mode == "postgres":
+        engine = request.app.state.persistence_engine
+        try:
+            with engine.connect() as connection:
+                connection.execute(text("SELECT 1"))
+        except Exception as error:
+            raise ExperimentServiceError(
+                "DEPENDENCY_UNAVAILABLE", "数据库当前不可用。", 503
+            ) from error
     return HealthResponse(
         status="ready",
-        dependencies={"persistence": "memory"},
+        mode=mode,
+        dependencies={"persistence": mode},
         trace_id=request.state.trace_id,
     )
 
@@ -73,12 +181,83 @@ async def api_metadata():
     return {
         "service": "clustering-smart-learning-api",
         "version": "0.1.0",
-        "persistence_mode": "memory",
-        "ai_tutor": "disabled",
+        "persistence_mode": _persistence_mode(),
+        "ai_tutor": "stub" if _persistence_mode() == "postgres" else "disabled",
     }
 
 
 experiment_store = ExperimentStore()
+
+
+@app.get("/api/v1/algorithms", tags=["algorithms"])
+async def algorithm_capabilities() -> dict[str, object]:
+    return {
+        "items": [
+            {
+                "id": identifier,
+                "displayName": display_name,
+                "status": "available",
+                "stepGranularity": granularity,
+                "configurationFields": fields,
+                "metricIds": metrics,
+            }
+            for identifier, display_name, granularity, fields, metrics in (
+                (
+                    "kmeans",
+                    "K-Means",
+                    "full",
+                    ["k", "initialization", "initialCenters", "maxIterations", "tolerance"],
+                    ["sse"],
+                ),
+                ("dbscan", "DBSCAN", "full", ["eps", "minSamples"], []),
+                ("agglomerative", "凝聚式层次聚类", "full", ["k", "linkage"], ["merge_distance"]),
+                (
+                    "gmm",
+                    "高斯混合模型",
+                    "key_stages",
+                    ["k", "maxIterations", "tolerance", "regularization"],
+                    ["log_likelihood"],
+                ),
+                (
+                    "spectral",
+                    "谱聚类",
+                    "key_stages",
+                    ["k", "nNeighbors", "sigma", "maxIterations"],
+                    ["eigenvalue"],
+                ),
+                (
+                    "fuzzy_cmeans",
+                    "模糊 C-Means",
+                    "key_stages",
+                    ["k", "fuzzifier", "maxIterations", "tolerance"],
+                    ["objective"],
+                ),
+            )
+        ]
+    }
+
+
+def _read_actor(request: Request) -> UUID | None:
+    if _persistence_mode() == "memory":
+        return None
+    service = request.app.state.auth_service
+    if service is None:
+        raise AuthError("PERSISTENCE_REQUIRED", "账号服务不可用。", 503)
+    return service.principal(request.cookies.get("csl_access")).user_id
+
+
+def _write_actor(request: Request) -> UUID | None:
+    if _persistence_mode() == "memory":
+        return None
+    service = request.app.state.auth_service
+    if service is None:
+        raise AuthError("PERSISTENCE_REQUIRED", "账号服务不可用。", 503)
+    principal = service.principal(request.cookies.get("csl_access"))
+    service.validate_origin(request.headers.get("origin"))
+    service.validate_csrf(
+        principal, request.cookies.get("csl_csrf"), request.headers.get("x-csrf-token")
+    )
+    return principal.user_id
 
 
 @app.exception_handler(ExperimentServiceError)
@@ -99,25 +278,51 @@ async def experiment_service_error_handler(request: Request, exc: ExperimentServ
 )
 async def initialize_experiment(
     payload: InitializeExperimentRequest,
+    request: Request,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ):
-    return experiment_store.initialize(payload, idempotency_key or "")
+    actor = _write_actor(request)
+    if actor is None:
+        return experiment_store.initialize(payload, idempotency_key or "")
+    return request.app.state.persistent_experiments.initialize(
+        actor, payload, idempotency_key or ""
+    )
+
+
+@app.get(
+    "/api/v1/experiments/{experiment_id}",
+    response_model=ExperimentSnapshotExport,
+    tags=["experiments"],
+)
+async def get_experiment(experiment_id: UUID, request: Request) -> ExperimentSnapshotExport:
+    actor = _read_actor(request)
+    if actor is None:
+        return experiment_store.get_snapshot(experiment_id)
+    return request.app.state.persistent_experiments.get_snapshot(actor, experiment_id)
 
 
 @app.post("/api/v1/experiments/step", response_model=ExperimentStepResponse, tags=["experiments"])
 async def step_experiment(
     payload: ExperimentStepRequest,
+    request: Request,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> ExperimentStepResponse:
-    return experiment_store.step(payload, idempotency_key or "")
+    actor = _write_actor(request)
+    if actor is None:
+        return experiment_store.step(payload, idempotency_key or "")
+    return request.app.state.persistent_experiments.step(actor, payload, idempotency_key or "")
 
 
 @app.post("/api/v1/experiments/run", response_model=RunExperimentResponse, tags=["experiments"])
 async def run_experiment(
-    payload: ExperimentStepRequest,
+    payload: RunExperimentRequest,
+    request: Request,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> RunExperimentResponse:
-    return experiment_store.run(payload, idempotency_key or "")
+    actor = _write_actor(request)
+    if actor is None:
+        return experiment_store.run(payload, idempotency_key or "")
+    return request.app.state.persistent_experiments.run(actor, payload, idempotency_key or "")
 
 
 @app.post(
@@ -128,8 +333,12 @@ async def run_experiment(
 async def reset_experiment(
     experiment_id: str,
     payload: ExperimentStepRequest,
+    request: Request,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> ExperimentStepResponse:
     if str(payload.experiment_id) != experiment_id:
         raise ExperimentServiceError("INVALID_REQUEST", "路径中的实验 ID 与请求体不一致。", 400)
-    return experiment_store.reset(payload, idempotency_key or "")
+    actor = _write_actor(request)
+    if actor is None:
+        return experiment_store.reset(payload, idempotency_key or "")
+    return request.app.state.persistent_experiments.reset(actor, payload, idempotency_key or "")

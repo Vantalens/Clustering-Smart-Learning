@@ -1,0 +1,663 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from uuid import UUID, uuid4
+
+from pydantic import Field
+from sqlalchemy import Engine, and_, insert, or_, select, update
+from sqlalchemy.exc import IntegrityError
+
+from ..contracts.actions import TeachingAction
+from ..contracts.common import ContractModel
+from ..contracts.tutor import (
+    CitationEvent,
+    CompletedEvent,
+    TeachingActionEvent,
+    TextDeltaEvent,
+    UsageEvent,
+)
+from ..experiments.service import ExperimentServiceError, ExperimentStore
+from ..persistence.schema import (
+    conversations,
+    experiment_frames,
+    experiments,
+    idempotency_records,
+    intervention_candidates,
+    knowledge_snippets,
+    learning_sessions,
+    teaching_actions,
+    tutor_stream_events,
+    tutor_turns,
+)
+from .planner import (
+    LLMProvider,
+    ProviderDraft,
+    ReviewedSnippet,
+    StubProvider,
+    plan_action,
+    plan_facts,
+    validate_draft,
+)
+
+
+class CreateConversationRequest(ContractModel):
+    session_id: UUID
+
+
+class CreateTurnRequest(ContractModel):
+    conversation_id: UUID
+    student_message: str = Field(min_length=1, max_length=2000)
+    experiment_id: UUID | None = None
+    experiment_version: int = Field(ge=1)
+
+
+class ConfirmActionRequest(ContractModel):
+    expected_experiment_version: int = Field(ge=1)
+
+
+class DismissActionRequest(ContractModel):
+    reason: str = Field(min_length=1, max_length=64)
+
+
+class TutorService:
+    def __init__(self, engine: Engine, provider: LLMProvider | None = None) -> None:
+        self.engine = engine
+        self.provider = provider or StubProvider()
+
+    @staticmethod
+    def _conversation(connection, user_id: UUID, conversation_id: UUID):
+        row = (
+            connection.execute(
+                select(conversations).where(
+                    and_(conversations.c.id == conversation_id, conversations.c.user_id == user_id)
+                )
+            )
+            .mappings()
+            .first()
+        )
+        if row is None:
+            raise ExperimentServiceError("RESOURCE_NOT_FOUND", "对话不存在或无权访问。", 404)
+        return row
+
+    @staticmethod
+    def _turn(connection, user_id: UUID, turn_id: UUID, *, lock: bool = False):
+        query = select(tutor_turns).where(
+            and_(tutor_turns.c.id == turn_id, tutor_turns.c.user_id == user_id)
+        )
+        if lock:
+            query = query.with_for_update()
+        row = connection.execute(query).mappings().first()
+        if row is None:
+            raise ExperimentServiceError("RESOURCE_NOT_FOUND", "Tutor 回合不存在或无权访问。", 404)
+        return row
+
+    def create_conversation(
+        self, user_id: UUID, request: CreateConversationRequest
+    ) -> dict[str, str]:
+        with self.engine.begin() as connection:
+            session = connection.execute(
+                select(learning_sessions.c.id)
+                .where(
+                    and_(
+                        learning_sessions.c.id == request.session_id,
+                        learning_sessions.c.user_id == user_id,
+                    )
+                )
+                .with_for_update()
+            ).first()
+            if session is None:
+                raise ExperimentServiceError(
+                    "RESOURCE_NOT_FOUND", "学习会话不存在或无权访问。", 404
+                )
+            existing = connection.execute(
+                select(conversations.c.id)
+                .where(
+                    and_(
+                        conversations.c.user_id == user_id,
+                        conversations.c.session_id == request.session_id,
+                        conversations.c.status == "active",
+                    )
+                )
+                .order_by(conversations.c.created_at.desc())
+                .limit(1)
+            ).first()
+            if existing is not None:
+                return {"id": str(existing.id), "status": "active"}
+            conversation_id = uuid4()
+            connection.execute(
+                insert(conversations).values(
+                    id=conversation_id, user_id=user_id, session_id=request.session_id
+                )
+            )
+            return {"id": str(conversation_id), "status": "active"}
+
+    @staticmethod
+    def _anchor(connection, user_id: UUID, session_id: UUID, request: CreateTurnRequest):
+        query = (
+            select(experiments)
+            .where(
+                and_(
+                    experiments.c.user_id == user_id,
+                    experiments.c.session_id == session_id,
+                )
+            )
+            .with_for_update()
+        )
+        if request.experiment_id is not None:
+            query = query.where(experiments.c.id == request.experiment_id)
+        row = (
+            connection.execute(
+                query.order_by(experiments.c.created_at.desc(), experiments.c.id.desc()).limit(1)
+            )
+            .mappings()
+            .first()
+        )
+        if row is None:
+            raise ExperimentServiceError(
+                "RESOURCE_NOT_FOUND", "当前学习会话没有可访问的实验。", 404
+            )
+        if row["current_version"] != request.experiment_version:
+            raise ExperimentServiceError(
+                "EXPERIMENT_VERSION_CONFLICT",
+                "实验版本已变化，请先刷新再提问。",
+                409,
+                {"currentVersion": row["current_version"]},
+            )
+        frame = connection.execute(
+            select(experiment_frames.c.frame)
+            .where(
+                and_(
+                    experiment_frames.c.experiment_id == row["id"],
+                    experiment_frames.c.experiment_version <= request.experiment_version,
+                )
+            )
+            .order_by(
+                experiment_frames.c.experiment_version.desc(),
+                experiment_frames.c.frame_order.desc(),
+            )
+            .limit(1)
+        ).scalar_one_or_none()
+        if frame is None:
+            raise ExperimentServiceError("STATE_CORRUPT", "实验缺少快照帧。", 500)
+        session = connection.execute(
+            select(learning_sessions.c.knowledge_node_id).where(
+                learning_sessions.c.id == session_id
+            )
+        ).first()
+        return {
+            "experimentId": str(row["id"]),
+            "experimentVersion": row["current_version"],
+            "algorithm": row["algorithm"],
+            "configuration": row["configuration"],
+            "pointCount": len(row["dataset"]["points"]),
+            "frameId": frame["frameId"],
+            "payload": frame["payload"],
+            "knowledgeNodeId": session.knowledge_node_id,
+        }
+
+    def create_turn(
+        self, user_id: UUID, request: CreateTurnRequest, idempotency_key: str
+    ) -> dict[str, str]:
+        if not idempotency_key.strip() or len(idempotency_key) > 128:
+            raise ExperimentServiceError(
+                "IDEMPOTENCY_KEY_REQUIRED", "必须提供 1–128 位 Idempotency-Key。", 400
+            )
+        digest = bytes.fromhex(ExperimentStore._fingerprint("tutor.turn", request))
+        try:
+            with self.engine.begin() as connection:
+                cached = connection.execute(
+                    select(
+                        idempotency_records.c.request_hash, idempotency_records.c.response
+                    ).where(
+                        and_(
+                            idempotency_records.c.user_id == user_id,
+                            idempotency_records.c.key == idempotency_key,
+                        )
+                    )
+                ).first()
+                if cached is not None:
+                    if cached.request_hash != digest:
+                        raise ExperimentServiceError(
+                            "IDEMPOTENCY_KEY_CONFLICT", "同一幂等键不能复用不同问题。", 409
+                        )
+                    return cached.response
+                conversation = self._conversation(connection, user_id, request.conversation_id)
+                if conversation["status"] != "active":
+                    raise ExperimentServiceError("CONVERSATION_CLOSED", "对话已结束。", 409)
+                anchor = self._anchor(connection, user_id, conversation["session_id"], request)
+                turn_id = uuid4()
+                response = {"turnId": str(turn_id), "status": "queued"}
+                connection.execute(
+                    insert(tutor_turns).values(
+                        id=turn_id,
+                        user_id=user_id,
+                        conversation_id=request.conversation_id,
+                        experiment_id=UUID(anchor["experimentId"]),
+                        experiment_version=request.experiment_version,
+                        frame_id=UUID(anchor["frameId"]),
+                        snapshot_anchor=anchor,
+                        student_message=request.student_message,
+                        provider=self.provider.name,
+                    )
+                )
+                connection.execute(
+                    update(intervention_candidates)
+                    .where(
+                        and_(
+                            intervention_candidates.c.user_id == user_id,
+                            intervention_candidates.c.session_id == conversation["session_id"],
+                            intervention_candidates.c.status == "pending",
+                        )
+                    )
+                    .values(status="cancelled", responded_at=datetime.now(timezone.utc))
+                )
+                connection.execute(
+                    insert(idempotency_records).values(
+                        id=uuid4(),
+                        user_id=user_id,
+                        key=idempotency_key,
+                        request_hash=digest,
+                        response=response,
+                    )
+                )
+                return response
+        except IntegrityError as error:
+            with self.engine.connect() as connection:
+                cached = connection.execute(
+                    select(
+                        idempotency_records.c.request_hash, idempotency_records.c.response
+                    ).where(
+                        and_(
+                            idempotency_records.c.user_id == user_id,
+                            idempotency_records.c.key == idempotency_key,
+                        )
+                    )
+                ).first()
+            if cached is None:
+                raise ExperimentServiceError("DATABASE_CONFLICT", "并发写入冲突。", 409) from error
+            if cached.request_hash != digest:
+                raise ExperimentServiceError(
+                    "IDEMPOTENCY_KEY_CONFLICT", "同一幂等键不能复用不同问题。", 409
+                ) from error
+            return cached.response
+
+    @staticmethod
+    def _reviewed_snippets(connection, node_id: str) -> tuple[ReviewedSnippet, ...]:
+        rows = (
+            connection.execute(
+                select(knowledge_snippets)
+                .where(
+                    and_(
+                        knowledge_snippets.c.node_id == node_id,
+                        knowledge_snippets.c.status == "approved",
+                    )
+                )
+                .order_by(knowledge_snippets.c.version.desc())
+                .limit(3)
+            )
+            .mappings()
+            .all()
+        )
+        return tuple(
+            ReviewedSnippet(row["id"], row["title"], row["body"], row["version"]) for row in rows
+        )
+
+    def _compose_events(
+        self, connection, turn
+    ) -> tuple[list[dict[str, object]], str, str, TeachingAction | None]:
+        anchor = turn["snapshot_anchor"]
+        facts = plan_facts(anchor)
+        snippets = self._reviewed_snippets(connection, anchor["knowledgeNodeId"])
+        provider_name = self.provider.name
+        try:
+            draft = validate_draft(
+                self.provider.compose(turn["student_message"], facts, snippets), facts
+            )
+            if provider_name != "stub":
+                # Future providers need an independent claim verifier before their text is shown.
+                provider_name = "stub-fallback"
+                draft = ProviderDraft(
+                    "当前回答未通过事实核对。请先查看实验帧或继续运行后重试。", ()
+                )
+        except Exception:
+            # A provider failure must not expose a traceback or leave a queued turn forever.
+            provider_name = "stub-fallback"
+            draft = StubProvider().compose(turn["student_message"], facts, snippets)
+        action = (
+            plan_action(anchor, facts, turn["student_message"]) if draft.used_fact_ids else None
+        )
+        assistant_text = draft.text
+        if action is not None and action.execution_mode == "confirmation_required":
+            assistant_text += " 你可以确认建议，再决定是否把它应用到实验参数草稿。"
+        emitted: list[dict[str, object]] = []
+        version = turn["experiment_version"]
+        turn_id = turn["id"]
+
+        def add(model) -> None:
+            emitted.append(model.model_dump(mode="json", by_alias=True))
+
+        for offset in range(0, len(assistant_text), 80):
+            add(
+                TextDeltaEvent(
+                    event_id=uuid4(),
+                    turn_id=turn_id,
+                    sequence=len(emitted) + 1,
+                    experiment_version=version,
+                    type="text_delta",
+                    data={"text": assistant_text[offset : offset + 80]},
+                )
+            )
+        if draft.used_fact_ids:
+            for snippet in snippets[:1]:
+                add(
+                    CitationEvent(
+                        event_id=uuid4(),
+                        turn_id=turn_id,
+                        sequence=len(emitted) + 1,
+                        experiment_version=version,
+                        type="citation",
+                        data={
+                            "citationId": f"snippet:{snippet.id}:v{snippet.version}",
+                            "sourceId": str(snippet.id),
+                            "title": snippet.title,
+                            "url": None,
+                        },
+                    )
+                )
+            if action is not None:
+                add(
+                    TeachingActionEvent(
+                        event_id=uuid4(),
+                        turn_id=turn_id,
+                        sequence=len(emitted) + 1,
+                        experiment_version=version,
+                        type="teaching_action",
+                        data={"action": action},
+                    )
+                )
+        add(
+            UsageEvent(
+                event_id=uuid4(),
+                turn_id=turn_id,
+                sequence=len(emitted) + 1,
+                experiment_version=version,
+                type="usage",
+                data={"inputTokens": 0, "outputTokens": 0, "model": provider_name},
+            )
+        )
+        add(
+            CompletedEvent(
+                event_id=uuid4(),
+                turn_id=turn_id,
+                sequence=len(emitted) + 1,
+                experiment_version=version,
+                type="completed",
+                data={"finishReason": "stop", "messageId": str(uuid4())},
+            )
+        )
+        return emitted, assistant_text, provider_name, action
+
+    def stream_events(
+        self, user_id: UUID, turn_id: UUID, after_sequence: int = 0
+    ) -> list[dict[str, object]]:
+        if after_sequence < 0:
+            raise ExperimentServiceError("LAST_EVENT_ID_INVALID", "续传序号无效。", 422)
+        with self.engine.begin() as connection:
+            turn = self._turn(connection, user_id, turn_id, lock=True)
+            if turn["status"] == "queued":
+                events, assistant_text, provider_name, action = self._compose_events(
+                    connection, turn
+                )
+                if action is not None:
+                    connection.execute(
+                        insert(teaching_actions).values(
+                            id=action.action_id,
+                            user_id=user_id,
+                            turn_id=turn_id,
+                            experiment_id=turn["experiment_id"],
+                            experiment_version=turn["experiment_version"],
+                            action=action.model_dump(mode="json", by_alias=True),
+                            status=(
+                                "pending"
+                                if action.execution_mode == "confirmation_required"
+                                else "confirmed"
+                            ),
+                            decided_at=(
+                                None
+                                if action.execution_mode == "confirmation_required"
+                                else datetime.now(timezone.utc)
+                            ),
+                        )
+                    )
+                for event in events:
+                    connection.execute(
+                        insert(tutor_stream_events).values(
+                            id=UUID(event["eventId"]),
+                            turn_id=turn_id,
+                            sequence=event["sequence"],
+                            event=event,
+                        )
+                    )
+                connection.execute(
+                    update(tutor_turns)
+                    .where(tutor_turns.c.id == turn_id)
+                    .values(
+                        status="completed",
+                        assistant_text=assistant_text,
+                        provider=provider_name,
+                        completed_at=datetime.now(timezone.utc),
+                    )
+                )
+            rows = (
+                connection.execute(
+                    select(tutor_stream_events.c.event)
+                    .where(
+                        and_(
+                            tutor_stream_events.c.turn_id == turn_id,
+                            tutor_stream_events.c.sequence > after_sequence,
+                        )
+                    )
+                    .order_by(tutor_stream_events.c.sequence)
+                )
+                .scalars()
+                .all()
+            )
+            return list(rows)
+
+    def confirm_action(
+        self, user_id: UUID, action_id: UUID, request: ConfirmActionRequest
+    ) -> dict[str, object]:
+        with self.engine.begin() as connection:
+            row = (
+                connection.execute(
+                    select(teaching_actions)
+                    .where(
+                        and_(
+                            teaching_actions.c.id == action_id,
+                            teaching_actions.c.user_id == user_id,
+                        )
+                    )
+                    .with_for_update()
+                )
+                .mappings()
+                .first()
+            )
+            if row is None:
+                raise ExperimentServiceError(
+                    "RESOURCE_NOT_FOUND", "教学动作不存在或无权访问。", 404
+                )
+            if row["status"] == "confirmed":
+                return {"status": "confirmed", "action": row["action"]}
+            if row["status"] != "pending":
+                raise ExperimentServiceError("ACTION_ALREADY_DECIDED", "教学动作已被处理。", 409)
+            if request.expected_experiment_version != row["experiment_version"]:
+                raise ExperimentServiceError(
+                    "EXPERIMENT_VERSION_CONFLICT", "建议绑定的版本不匹配。", 409
+                )
+            experiment = connection.execute(
+                select(experiments.c.current_version)
+                .where(
+                    and_(experiments.c.id == row["experiment_id"], experiments.c.user_id == user_id)
+                )
+                .with_for_update()
+            ).first()
+            if experiment is None:
+                raise ExperimentServiceError("RESOURCE_NOT_FOUND", "实验不存在或无权访问。", 404)
+            if experiment.current_version != request.expected_experiment_version:
+                raise ExperimentServiceError(
+                    "EXPERIMENT_VERSION_CONFLICT",
+                    "实验已变化，请重新获取建议。",
+                    409,
+                    {"currentVersion": experiment.current_version},
+                )
+            action = TeachingAction.model_validate(row["action"])
+            if action.execution_mode != "confirmation_required":
+                raise ExperimentServiceError("ACTION_INVALID", "动作无需确认。", 409)
+            connection.execute(
+                update(teaching_actions)
+                .where(teaching_actions.c.id == action_id)
+                .values(status="confirmed", decided_at=datetime.now(timezone.utc))
+            )
+            return {"status": "confirmed", "action": action.model_dump(mode="json", by_alias=True)}
+
+    def dismiss_action(
+        self, user_id: UUID, action_id: UUID, request: DismissActionRequest
+    ) -> dict[str, str]:
+        with self.engine.begin() as connection:
+            row = (
+                connection.execute(
+                    select(teaching_actions)
+                    .where(
+                        and_(
+                            teaching_actions.c.id == action_id,
+                            teaching_actions.c.user_id == user_id,
+                        )
+                    )
+                    .with_for_update()
+                )
+                .mappings()
+                .first()
+            )
+            if row is None:
+                raise ExperimentServiceError(
+                    "RESOURCE_NOT_FOUND", "教学动作不存在或无权访问。", 404
+                )
+            if row["status"] == "rejected":
+                return {"status": "rejected"}
+            if row["status"] != "pending":
+                raise ExperimentServiceError("ACTION_ALREADY_DECIDED", "教学动作已被处理。", 409)
+            connection.execute(
+                update(teaching_actions)
+                .where(teaching_actions.c.id == action_id)
+                .values(
+                    status="rejected",
+                    decision_reason=request.reason,
+                    decided_at=datetime.now(timezone.utc),
+                )
+            )
+            return {"status": "rejected"}
+
+    def stop(self, user_id: UUID, turn_id: UUID) -> dict[str, str]:
+        with self.engine.begin() as connection:
+            turn = self._turn(connection, user_id, turn_id, lock=True)
+            if turn["status"] != "queued":
+                return {"status": turn["status"]}
+            event = CompletedEvent(
+                event_id=uuid4(),
+                turn_id=turn_id,
+                sequence=1,
+                experiment_version=turn["experiment_version"],
+                type="completed",
+                data={"finishReason": "cancelled", "messageId": None},
+            ).model_dump(mode="json", by_alias=True)
+            connection.execute(
+                insert(tutor_stream_events).values(
+                    id=UUID(event["eventId"]), turn_id=turn_id, sequence=1, event=event
+                )
+            )
+            connection.execute(
+                update(tutor_turns)
+                .where(tutor_turns.c.id == turn_id)
+                .values(status="stopped", completed_at=datetime.now(timezone.utc))
+            )
+            return {"status": "stopped"}
+
+    def regenerate(self, user_id: UUID, turn_id: UUID) -> dict[str, str]:
+        with self.engine.begin() as connection:
+            original = self._turn(connection, user_id, turn_id)
+            if original["status"] == "queued":
+                raise ExperimentServiceError("TURN_NOT_READY", "原回答仍在等待生成。", 409)
+            new_id = uuid4()
+            connection.execute(
+                insert(tutor_turns).values(
+                    id=new_id,
+                    user_id=user_id,
+                    conversation_id=original["conversation_id"],
+                    experiment_id=original["experiment_id"],
+                    experiment_version=original["experiment_version"],
+                    frame_id=original["frame_id"],
+                    snapshot_anchor=original["snapshot_anchor"],
+                    student_message=original["student_message"],
+                    provider=self.provider.name,
+                    based_on_turn_id=turn_id,
+                )
+            )
+            return {"turnId": str(new_id), "basedOn": str(turn_id), "status": "queued"}
+
+    def messages(
+        self, user_id: UUID, conversation_id: UUID, cursor: UUID | None = None, limit: int = 30
+    ) -> dict[str, object]:
+        if not 1 <= limit <= 50:
+            raise ExperimentServiceError("LIMIT_INVALID", "limit 必须位于 1 到 50。", 422)
+        with self.engine.connect() as connection:
+            self._conversation(connection, user_id, conversation_id)
+            query = select(tutor_turns).where(
+                and_(
+                    tutor_turns.c.user_id == user_id,
+                    tutor_turns.c.conversation_id == conversation_id,
+                )
+            )
+            if cursor is not None:
+                cursor_row = self._turn(connection, user_id, cursor)
+                if cursor_row["conversation_id"] != conversation_id:
+                    raise ExperimentServiceError("CURSOR_INVALID", "对话游标无效。", 422)
+                query = query.where(
+                    or_(
+                        tutor_turns.c.created_at > cursor_row["created_at"],
+                        and_(
+                            tutor_turns.c.created_at == cursor_row["created_at"],
+                            tutor_turns.c.id > cursor_row["id"],
+                        ),
+                    )
+                )
+            rows = (
+                connection.execute(
+                    query.order_by(tutor_turns.c.created_at, tutor_turns.c.id).limit(limit + 1)
+                )
+                .mappings()
+                .all()
+            )
+        page = rows[:limit]
+        items = []
+        for row in page:
+            items.append(
+                {
+                    "turnId": str(row["id"]),
+                    "role": "student",
+                    "content": row["student_message"],
+                    "experimentVersion": row["experiment_version"],
+                }
+            )
+            if row["assistant_text"]:
+                items.append(
+                    {
+                        "turnId": str(row["id"]),
+                        "role": "assistant",
+                        "content": row["assistant_text"],
+                        "experimentVersion": row["experiment_version"],
+                    }
+                )
+        return {
+            "items": items,
+            "nextCursor": str(page[-1]["id"]) if len(rows) > limit else None,
+        }

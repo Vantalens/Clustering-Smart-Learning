@@ -1,0 +1,13 @@
+.panel { width: min(780px, 100%); margin: 1rem auto; }
+.eyebrow { color: #38658a; font-weight: 700; letter-spacing: .04em; }
+.panel h1 { margin: .4rem 0 1.4rem; }
+.card { margin: 1rem 0; padding: 1.25rem; border: 1px solid #d7e3f0; border-radius: 16px; background: #fff; }
+.card h2 { margin-top: 0; }
+.card p { line-height: 1.55; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.card button { min-height: 44px; margin-top: .5rem; padding: .55rem .9rem; border: 1px solid #8aa9c6; border-radius: 8px; background: #fff; color: #164c7c; cursor: pointer; font: inherit; }
+.card button:disabled { opacity: .5; cursor: not-allowed; }
+.confirm { display: flex; align-items: start; gap: .6rem; margin: .7rem 0; }
+.confirm input { margin-top: .3rem; }
+.error { padding: .7rem; border-radius: 8px; background: #fff1f1; color: #a42626; }
+.panel :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
