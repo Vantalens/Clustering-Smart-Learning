@@ -27,6 +27,7 @@
 - Owner 文档审计已通过 PR #10 合入 `main`（`805bc17`）；`api`、`web`、`docs` 和 `secret-scan` 四项 CI 均通过，合并时无评审留言或阻断项；短期分支已删除。此为文档交付证据，不替代 REV-001/REV-002 正式签署。
 - TASK-004 已通过 PR #6 合入 `main`；TASK-006～010 已通过 PR #8 合入 `main`，阶段证据分别见 S1、S2 报告。
 - 2026-10-03 已将本地联调提交 `ec55c3469b50e1c49c8dcfff09096fba9a5d295b` 推送到 `agent/task-005-persistence-auth` 并创建 [PR #13](https://github.com/Vantalens/Clustering-Smart-Learning/pull/13)。首个提交涉及 118 个文件；GitHub 上 PR 当前为 Ready for review，尚未合并。
+- 2026-10-04 文档进度与分工报告已提交到 PR #13。后续 Linux CI 暴露谱聚类金样例测试的浮点尾数跨平台差异，测试修正提交 `6bd026b` 后 [CI 运行 37198807953](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37198807953) 的 `api`、`docs`、`secret-scan` 均通过；`web` 仍在依赖审计失败。
 
 ## In Progress
 
@@ -78,7 +79,7 @@
 
 ## 变更记录
 
-- v0.16.0（2026-10-04）：记录 PR #13 提交、Web 依赖审计阻断、CI/评审真实状态与下一轮任务分工；不将 PR 创建视为合并或验收。
+- v0.16.0（2026-10-04）：记录 PR #13 提交、跨平台 API 金样例修正、Web 依赖审计阻断、CI/评审真实状态与下一轮任务分工；不将 PR 创建视为合并或验收。
 - v0.15.0（2026-10-03）：记录合成研究授权/导出和默认关闭的主动观察；API 114/Web 27、本地迁移 0004、构建检查通过；独立验收与 PostgreSQL 证据仍缺。
 - v0.14.0（2026-10-03）：记录 Tutor Stub、SSE、受控动作和本地 99/23 回归及空 SQLite 迁移探针；独立验收门禁保持未通过。
 - v0.13.0（2026-10-03）：记录本地账号/持久化、六算法、双端工作台联调与验证边界；不将未提交代码或 SQLite 测试视为发布候选验收。

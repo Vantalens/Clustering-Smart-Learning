@@ -8,14 +8,16 @@
 
 | 项目 | 当前证据 | 结论 |
 |---|---|---|
-| GitHub | [`agent/task-005-persistence-auth` 的 PR #13](https://github.com/Vantalens/Clustering-Smart-Learning/pull/13)，首个实现提交 `ec55c3469b50e1c49c8dcfff09096fba9a5d295b`；基线 `main` 为 `5821747b219dae0548b618cd0fb52c40ce234fb7` | 已推送并进入评审；PR 尚未合并。首个提交涉及 118 个文件，审查负担较大，后续改动须按模块拆成短期 PR。 |
+| GitHub | [`agent/task-005-persistence-auth` 的 PR #13](https://github.com/Vantalens/Clustering-Smart-Learning/pull/13)，首个实现提交 `ec55c3469b50e1c49c8dcfff09096fba9a5d295b`；跨平台测试修正提交 `6bd026b226701e63de951a977ce6094eac7a97ed`；基线 `main` 为 `5821747b219dae0548b618cd0fb52c40ce234fb7` | 已推送并进入评审；PR 尚未合并。首个提交涉及 118 个文件，审查负担较大，后续改动须按模块拆成短期 PR。 |
 | 本地 API | 2026-10-03 的 114 项 Pytest 通过，覆盖率 91.53%；Ruff、文档编号检查通过 | 仅覆盖内存模式与 SQLite 隔离测试，不是 PostgreSQL 候选验收。 |
 | 本地 Web | 27 项 Vitest 通过；ESLint、TypeScript、Next.js 生产构建通过 | 未完成真实浏览器视觉、跨设备和离线 E2E。 |
 | 数据迁移 | Alembic 到 0004，空 SQLite 探针库 0003→0004→0003→0004 与无漂移检查通过 | 未对 PostgreSQL、有数据迁移、备份或恢复作实证。 |
-| [CI 运行 37131740801](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37131740801) | `docs`、`api`、`secret-scan` 成功；[`web` 失败](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37131740801/job/111228033490) | `pnpm audit --audit-level high` 报 8 项告警（2 moderate、5 high、1 critical）；Web 的后续 lint、类型、测试与构建步骤未在该次 CI 执行。CI 未通过。 |
+| [CI 运行 37198807953](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37198807953) | `docs`、`api`、`secret-scan` 成功；[`web` 失败](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37198807953/job/111426071395) | `pnpm audit --audit-level high` 报 8 项告警（2 moderate、5 high、1 critical）；Web 的后续 lint、类型、测试与构建步骤未在该次 CI 执行。CI 未通过。 |
 | 评审 | PR 当前为 Ready for review；Copilot 返回请求者额度耗尽，未完成代码评审 | 不能把该回复计作独立评审；REV-001/002、TEST-022 仍未签署或复现。 |
 
 本地代码已包含 K-Means 工作台及手动中心、六算法专用帧、账号与会话、持久化实验、离线语义事件补传、Tutor Stub、受控动作、默认关闭的观察与合成研究导出。边界与验证命令见[本地联调记录](./LOCAL_INTEGRATION_2026-10-03.md)、[Tutor 记录](./TUTOR_STUB_2026-10-03.md)和[研究与观察记录](./RESEARCH_OBSERVER_2026-10-03.md)。这些能力仍处于 PR 审查阶段；`main` 目前只有已合入的公共契约及 K-Means/API 基线。
+
+2026-10-04 的[前一轮 CI](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37198595817)曾有 1 项 API 金样例测试失败：Linux 的谱聚类特征向量在约 `1e-22` 的尾数处与 Windows 样例不同。提交 `6bd026b` 保留字段、列表顺序和非浮点值的严格核对，对浮点数使用 `1e-12` 容差；本地 114 项测试与随后 Linux API CI 均通过。此修正不改变算法计算或发布帧。
 
 ## 2. CI 阻断项与处理顺序
 
