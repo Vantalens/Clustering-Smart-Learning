@@ -1,11 +1,11 @@
 # 聚类智学
 
-认知驱动的聚类算法智能教学与可视化实验平台。`main` 已交付公共契约和 K-Means 后端基线；当前任务工作树正在联调六算法、账号持久化、实验工作台和 Tutor Stub，尚未提交或完成候选验收。
+认知驱动的聚类算法智能教学与可视化实验平台。`main` 已交付公共契约和 K-Means 后端基线；六算法、账号持久化、实验工作台和 Tutor Stub 已提交 [PR #13](https://github.com/Vantalens/Clustering-Smart-Learning/pull/13)，尚未合入或完成候选验收。
 
 ## 当前状态
 
 - 已验证的 K-Means 后端里程碑：PR #8 合并提交 `06f6c28`；Owner 文档审计已通过 PR #10 合入（`805bc17`），其后续记录更新通过 PR #11 合入（`a152a1a`）。当前工作基线以 `main` 最新提交为准。
-- 当前阶段：TASK-005 及后续联调能力在短期工作树中本地实现；具体证据与未通过门禁见[项目进度](docs/开发计划/progress.md)。`main` 尚未包含这些未提交变更。
+- 当前阶段：TASK-005 及后续联调能力已提交 PR #13；`docs`、`api`、`secret-scan` CI 成功，`web` 因依赖审计失败，PR 尚未合入 `main`。具体证据、[进度与后续分工](docs/阶段报告/S5/GITHUB_PROGRESS_AND_WORKPACKAGES_2026-10-04.md)及未通过门禁见[项目进度](docs/开发计划/progress.md)。
 - 内存模式仅用于隔离测试与本地演示。候选模式要求 PostgreSQL、迁移版本、账号鉴权和 HTTPS 站点来源；当前没有 PostgreSQL 候选验收记录。
 - AI Tutor 当前仅有确定性 Stub；千帆开关关闭，实际教育内容与 50 条 Harness 尚未验收。
 - 行为观察 Worker 默认由 `OBSERVER_ENABLED=false` 禁用；只有显式开启、持久化模式和用户本人开启提示后才可能生成候选。

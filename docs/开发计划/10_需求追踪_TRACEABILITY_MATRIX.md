@@ -1,7 +1,7 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台需求追踪矩阵
 
-版本：v0.8.0
-状态：TASK-006～010 已合入 `main`；REQ-004 六类算法范围仍在实施中
+版本：v0.9.0
+状态：TASK-006～010 已合入 `main`；后续联调已提交 PR #13，但 Web CI 失败、未合入；15 项 REQ 的完整验收仍在实施中
 适用年度：2027 年度四川大学大学生创新训练计划
 Owner：卢欣悦
 Reviewer：尧望
@@ -9,6 +9,8 @@ Reviewer：尧望
 ## 1. 使用规则
 
 本矩阵建立 `REQ → FLOW → TASK → API/COMPONENT → TEST → REL` 计划链路。计划覆盖率表示“是否已有计划映射”，不表示实现或测试已经完成。各行建立时为 `todo`，后续状态以该行实际证据为准。
+
+2026-10-04 GitHub 交付、CI 与任务分工见 [S5 进度报告](../阶段报告/S5/GITHUB_PROGRESS_AND_WORKPACKAGES_2026-10-04.md)。下表本地测试证据对应 PR #13 代码；`main` 仍为 K-Means/API 基线，PR 的 Web CI 与独立评审尚未通过。
 
 - REQ、FLOW、TASK、API、TEST、REL 和风险编号不得复用；新增 2027 年度申报边界与创新研究项必须保持可追踪。
 - 状态只允许 `todo`、`in_progress`、`in_review`、`done`、`blocked`。
@@ -19,10 +21,10 @@ Reviewer：尧望
 
 | REQ | FLOW | TASK | API/组件 | TEST | REL | 主模块 | Reviewer | Impact/Static Check | Review/Issue/Coverage | 状态 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| REQ-001 | FLOW-001 | TASK-005,014,015 | API-001–004；auth pages/guards | TEST-001,002 | REL-002 | auth | 尧望 | 本地审查账号所有权、CSRF、刷新轮换与 Web 请求边界 | SQLite/API/Web 合成测试通过；PostgreSQL、限流、独立评审与 PR/CI 待验证 | in_progress |
+| REQ-001 | FLOW-001 | TASK-005,014,015 | API-001–004；auth pages/guards | TEST-001,002 | REL-002 | auth | 尧望 | 本地审查账号所有权、CSRF、刷新轮换与 Web 请求边界 | SQLite/API/Web 合成测试通过；PR #13 已提交，Web CI 失败；PostgreSQL、限流与独立评审待验证 | in_progress |
 | REQ-002 | FLOW-002,007 | TASK-015,020,033 | API-005,006；learning map | TEST-003,017 | REL-002,005 | learning | 卢欣悦 | 已检查学习首页只显示本人会话和未评估空状态 | 最近会话 UI 已本地实现；知识地图投影、复习接口与教学审核待完成 | in_progress |
-| REQ-003 | FLOW-003 | TASK-004,010–013 | API-013–017、033；canvas/controls/metrics/timeline | TEST-005,006 | REL-001 | frontend/experiments | 尧望 | K-Means 工作台与服务端手动中心、快照读取、冲突处理已本地检查 | API/Web/构建通过；浏览器视觉 E2E、PR/CI 与独立审核待完成 | in_progress |
-| REQ-004 | FLOW-003 | TASK-006–010；六类扩展见 TASK-042、044、045 | API-013–017、029；algorithm engine | TEST-004–006、025、027、028 | REL-001 | algorithm | 尧望 | 六类专用配置、逐步/关键阶段、持久化回放与双端金样例本地检查 | 六类 API/SQLite/Web 合成测试通过；PostgreSQL、500 点 P95、教师确认和 PR/CI 待完成 | in_progress |
+| REQ-003 | FLOW-003 | TASK-004,010–013 | API-013–017、033；canvas/controls/metrics/timeline | TEST-005,006 | REL-001 | frontend/experiments | 尧望 | K-Means 工作台与服务端手动中心、快照读取、冲突处理已本地检查 | API/Web/构建本地通过；PR #13 已提交且 Web CI 失败；浏览器视觉 E2E 与独立审核待完成 | in_progress |
+| REQ-004 | FLOW-003 | TASK-006–010；六类扩展见 TASK-042、044、045 | API-013–017、029；algorithm engine | TEST-004–006、025、027、028 | REL-001 | algorithm | 尧望 | 六类专用配置、逐步/关键阶段、持久化回放与双端金样例本地检查 | 六类 API/SQLite/Web 合成测试通过；PR #13 已提交且 Web CI 失败；PostgreSQL、500 点 P95 与教师确认待完成 | in_progress |
 | REQ-005 | FLOW-002,003,006 | TASK-004,005,016–020 | API-007–011、033、034；event collector/replay | TEST-007–009 | REL-002 | sessions/events | 尧望 | 会话所有权、事务回滚、乱序去重、游标回放、前端队列本地检查 | SQLite/API/Web 合成测试通过；跨设备真实浏览器 E2E、PostgreSQL 并发和 API-012 待完成 | in_progress |
 | REQ-006 | FLOW-004 | TASK-004,021–026 | API-018–023；Tutor/knowledge/LLMProvider | TEST-010–012 | REL-003 | tutor | 尧望 | 本地检查本人快照锚定、审核片段过滤、SSE 续传、供应商异常降级与前端事件守卫 | Stub/API/Web 合成测试通过；50 条 Harness、真实供应商、教学审核、PostgreSQL 和独立评审待完成 | in_progress |
 | REQ-007 | FLOW-004,005 | TASK-004,024,027 | API-021,024,025；action executor/card | TEST-013 | REL-003 | actions | 尧望 | 本地检查白名单建议、确认卡、动作所有权、版本 409 与拒绝审计 | SQLite/HTTP 单元和 Web 静态检查通过；浏览器 E2E、独立审核待完成 | in_progress |
@@ -72,6 +74,7 @@ Reviewer：尧望
 
 ## 6. 变更记录
 
+- v0.9.0（2026-10-04）：补录 PR #13 已提交但 Web CI 失败的事实；完整验收状态不因提交而改为 done。
 - v0.8.0（2026-09-29）：将“所有行初始状态”改为建立时状态，避免与当前 `in_progress` 行冲突；TASK-001 评审包记录编号映射。
 - v0.7.0（2026-09-29）：依据 PR #8 合入和 S2 阶段证据更新 REQ-004/012 的部分完成口径；补齐 REQ-004 六类算法后续任务映射，并修正 FLOW 计划覆盖分母为 11。
 - v0.5.0（2026-09-17）：补录 TASK-004 PR #6 合入和负责人集成验证；REQ-003/005/006/007 后续实现仍由对应模块 Executor 负责。
