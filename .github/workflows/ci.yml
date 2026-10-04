@@ -29,6 +29,32 @@ jobs:
       - run: uv sync --locked --group algorithm
       - run: uv run python clustering_algorithms.py --demo
 
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.11-bookworm
+        env:
+          POSTGRES_USER: clustering_ci
+          POSTGRES_PASSWORD: clustering_ci_password
+          POSTGRES_DB: clustering_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U clustering_ci -d clustering_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.29"
+      - run: uv sync --locked
+      - run: uv run pytest apps/api/tests/test_postgres_integration.py -q -ra
+        env:
+          POSTGRES_TEST_URL: postgresql+psycopg://clustering_ci:clustering_ci_password@127.0.0.1:5432/clustering_ci
+
   web:
     runs-on: ubuntu-latest
     steps:

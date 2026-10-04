@@ -1,0 +1,30 @@
+# TASK-038：PostgreSQL 临时库集成检查
+
+状态：实施中；尚无 PostgreSQL CI 运行证据。
+日期：2026-10-04。
+基线：`origin/main` `1461a49`。
+关联：REQ-001、REQ-005、REQ-012；TASK-038；TEST-006、TEST-007、TEST-021。
+
+## 变更边界
+
+- 在 PR CI 中启动仅供该作业使用的 PostgreSQL 17 临时库；不连接候选或真实学习者数据库。
+- 通过 Alembic 从空库升级到当前 head，核对 schema 漂移和 JSONB，空库回退一个版本后再升级。
+- 用合成账号和固定 K-Means 数据检查两客户端争用同一预期版本时恰有一笔成功；幂等重试返回原响应；失败写入整笔回滚；跨所有者读取拒绝。
+- 测试代码仅在显式设置本地临时库 URL 时运行，且检查 URL 指向回环主机及专用库名。普通 API 测试作业跳过它。
+
+## 验收与风险
+
+CI 必须显示独立 `postgres` 作业通过，且现有 `api`、`web`、`docs`、`secret-scan` 不退化。一次成功的 PostgreSQL 集成运行只能补充 TEST-006/007 的数据库证据和 TEST-021 的空库迁移证据；不能据此勾选完整 TEST-021。带数据备份与恢复、RTO/RPO、候选 HTTPS/鉴权、多进程与跨设备浏览器 E2E、独立安全审核仍需另行验证。CI 临时库的降级会删表，仅在空库、无真实数据时执行。
+
+提交前记录本地可运行的检查和实际跳过项；PR 创建后记录固定提交 SHA、CI 链接和失败修复。任何生产或已有数据迁移不属于本任务。
+
+## 开发者本地验证（2026-10-04）
+
+| 检查 | 结果 | 边界 |
+| --- | --- | --- |
+| `pytest -q --basetemp=.pytest-tmp -p no:cacheprovider` | 114 passed、3 skipped；另有 2 条现有依赖弃用警告 | 3 条跳过均为新 PostgreSQL 用例，本机没有可用的临时 PostgreSQL |
+| `ruff check apps/api scripts workers` | 通过 | 仅静态检查 |
+| `python scripts/validate_docs.py` | 编号检查通过，15 REQ/31 TEST 定义唯一 | 不代表独立评审 |
+| 工作流 YAML 解析、`git diff --check` | 通过 | 不代表 GitHub Actions 实际执行 |
+
+开发者已检查差异范围：只增加隔离数据库 CI 作业与集成测试，并补充测试计划和本报告；不改业务代码、现有迁移或真实数据。尚无非作者复核、GitHub CI 或 PostgreSQL 实测结论。
