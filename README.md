@@ -1,21 +1,21 @@
 # 聚类智学
 
-认知驱动的聚类算法智能教学与可视化实验平台。当前仓库已完成 S0 工程基线，并在内存模式下提供可复现的 K-Means 后端算法闭环；正式账号、持久化和可视化工作台仍按后续任务推进。
+认知驱动的聚类算法智能教学与可视化实验平台。`main` 已交付公共契约和 K-Means 后端基线；六算法、账号持久化、实验工作台和 Tutor Stub 已提交 [PR #13](https://github.com/Vantalens/Clustering-Smart-Learning/pull/13)，尚未合入或完成候选验收。
 
 ## 当前状态
 
 - 已验证的 K-Means 后端里程碑：PR #8 合并提交 `06f6c28`；Owner 文档审计已通过 PR #10 合入（`805bc17`），其后续记录更新通过 PR #11 合入（`a152a1a`）。当前工作基线以 `main` 最新提交为准。
-- 当前阶段：TASK-006～010 已完成实现、Docker/干净环境复现、PR #8 CI 和合入 `main`（`06f6c28`）；TASK-005 数据库与迁移继续延后。
-- 持久化模式：服务端内存模式，仅用于验证实验契约；不承诺跨进程或跨设备恢复。
-- AI Tutor：未启用；不调用外部模型服务。
-- 行为观察 Worker：入口已提供但默认禁用，不读取数据库、不分析行为、不主动提示。
+- 当前阶段：TASK-005 及后续联调能力已提交 PR #13；`docs`、`api`、`web`、`secret-scan` 四项 CI 已通过，PR 尚未合入 `main`。具体证据、[进度与后续分工](docs/阶段报告/S5/GITHUB_PROGRESS_AND_WORKPACKAGES_2026-10-04.md)及未通过门禁见[项目进度](docs/开发计划/progress.md)。
+- 内存模式仅用于隔离测试与本地演示。候选模式要求 PostgreSQL、迁移版本、账号鉴权和 HTTPS 站点来源；当前没有 PostgreSQL 候选验收记录。
+- AI Tutor 当前仅有确定性 Stub；千帆开关关闭，实际教育内容与 50 条 Harness 尚未验收。
+- 行为观察 Worker 默认由 `OBSERVER_ENABLED=false` 禁用；只有显式开启、持久化模式和用户本人开启提示后才可能生成候选。
 
 ## 目录
 
 ```text
-apps/web/                   Next.js 前端最小应用
-apps/api/                   FastAPI 健康检查、K-Means 算法和内存实验 API
-workers/observer/           独立的观察 Worker 占位入口
+apps/web/                   Next.js 学习页、实验工作台和 Tutor 面板
+apps/api/                   FastAPI 账号、实验、Tutor、研究与观察服务
+workers/observer/           有界批次的独立观察 Worker
 packages/contracts/         前后端共享契约类型
 infra/                      本地编排和容器扩展位置
 scripts/                    文档与工程检查脚本
@@ -47,12 +47,14 @@ pnpm install --frozen-lockfile
 ```powershell
 uv run uvicorn app.main:app --app-dir apps/api --reload --port 8000
 pnpm --filter @clustering/web dev
-uv run python workers/observer/main.py
+uv run python -m workers.observer.main
 ```
 
-访问 `http://127.0.0.1:3000/`、`/learn` 和 `/lab/demo`。前端会展示 API 就绪状态；API 直接访问 `http://127.0.0.1:8000/health/live` 和 `/health/ready`。
+访问 `http://127.0.0.1:3000/`、`/learn` 和 `/lab/demo`。内存模式只支持无账号的实验演示；需账号、历史和 Tutor 的完整本地路径必须先配置独立 PostgreSQL 并完成获准的迁移。API 健康接口位于 `http://127.0.0.1:8000/health/live` 和 `/health/ready`。
 
-K-Means 内存 API 位于 `/api/v1/experiments/initialize`、`/step`、`/run` 和 `/{experimentId}/reset`；实验状态在 API 进程重启后丢失。
+实验 API 位于 `/api/v1/experiments/initialize`、`/step`、`/run` 和 `/{experimentId}/reset`；内存模式在 API 进程重启后丢失状态。六类算法与专用帧的当前本地实现见[阶段报告](docs/阶段报告/S5/LOCAL_INTEGRATION_2026-10-03.md)。
+
+候选环境的 Web 必须在构建时设置 `NEXT_PUBLIC_API_BASE_URL` 为 `PUBLIC_SITE_URL` 的 HTTPS 源地址，并在该源地址的 `/api/v1` 配置经过审核的同源代理。API 与 Web 若使用不同主机，当前主机 Cookie 的 CSRF 读取方式无法正常执行写请求。仓库的 `infra/compose.yaml` 仍是内存演示配置，不是候选部署配置。
 
 ## 检查与测试
 

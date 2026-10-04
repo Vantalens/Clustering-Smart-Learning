@@ -1,0 +1,8 @@
+.selector { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; padding: .9rem 1.1rem; margin: 0 0 1rem; border: 1px solid #d7e3f0; border-radius: 16px; background: #fff; }
+.selector label { font-weight: 700; color: #15283e; }
+.selector select { min-width: 13rem; padding: .55rem .7rem; border: 1px solid #9fb6cc; border-radius: 9px; background: #fff; color: #15283e; }
+.selector span { margin-left: auto; color: #52667b; font-size: .9rem; }
+.error { color: #a42626; background: #fff1f1; padding: .7rem 1rem; border-radius: 9px; }
+.workspace { display: grid; gap: 1rem; align-items: start; }
+.workbench { min-width: 0; }
+@media (min-width: 1200px) { .workspace { grid-template-columns: minmax(0, 1fr) minmax(19rem, 23rem); } }

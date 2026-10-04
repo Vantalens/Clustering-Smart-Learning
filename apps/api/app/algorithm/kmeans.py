@@ -6,7 +6,7 @@ from typing import Literal
 
 import numpy as np
 
-Initialization = Literal["random", "kmeans++"]
+Initialization = Literal["random", "kmeans++", "manual"]
 
 
 class KMeansDomainError(ValueError):
@@ -34,6 +34,7 @@ class KMeansConfiguration:
     initialization: Initialization = "kmeans++"
     max_iterations: int = 300
     tolerance: float = 1e-4
+    initial_centers: tuple[KMeansPoint, ...] | None = None
 
     def validate(self, point_count: int) -> None:
         if not 1 <= self.k <= 10:
@@ -44,8 +45,23 @@ class KMeansConfiguration:
                 "k 不能大于有效点数。",
                 details={"k": self.k, "pointCount": point_count},
             )
-        if self.initialization not in ("random", "kmeans++"):
+        if self.initialization not in ("random", "kmeans++", "manual"):
             raise KMeansDomainError("INITIALIZATION_INVALID", "不支持的初始化策略。")
+        if self.initialization == "manual":
+            if self.initial_centers is None or len(self.initial_centers) != self.k:
+                raise KMeansDomainError("MANUAL_CENTERS_INVALID", "手动中心数量必须等于 k。")
+            invalid_ids = [center.id for center in self.initial_centers] != [
+                f"c{index}" for index in range(1, self.k + 1)
+            ]
+            invalid_coordinates = any(
+                not np.isfinite(value)
+                for center in self.initial_centers
+                for value in (center.x, center.y)
+            )
+            if invalid_ids or invalid_coordinates:
+                raise KMeansDomainError("MANUAL_CENTERS_INVALID", "手动中心 ID 或坐标无效。")
+        elif self.initial_centers is not None:
+            raise KMeansDomainError("MANUAL_CENTERS_INVALID", "非手动初始化不能提供中心坐标。")
         if not 1 <= self.max_iterations <= 1000:
             raise KMeansDomainError(
                 "MAX_ITERATIONS_INVALID", "maxIterations 必须位于 1 到 1000 之间。"
@@ -74,6 +90,11 @@ class KMeansEngine:
         self._rng = np.random.Generator(np.random.PCG64(random_seed))
         self._values = np.asarray([(point.x, point.y) for point in self.points], dtype=np.float64)
         self._squared_distances(self._values, self._values)
+        if configuration.initial_centers is not None:
+            self._squared_distances(
+                self._values,
+                np.asarray([(center.x, center.y) for center in configuration.initial_centers]),
+            )
         self._centers = np.empty((configuration.k, 2), dtype=np.float64)
         self._center_source_ids: list[str | None] = [None] * configuration.k
         self._labels: np.ndarray | None = None
@@ -145,9 +166,17 @@ class KMeansEngine:
         return frames
 
     def _initialize(self) -> None:
-        indices = self._initial_indices()
-        self._centers = self._values[indices].copy()
-        self._center_source_ids = [self.points[index].id for index in indices]
+        if self.configuration.initialization == "manual":
+            assert self.configuration.initial_centers is not None
+            self._centers = np.asarray(
+                [(center.x, center.y) for center in self.configuration.initial_centers],
+                dtype=np.float64,
+            )
+            self._center_source_ids = [None] * self.configuration.k
+        else:
+            indices = self._initial_indices()
+            self._centers = self._values[indices].copy()
+            self._center_source_ids = [self.points[index].id for index in indices]
         self._labels = None
         self._assigned_distances = None
         self._iteration = 0

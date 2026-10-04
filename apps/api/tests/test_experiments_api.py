@@ -98,6 +98,75 @@ def test_full_initialize_step_run_reset_step_flow() -> None:
     assert reinitialize.json()["frame"]["payload"] == snapshot["frames"][0]["payload"]
 
 
+def test_snapshot_read_returns_latest_confirmed_frames() -> None:
+    created = client.post(
+        "/api/v1/experiments/initialize",
+        json=initialize_payload(),
+        headers=mutation_headers("read-initialize"),
+    ).json()
+    experiment_id = created["experimentId"]
+    client.post(
+        "/api/v1/experiments/step",
+        json={"experimentId": experiment_id, "expectedVersion": 1},
+        headers=mutation_headers("read-step"),
+    )
+
+    snapshot = client.get(f"/api/v1/experiments/{experiment_id}")
+    assert snapshot.status_code == 200
+    assert snapshot.json()["version"] == 2
+    assert len(snapshot.json()["frames"]) == 2
+    assert client.get(f"/api/v1/experiments/{uuid4()}").status_code == 404
+
+
+def test_manual_centers_are_deterministic_and_invalid_configuration_is_rejected() -> None:
+    payload = initialize_payload()
+    payload["configuration"] = {
+        "k": 2,
+        "initialization": "manual",
+        "initialCenters": [
+            {"id": "c1", "x": -1, "y": 0},
+            {"id": "c2", "x": 11, "y": 10},
+        ],
+        "maxIterations": 20,
+        "tolerance": 0.0001,
+    }
+    response = client.post(
+        "/api/v1/experiments/initialize", json=payload, headers=mutation_headers("manual")
+    )
+    assert response.status_code == 200
+    centers = response.json()["frames"][0]["payload"]["centers"]
+    assert [(center["x"], center["y"], center["sourcePointId"]) for center in centers] == [
+        (-1, 0, None),
+        (11, 10, None),
+    ]
+
+    experiment_id = response.json()["experimentId"]
+    reset = client.post(
+        f"/api/v1/experiments/{experiment_id}/reset",
+        json={"experimentId": experiment_id, "expectedVersion": 1},
+        headers=mutation_headers("manual-reset"),
+    )
+    restarted = client.post(
+        "/api/v1/experiments/step",
+        json={"experimentId": experiment_id, "expectedVersion": 2},
+        headers=mutation_headers("manual-restart"),
+    )
+    assert reset.status_code == 200
+    assert restarted.json()["frame"]["payload"]["centers"] == centers
+
+    payload["configuration"]["initialCenters"] = [{"id": "c1", "x": 0, "y": 0}]
+    invalid = client.post(
+        "/api/v1/experiments/initialize", json=payload, headers=mutation_headers("bad-manual")
+    )
+    assert invalid.status_code == 422
+
+    payload["configuration"]["initialization"] = "random"
+    assert client.post(
+        "/api/v1/experiments/initialize", json=payload,
+        headers=mutation_headers("nonmanual-centers"),
+    ).status_code == 422
+
+
 def test_idempotency_conflict_and_version_conflict_are_safe() -> None:
     key = f"conflict-{uuid4()}"
     payload = initialize_payload()

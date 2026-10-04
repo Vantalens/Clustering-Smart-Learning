@@ -52,13 +52,31 @@ export interface ExperimentSnapshotExport<TPayload extends JsonObject = JsonObje
   frames: ExperimentFrame<TPayload>[];
 }
 
-export type KMeansInitialization = "random" | "kmeans++";
+export interface RunExperimentResponse<TPayload extends JsonObject = JsonObject> {
+  version: number;
+  frames: ExperimentFrame<TPayload>[];
+  converged: boolean;
+  terminationReason: string;
+}
+
+export function isRunExperimentResponse(value: unknown): value is RunExperimentResponse {
+  if (!isRecord(value) || !hasOnlyKeys(value, ["version", "frames", "converged", "terminationReason"]) ||
+    !isIntegerAtLeast(value.version, 1) || !Array.isArray(value.frames) || value.frames.length === 0 ||
+    !value.frames.every(isExperimentFrame) || typeof value.converged !== "boolean" ||
+    typeof value.terminationReason !== "string") return false;
+  const lastFrame = value.frames[value.frames.length - 1] as ExperimentFrame;
+  return value.converged ? lastFrame.terminal && value.terminationReason !== "frame_limit" :
+    !lastFrame.terminal && value.terminationReason === "frame_limit";
+}
+
+export type KMeansInitialization = "random" | "kmeans++" | "manual";
 
 export interface KMeansConfiguration {
   k: number;
   initialization: KMeansInitialization;
   maxIterations: number;
   tolerance: number;
+  initialCenters?: Point2D[];
 }
 
 export interface KMeansCenter {
@@ -112,18 +130,29 @@ export type KMeansFramePayload =
     };
 
 export function isKMeansConfiguration(value: unknown): value is KMeansConfiguration {
-  return (
-    isRecord(value) &&
-    hasOnlyKeys(value, ["k", "initialization", "maxIterations", "tolerance"]) &&
+  if (!isRecord(value)) return false;
+  const keys = ["k", "initialization", "maxIterations", "tolerance", "initialCenters"];
+  const required = keys.slice(0, 4);
+  if (!hasOnlyKeys(value, keys, required)) return false;
+  const common = (
     isIntegerAtLeast(value.k, 1) &&
     value.k <= 10 &&
-    (value.initialization === "random" || value.initialization === "kmeans++") &&
     isIntegerAtLeast(value.maxIterations, 1) &&
     value.maxIterations <= 1000 &&
     typeof value.tolerance === "number" &&
     Number.isFinite(value.tolerance) &&
     value.tolerance >= 0
   );
+  if (!common) return false;
+  if (value.initialization === "manual") {
+    return Array.isArray(value.initialCenters) &&
+      value.initialCenters.length === value.k &&
+      value.initialCenters.every((center, index) =>
+        isPoint2D(center) && center.id === `c${index + 1}`,
+      );
+  }
+  return (value.initialization === "random" || value.initialization === "kmeans++") &&
+    !("initialCenters" in value);
 }
 
 function isKMeansCenter(value: unknown): value is KMeansCenter {

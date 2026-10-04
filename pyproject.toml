@@ -4,8 +4,11 @@ version = "0.1.0"
 description = "S0 API baseline for Clustering Smart Learning"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+  "SQLAlchemy==2.0.54",
+  "alembic==1.20.0",
   "fastapi==0.141.1",
   "numpy==2.3.5",
+  "psycopg[binary]==3.3.6",
   "uvicorn[standard]==0.53.0",
 ]
 

@@ -34,9 +34,52 @@ class ExperimentDataset(ContractModel):
 
 class KMeansConfiguration(ContractModel):
     k: Annotated[int, Field(ge=1, le=10)]
-    initialization: Literal["random", "kmeans++"] = "kmeans++"
+    initialization: Literal["random", "kmeans++", "manual"] = "kmeans++"
     max_iterations: Annotated[int, Field(ge=1, le=1000)] = 300
     tolerance: float = Field(default=1e-4, ge=0, allow_inf_nan=False)
+    initial_centers: list[Point2D] | None = None
+
+    @model_validator(mode="after")
+    def validate_initial_centers(self) -> "KMeansConfiguration":
+        if self.initialization == "manual":
+            if self.initial_centers is None or [center.id for center in self.initial_centers] != [
+                f"c{index}" for index in range(1, self.k + 1)
+            ]:
+                raise ValueError("手动中心必须按 c1 至 cK 提供恰好 K 个坐标")
+        elif self.initial_centers is not None:
+            raise ValueError("非手动初始化不能提供 initialCenters")
+        return self
+
+
+class DBSCANConfiguration(ContractModel):
+    eps: float = Field(gt=0, allow_inf_nan=False)
+    min_samples: int = Field(ge=1, le=500)
+
+
+class AgglomerativeConfiguration(ContractModel):
+    k: int = Field(ge=1, le=500)
+    linkage: Literal["single", "complete", "average"] = "average"
+
+
+class GMMConfiguration(ContractModel):
+    k: int = Field(ge=1, le=10)
+    max_iterations: int = Field(default=100, ge=1, le=300)
+    tolerance: float = Field(default=1e-5, ge=0, allow_inf_nan=False)
+    regularization: float = Field(default=1e-6, ge=1e-12, le=1, allow_inf_nan=False)
+
+
+class SpectralConfiguration(ContractModel):
+    k: int = Field(ge=1, le=10)
+    n_neighbors: int = Field(ge=1, le=20)
+    sigma: float = Field(gt=0, allow_inf_nan=False)
+    max_iterations: int = Field(default=100, ge=1, le=300)
+
+
+class FuzzyCMeansConfiguration(ContractModel):
+    k: int = Field(ge=1, le=10)
+    fuzzifier: float = Field(default=2.0, gt=1, le=5, allow_inf_nan=False)
+    max_iterations: int = Field(default=100, ge=1, le=300)
+    tolerance: float = Field(default=1e-5, ge=0, allow_inf_nan=False)
 
 
 class KMeansCenter(ContractModel):

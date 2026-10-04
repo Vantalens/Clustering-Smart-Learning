@@ -76,8 +76,9 @@ Reviewer：尧望
 ### 4.1 通用协议
 
 - 基础路径：`/api/v1`；JSON 使用 UTC ISO 8601 时间和 UUID。
-- 成功响应直接返回资源或结果；错误响应统一为 `{"error":{"code":"...","message":"...","traceId":"...","details":{}}}`。
-- 认证采用 HttpOnly、Secure、SameSite 合理配置的会话/刷新机制；具体方案在 ADR 与安全评审中锁定。
+- 成功响应直接返回资源或结果；兼容现有 `/api/v1` 的扁平错误响应 `{"code":"...","message":"...","trace_id":"...","details":{}}`。
+- 候选模式使用数据库保存 SHA-256 哈希的 256 位随机访问凭据和轮换刷新凭据；Cookie 均为 HttpOnly、SameSite=Lax，候选环境必须 Secure。访问凭据短期有效，刷新凭据每次使用后作废，重放撤销所属会话。Cookie 域为本站，服务端不记录明文令牌。
+- Cookie 认证写请求要求精确匹配 `Origin` 与站点来源，并用 `X-CSRF-Token` 校验会话绑定的 CSRF 哈希。登录与注册同样检查来源。跨源前端仅允许明确配置的站点来源及凭据 CORS。
 - 写实验请求必须带 `Idempotency-Key`；修改当前实验还必须带 `expectedVersion`。
 - 分页使用稳定游标；日志和响应不得包含密码、令牌、模型密钥或不必要的直接标识符。
 
@@ -94,32 +95,37 @@ Reviewer：尧望
 | API-005 | `GET /learning-map` | 是 | — | `{"nodes":[{"id":"kmeans.assignment","mastery":null}]}` | 只读本人状态 |
 | API-006 | `GET /reviews` | 是 | — | `{"items":[{"id":"uuid","dueAt":"..."}]}` | 游标分页 |
 | API-007 | `POST /sessions` | 是 | `{"knowledgeNodeId":"kmeans.basics"}` | `{"id":"uuid","status":"active"}` | Idempotency-Key |
-| API-008 | `GET /sessions/{id}` | 是 | — | `{"id":"uuid","snapshot":{"version":3}}` | 仅所有者 |
+| API-008 | `GET /sessions/{id}` | 是 | — | `{"id":"uuid","latestExperimentId":"uuid","latestExperimentVersion":3,"nextEventSequence":8}` | 仅所有者；快照另取 API-033 |
 | API-009 | `POST /sessions/{id}/complete` | 是 | `{"expectedStatus":"active"}` | `{"status":"completed"}` | 幂等状态转换 |
-| API-010 | `GET /sessions/{id}/replay` | 是 | `?cursor=...` | `{"items":[{"kind":"experiment","version":2}]}` | 稳定游标 |
+| API-010 | `GET /sessions/{id}/replay` | 是 | `?cursor=...&limit=50` | `{"items":[{"kind":"experiment","version":2}],"nextCursor":null}` | 以服务端时间、类型、记录 ID 和序号组成稳定游标；每页 1–100 条；游标无效返回 422 |
 | API-011 | `POST /sessions/{id}/events/batch` | 是 | `{"events":[{"eventId":"uuid","sequence":8,"eventType":"metric.viewed"}]}` | `{"ackedEventIds":["uuid"],"highestContiguousSequence":8,"missingRanges":[]}` | eventId 去重 |
-| API-012 | `GET /sessions/{id}/stream` | 是 | `Last-Event-ID: ...` | SSE `event: intervention` | 心跳与断线续传 |
-| API-013 | `POST /experiments/initialize` | 是 | `{"sessionId":"uuid","points":[{"id":"p1","x":0,"y":1}],"k":1,"randomSeed":7}` | `{"experimentId":"uuid","version":1,"frames":[...]}` | 边界校验、Idempotency-Key |
+| API-012 | `GET /sessions/{id}/stream` | 是 | `Last-Event-ID: ...`；`Origin` 与 `X-CSRF-Token` | SSE `intervention` 含 `sequence/candidateId/sessionId/experimentId/experimentVersion/ruleCode/prompt/evidenceEventIds/expiresAt`；无事件时心跳 | 读取会记录送达，故按写操作保护；本人会话、序号续传；过期/取消候选会使序号跳号；心跳后关闭，由前端间隔轮询 |
+| API-013 | `POST /experiments/initialize` | 是 | `{"sessionId":"uuid","dataset":{"datasetVersion":"v1","points":[{"id":"p1","x":0,"y":1}]},"algorithm":"kmeans","configuration":{"k":1},"randomSeed":7}` | `{"experimentId":"uuid","version":1,"frames":[...]}` | algorithm 缺省为 kmeans；专用配置、边界校验、Idempotency-Key |
 | API-014 | `POST /experiments/step` | 是 | `{"experimentId":"uuid","expectedVersion":1}` | `{"version":2,"frame":{"phase":"assign"}}` | 版本冲突 409 |
-| API-015 | `POST /experiments/run` | 是 | `{"experimentId":"uuid","expectedVersion":2}` | `{"version":3,"frames":[...],"converged":true}` | 最大迭代保护 |
-| API-016 | `POST /experiments/{id}/reset` | 是 | `{"expectedVersion":3}` | `{"version":4,"phase":"idle"}` | 新版本，不改历史 |
+| API-015 | `POST /experiments/run` | 是 | `{"experimentId":"uuid","expectedVersion":2,"maxFrames":100}` | `{"version":3,"frames":[...],"converged":false,"terminationReason":"frame_limit"}` | 非 K-Means 默认最多 100 帧；可用新版本续跑 |
+| API-016 | `POST /experiments/{id}/reset` | 是 | `{"experimentId":"uuid","expectedVersion":3}` | `{"version":4,"frame":{"payload":{"phase":"idle"}}}` | K-Means 回 idle；其他算法回 initialized；新版本不改历史 |
 | API-017 | `GET /scenarios` | 是 | `?knowledgeNodeId=...` | `{"items":[{"id":"initialization-sensitive","version":1}]}` | 只返回已发布内容 |
 | API-018 | `POST /conversations` | 是 | `{"sessionId":"uuid"}` | `{"id":"uuid","status":"active"}` | 恢复活动线程 |
 | API-019 | `GET /conversations/{id}/messages` | 是 | `?cursor=...` | `{"items":[{"role":"student","content":"..."}]}` | 仅所有者、游标分页 |
-| API-020 | `POST /tutor/turns` | 是 | `{"conversationId":"uuid","studentMessage":"为什么中心移动了","experimentVersion":3}` | `{"turnId":"uuid","status":"queued"}` | 问题与版本冻结 |
-| API-021 | `GET /tutor/turns/{id}/stream` | 是 | `Last-Event-ID: ...` | SSE `text_delta/citation/teaching_action/completed` | 只流式本人 Turn |
+| API-020 | `POST /tutor/turns` | 是 | `Idempotency-Key`；`{"conversationId":"uuid","studentMessage":"为什么中心移动了","experimentId":"uuid","experimentVersion":3}`（experimentId 可省略，此时取会话最新实验） | `{"turnId":"uuid","status":"queued"}` | 问题、实验及最后一帧冻结；重试复用幂等键 |
+| API-021 | `GET /tutor/turns/{id}/stream` | 是 | `Last-Event-ID: ...`；`Origin` 与 `X-CSRF-Token` | SSE `text_delta/citation/teaching_action/usage/completed` | 首次读取会生成并保存事件，因此按写操作保护；前端使用 fetch 流，不能直接用不支持自定义 CSRF 头的 EventSource |
 | API-022 | `POST /tutor/turns/{id}/stop` | 是 | `{}` | `{"status":"stopped"}` | 重复停止安全 |
 | API-023 | `POST /tutor/turns/{id}/regenerate` | 是 | `{}` | `{"turnId":"new-uuid","basedOn":"old-uuid"}` | 沿用原快照；新 Turn |
-| API-024 | `POST /teaching-actions/{id}/confirm` | 是 | `{"expectedExperimentVersion":3}` | `{"status":"confirmed"}` | 过期版本拒绝 |
-| API-025 | `POST /teaching-actions/{id}/dismiss` | 是 | `{"reason":"not_now"}` | `{"status":"rejected"}` | 重复拒绝安全 |
-| API-026 | `GET /research-consent` | 是 | — | `{"status":"withdrawn","textVersion":"1.0"}` | 只读本人 |
-| API-027 | `PUT /research-consent` | 是 | `{"status":"granted","textVersion":"1.0"}` | `{"status":"granted","effectiveAt":"..."}` | 追加版本记录 |
-| API-028 | `POST /account/data-deletion-requests` | 是 | `{"scope":"account_and_learning_data"}` | `{"requestId":"uuid","status":"received"}` | 需确认；不可静默撤销证据 |
+| API-024 | `POST /teaching-actions/{id}/confirm` | 是 | `{"expectedExperimentVersion":3}` | `{"status":"confirmed","action":{...}}` | 只记录本人对当前版本建议的确认并返回经过白名单校验的动作；不直接改写实验；过期版本返回 409 |
+| API-025 | `POST /teaching-actions/{id}/dismiss` | 是 | `{"reason":"not_now"}` | `{"status":"rejected"}` | 本人拒绝并审计；重复拒绝安全，已确认不能改为拒绝 |
+| API-026 | `GET /research-consent` | 是 | — | `{"status":"not_granted","textVersion":"1.0","effectiveAt":null,"enabled":false}` | 默认未授权，只读本人 |
+| API-027 | `PUT /research-consent` | 是 | `{"status":"granted","textVersion":"1.0"}` 或 `{"status":"withdrawn","textVersion":"1.0"}` | `{"status":"granted","effectiveAt":"...","enabled":true}` | 追加版本记录；授予须开启研究授权开关，撤回随时可用；同状态重试幂等 |
+| API-028 | `POST /account/data-deletion-requests` | 是 | `Idempotency-Key`；`{"scope":"account_and_learning_data","confirm":true}` | `{"requestId":"uuid","status":"received"}` | 明确确认后仅登记处理请求，不直接删除；重复请求复用幂等键 |
 
 | API-029 | GET /algorithms | 是 | — | 六类算法能力与参数 | 只读注册表 |
 | API-030 | POST /contrast-experiments | 是 | caseId、experimentVersion | ContrastExperiment | 仅审核案例；幂等 |
 | API-031 | POST /diagnostic-evidence | 是 | sourceEventIds、sourceFrameIds、status | DiagnosticEvidence | 版本绑定；证据不足为补证 |
 | API-032 | POST /transfer-assessments | 是 | mode、taskVersion、explanation | TransferAssessment | 测评模式标记；不可由 Tutor 代提交 |
+| API-033 | GET /experiments/{id} | 是 | — | 完整不可变帧快照 | 仅所有者；用于刷新和冲突恢复 |
+| API-034 | GET /sessions | 是 | `?limit=20` | 最近学习会话列表 | 仅本人；学习首页入口 |
+| API-035 | GET /proactive-settings | 是 | — | `{"enabled":false}` | 本人设置，默认关闭 |
+| API-036 | PUT /proactive-settings | 是 | `{"enabled":true}` | `{"enabled":true}` | Origin/CSRF；关闭时取消待处理候选，包括已送达但未响应的提示 |
+| API-037 | POST /sessions/{id}/interventions/{id}/respond | 是 | `{"response":"dismissed"}` | `{"status":"dismissed"}` | 本人响应；接受/忽略/关闭幂等，异种重复 409 |
 ### 4.3 稳定错误码
 
 | HTTP | Code | 场景 |
@@ -136,6 +142,14 @@ Reviewer：尧望
 
 ## 5. 事务 并发与任务
 
+- TASK-005 初始迁移先建立账号、认证会话/轮换记录、学习会话、实验及其命令/不可变帧、幂等记录和学习事件。外键均有所有者约束，后续 Tutor/研究表另由相应任务迁移添加。
+- 候选环境要求 `PERSISTENCE_MODE=postgres` 和有效 `DATABASE_URL`，启动前检查迁移版本；内存模式仅供隔离测试和本地演示。实验行在事务内锁定；命令、版本、快照帧和幂等响应同事务提交。
+- K-Means `initialization=manual` 时，`initialCenters` 必须依次包含 `c1` 至 `cK` 的有限二维坐标；快照配置按公共契约保存，重放时复用这些中心。未提供手动中心的既有请求和扁平错误响应保持兼容。
+- API-029 返回六类算法的能力与帧粒度。初始化请求的 `algorithm` 与专用 `configuration` 必须一致；DBSCAN 与凝聚式层次聚类提供完整逐步帧，GMM、谱聚类与模糊 C-Means 提供首轮、末轮及完成等关键阶段帧。非 K-Means 的连续运行一次至多返回 100 帧，允许带相同版本继续运行。跨算法只比较数据、关键证据与结论，指标保持各自语义。
+- Tutor Stub 阶段的 Conversation 仅绑定当前用户的学习会话；Turn 冻结 `experimentId`、版本、最新帧与问题。流式事件先落库后按序号 SSE 输出，可用 `Last-Event-ID` 续接；停止和重生成保留原快照锚点。只检索 `approved` 内容；当前未获教学审核的课程草稿不能进入回答。Stub 仅从帧中构造可核验事实，无法形成事实时确定性降级。千帆适配器默认关闭，无真实凭据时不调用外部模型。确认型动作在版本、所有者、动作类型和参数均通过服务端校验后返回给前端草稿，确认操作本身不运行实验命令；前端如应用变更，仍须走实验写接口及 expectedVersion。
+- 研究授权、撤回和删除请求用追加记录保存，不随 Tutor 对话或学习会话自动开启。真实研究导出在保存期限、审批版本、字段字典和双人复核条件具备前关闭；本地合成导出只包含显式标记的 `.invalid` 测试账号，并使用运行时盐化伪名和字段白名单，不包含邮箱、自由文本、原始点坐标、会话凭据或密钥。
+- Observer 只读取已确认的结构化学习事件，用会话租约和最后处理序号避免重复投影；每条困难候选记录规则版本、事件 ID、当前实验 ID/版本和到期时间。主动帮助默认关闭，候选必须通过可见性、输入、动画、刚提问、未读、版本、120 秒冷却及 20 分钟 3 次频率门控。首次提示仅询问是否需要帮助；学生提问取消未送达候选。API-012 只输出已落库且仍有效的本人候选，不从浏览器录屏或自由文本推断情绪人格。
+- 初始迁移的 downgrade 仅供空库演练，真实数据回滚优先应用回退或备份恢复；执行任何会删表的 downgrade 前另行确认。
 - 实验命令在同一事务内校验 `expectedVersion`、写事件并写新快照；失败全部回滚。
 - 批量事件按 `eventId` 和 `(session,sequence)` 去重，返回最高连续序号和缺口；重复请求不重复产生分析任务。
 - 掌握度更新在同一事务内锁定当前投影、验证新证据、写 `MasteryRecord` 并更新 `LearnerState`。

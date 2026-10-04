@@ -14,9 +14,13 @@ from .actions import (
 from .common import AlgorithmId, ErrorResponse, HealthResponse, SchemaVersion
 from .events import LearningEvent, ViewState
 from .experiments import (
+    AgglomerativeConfiguration,
+    DBSCANConfiguration,
     ExperimentDataset,
     ExperimentFrame,
     ExperimentSnapshotExport,
+    FuzzyCMeansConfiguration,
+    GMMConfiguration,
     KMeansAssignment,
     KMeansAssignPayload,
     KMeansCenter,
@@ -28,16 +32,21 @@ from .experiments import (
     KMeansReseed,
     KMeansUpdatePayload,
     Point2D,
+    SpectralConfiguration,
 )
 from .tutor import TutorStreamEvent
 
 __all__ = [
+    "AgglomerativeConfiguration",
     "AlgorithmId",
     "CreatePredictionPromptAction",
+    "DBSCANConfiguration",
     "ErrorResponse",
     "ExperimentDataset",
     "ExperimentFrame",
     "ExperimentSnapshotExport",
+    "FuzzyCMeansConfiguration",
+    "GMMConfiguration",
     "KMeansAssignment",
     "KMeansAssignPayload",
     "KMeansCenter",
@@ -58,6 +67,7 @@ __all__ = [
     "SchemaVersion",
     "ShowDistanceLinesAction",
     "ShowMetricAction",
+    "SpectralConfiguration",
     "SuggestParameterAction",
     "SuggestScenarioAction",
     "TeachingAction",

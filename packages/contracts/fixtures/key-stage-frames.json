@@ -1,0 +1,770 @@
+{
+  "gmm": [
+    {
+      "phase": "initialized",
+      "stepIndex": 0,
+      "iteration": 0,
+      "components": [
+        {
+          "id": "g1",
+          "mean": [
+            10.0,
+            0.0
+          ],
+          "covariance": [
+            [
+              25.003500000000003,
+              0.0
+            ],
+            [
+              0.0,
+              0.001
+            ]
+          ],
+          "weight": 0.5
+        },
+        {
+          "id": "g2",
+          "mean": [
+            10.1,
+            0.0
+          ],
+          "covariance": [
+            [
+              25.003500000000003,
+              0.0
+            ],
+            [
+              0.0,
+              0.001
+            ]
+          ],
+          "weight": 0.5
+        }
+      ],
+      "converged": false,
+      "terminationReason": null
+    },
+    {
+      "phase": "expectation",
+      "stepIndex": 1,
+      "iteration": 1,
+      "components": [
+        {
+          "id": "g1",
+          "mean": [
+            10.0,
+            0.0
+          ],
+          "covariance": [
+            [
+              25.003500000000003,
+              0.0
+            ],
+            [
+              0.0,
+              0.001
+            ]
+          ],
+          "weight": 0.5
+        },
+        {
+          "id": "g2",
+          "mean": [
+            10.1,
+            0.0
+          ],
+          "covariance": [
+            [
+              25.003500000000003,
+              0.0
+            ],
+            [
+              0.0,
+              0.001
+            ]
+          ],
+          "weight": 0.5
+        }
+      ],
+      "responsibilities": [
+        {
+          "pointId": "p1",
+          "values": [
+            0.510047240550267,
+            0.4899527594497331
+          ]
+        },
+        {
+          "pointId": "p2",
+          "values": [
+            0.5099472945211876,
+            0.4900527054788124
+          ]
+        },
+        {
+          "pointId": "p3",
+          "values": [
+            0.5000499930008132,
+            0.4999500069991867
+          ]
+        },
+        {
+          "pointId": "p4",
+          "values": [
+            0.4999500069991867,
+            0.5000499930008132
+          ]
+        }
+      ],
+      "logLikelihood": -3.973469478843179,
+      "converged": false,
+      "terminationReason": null
+    },
+    {
+      "phase": "maximization",
+      "stepIndex": 2,
+      "iteration": 1,
+      "components": [
+        {
+          "id": "g1",
+          "mean": [
+            5.000503493834813,
+            0.0
+          ],
+          "covariance": [
+            [
+              25.001050085983223,
+              0.0
+            ],
+            [
+              0.0,
+              0.001
+            ]
+          ],
+          "weight": 0.5049986337678637
+        },
+        {
+          "id": "g2",
+          "mean": [
+            5.100496159596417,
+            0.0
+          ],
+          "covariance": [
+            [
+              25.00095014796006,
+              0.0
+            ],
+            [
+              0.0,
+              0.001
+            ]
+          ],
+          "weight": 0.49500136623213636
+        }
+      ],
+      "reseededComponentIds": [],
+      "converged": false,
+      "terminationReason": null
+    },
+    {
+      "phase": "expectation",
+      "stepIndex": 3,
+      "iteration": 3,
+      "components": [
+        {
+          "id": "g1",
+          "mean": [
+            5.000502174271037,
+            0.0
+          ],
+          "covariance": [
+            [
+              25.001049965245468,
+              0.0
+            ],
+            [
+              0.0,
+              0.001
+            ]
+          ],
+          "weight": 0.504998633801134
+        },
+        {
+          "id": "g2",
+          "mean": [
+            5.100497505817408,
+            0.0
+          ],
+          "covariance": [
+            [
+              25.00095000190891,
+              0.0
+            ],
+            [
+              0.0,
+              0.001
+            ]
+          ],
+          "weight": 0.49500136619886614
+        }
+      ],
+      "responsibilities": [
+        {
+          "pointId": "p1",
+          "values": [
+            0.5100475198187835,
+            0.48995248018121657
+          ]
+        },
+        {
+          "pointId": "p2",
+          "values": [
+            0.5099475484788949,
+            0.4900524515211051
+          ]
+        },
+        {
+          "pointId": "p3",
+          "values": [
+            0.5000497191912866,
+            0.49995028080871345
+          ]
+        },
+        {
+          "pointId": "p4",
+          "values": [
+            0.49994974784873,
+            0.50005025215127
+          ]
+        }
+      ],
+      "logLikelihood": -1.973949342345326,
+      "converged": false,
+      "terminationReason": null
+    },
+    {
+      "phase": "maximization",
+      "stepIndex": 4,
+      "iteration": 3,
+      "components": [
+        {
+          "id": "g1",
+          "mean": [
+            5.000500854495769,
+            0.0
+          ],
+          "covariance": [
+            [
+              25.00104983459369,
+              0.0
+            ],
+            [
+              0.0,
+              0.001
+            ]
+          ],
+          "weight": 0.5049986338344238
+        },
+        {
+          "id": "g2",
+          "mean": [
+            5.100498852254169,
+            0.0
+          ],
+          "covariance": [
+            [
+              25.000949865921687,
+              0.0
+            ],
+            [
+              0.0,
+              0.001
+            ]
+          ],
+          "weight": 0.4950013661655763
+        }
+      ],
+      "reseededComponentIds": [],
+      "converged": false,
+      "terminationReason": null
+    },
+    {
+      "phase": "complete",
+      "stepIndex": 5,
+      "iteration": 3,
+      "components": [
+        {
+          "id": "g1",
+          "mean": [
+            5.000500854495769,
+            0.0
+          ],
+          "covariance": [
+            [
+              25.00104983459369,
+              0.0
+            ],
+            [
+              0.0,
+              0.001
+            ]
+          ],
+          "weight": 0.5049986338344238
+        },
+        {
+          "id": "g2",
+          "mean": [
+            5.100498852254169,
+            0.0
+          ],
+          "covariance": [
+            [
+              25.000949865921687,
+              0.0
+            ],
+            [
+              0.0,
+              0.001
+            ]
+          ],
+          "weight": 0.4950013661655763
+        }
+      ],
+      "responsibilities": [
+        {
+          "pointId": "p1",
+          "values": [
+            0.5100476544901321,
+            0.4899523455098679
+          ]
+        },
+        {
+          "pointId": "p2",
+          "values": [
+            0.5099476804846708,
+            0.4900523195153292
+          ]
+        },
+        {
+          "pointId": "p3",
+          "values": [
+            0.5000495872520967,
+            0.4999504127479033
+          ]
+        },
+        {
+          "pointId": "p4",
+          "values": [
+            0.4999496132439687,
+            0.5000503867560313
+          ]
+        }
+      ],
+      "logLikelihood": -1.973949342344615,
+      "converged": true,
+      "terminationReason": "tolerance"
+    }
+  ],
+  "spectral": [
+    {
+      "phase": "initialized",
+      "stepIndex": 0,
+      "pointIds": [
+        "p1",
+        "p2",
+        "p3",
+        "p4"
+      ],
+      "converged": false,
+      "terminationReason": null
+    },
+    {
+      "phase": "similarity_graph",
+      "stepIndex": 1,
+      "edges": [
+        {
+          "leftPointId": "p1",
+          "rightPointId": "p2",
+          "distance": 0.1,
+          "weight": 0.9950124791926823
+        },
+        {
+          "leftPointId": "p1",
+          "rightPointId": "p3",
+          "distance": 10.0,
+          "weight": 1.9287498479639178e-22
+        },
+        {
+          "leftPointId": "p2",
+          "rightPointId": "p3",
+          "distance": 9.9,
+          "weight": 5.216736662027038e-22
+        },
+        {
+          "leftPointId": "p2",
+          "rightPointId": "p4",
+          "distance": 10.0,
+          "weight": 1.9287498479639178e-22
+        },
+        {
+          "leftPointId": "p3",
+          "rightPointId": "p4",
+          "distance": 0.09999999999999964,
+          "weight": 0.9950124791926823
+        }
+      ],
+      "graphType": "symmetric_knn_rbf",
+      "converged": false,
+      "terminationReason": null
+    },
+    {
+      "phase": "laplacian",
+      "stepIndex": 2,
+      "normalization": "symmetric",
+      "degrees": [
+        0.9950124791926823,
+        0.9950124791926823,
+        0.9950124791926823,
+        0.9950124791926823
+      ],
+      "eigenvalues": [
+        -3.122502256758253e-16,
+        -2.220446049250313e-16,
+        2.0,
+        2.0
+      ],
+      "converged": false,
+      "terminationReason": null
+    },
+    {
+      "phase": "embedding",
+      "stepIndex": 3,
+      "vectors": [
+        {
+          "pointId": "p1",
+          "values": [
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "pointId": "p2",
+          "values": [
+            -1.9384177468094035e-22,
+            1.0
+          ]
+        },
+        {
+          "pointId": "p3",
+          "values": [
+            1.0,
+            1.9384177468094035e-22
+          ]
+        },
+        {
+          "pointId": "p4",
+          "values": [
+            1.0,
+            -0.0
+          ]
+        }
+      ],
+      "converged": false,
+      "terminationReason": null
+    },
+    {
+      "phase": "partition",
+      "stepIndex": 4,
+      "labels": [
+        {
+          "pointId": "p1",
+          "clusterId": "s2"
+        },
+        {
+          "pointId": "p2",
+          "clusterId": "s2"
+        },
+        {
+          "pointId": "p3",
+          "clusterId": "s1"
+        },
+        {
+          "pointId": "p4",
+          "clusterId": "s1"
+        }
+      ],
+      "embeddingCenters": [
+        {
+          "id": "s1",
+          "values": [
+            1.0,
+            9.692088734047018e-23
+          ]
+        },
+        {
+          "id": "s2",
+          "values": [
+            -9.692088734047018e-23,
+            1.0
+          ]
+        }
+      ],
+      "partitionIterations": 2,
+      "converged": false,
+      "terminationReason": null
+    },
+    {
+      "phase": "complete",
+      "stepIndex": 5,
+      "labels": [
+        {
+          "pointId": "p1",
+          "clusterId": "s2"
+        },
+        {
+          "pointId": "p2",
+          "clusterId": "s2"
+        },
+        {
+          "pointId": "p3",
+          "clusterId": "s1"
+        },
+        {
+          "pointId": "p4",
+          "clusterId": "s1"
+        }
+      ],
+      "partitionIterations": 2,
+      "converged": true,
+      "terminationReason": "partition_finished"
+    }
+  ],
+  "fuzzy_cmeans": [
+    {
+      "phase": "initialized",
+      "stepIndex": 0,
+      "iteration": 0,
+      "memberships": [
+        {
+          "pointId": "p1",
+          "values": [
+            0.4106231761964763,
+            0.5893768238035236
+          ]
+        },
+        {
+          "pointId": "p2",
+          "values": [
+            0.7749937136753947,
+            0.22500628632460512
+          ]
+        },
+        {
+          "pointId": "p3",
+          "values": [
+            0.2557393193284642,
+            0.7442606806715357
+          ]
+        },
+        {
+          "pointId": "p4",
+          "values": [
+            0.006370652818501594,
+            0.9936293471814984
+          ]
+        }
+      ],
+      "converged": false,
+      "terminationReason": null
+    },
+    {
+      "phase": "center_update",
+      "stepIndex": 1,
+      "iteration": 1,
+      "centers": [
+        {
+          "id": "f1",
+          "x": 0.8560240252462387,
+          "y": 0.0
+        },
+        {
+          "id": "f2",
+          "x": 8.00118410578611,
+          "y": 0.0
+        }
+      ],
+      "converged": false,
+      "terminationReason": null
+    },
+    {
+      "phase": "membership_update",
+      "stepIndex": 2,
+      "iteration": 1,
+      "centers": [
+        {
+          "id": "f1",
+          "x": 0.8560240252462387,
+          "y": 0.0
+        },
+        {
+          "id": "f2",
+          "x": 8.00118410578611,
+          "y": 0.0
+        }
+      ],
+      "memberships": [
+        {
+          "pointId": "p1",
+          "values": [
+            0.9886832800121935,
+            0.011316719987806461
+          ]
+        },
+        {
+          "pointId": "p2",
+          "values": [
+            0.9909274640817719,
+            0.009072535918228021
+          ]
+        },
+        {
+          "pointId": "p3",
+          "values": [
+            0.04560411117179091,
+            0.954395888828209
+          ]
+        },
+        {
+          "pointId": "p4",
+          "values": [
+            0.0490231289622061,
+            0.9509768710377939
+          ]
+        }
+      ],
+      "objective": 9.293015579513312,
+      "converged": false,
+      "terminationReason": null
+    },
+    {
+      "phase": "center_update",
+      "stepIndex": 3,
+      "iteration": 4,
+      "centers": [
+        {
+          "id": "f1",
+          "x": 0.04999998147748626,
+          "y": 0.0
+        },
+        {
+          "id": "f2",
+          "x": 10.050000018737359,
+          "y": 0.0
+        }
+      ],
+      "converged": false,
+      "terminationReason": null
+    },
+    {
+      "phase": "membership_update",
+      "stepIndex": 4,
+      "iteration": 4,
+      "centers": [
+        {
+          "id": "f1",
+          "x": 0.04999998147748626,
+          "y": 0.0
+        },
+        {
+          "id": "f2",
+          "x": 10.050000018737359,
+          "y": 0.0
+        }
+      ],
+      "memberships": [
+        {
+          "pointId": "p1",
+          "values": [
+            0.9999752487684919,
+            2.4751231508073712e-05
+          ]
+        },
+        {
+          "pointId": "p2",
+          "values": [
+            0.99997474873145,
+            2.5251268549966332e-05
+          ]
+        },
+        {
+          "pointId": "p3",
+          "values": [
+            2.5251268768055913e-05,
+            0.9999747487312319
+          ]
+        },
+        {
+          "pointId": "p4",
+          "values": [
+            2.4751231296429327e-05,
+            0.9999752487687035
+          ]
+        }
+      ],
+      "objective": 0.009999749987499184,
+      "converged": false,
+      "terminationReason": null
+    },
+    {
+      "phase": "complete",
+      "stepIndex": 5,
+      "iteration": 4,
+      "centers": [
+        {
+          "id": "f1",
+          "x": 0.049999981248460425,
+          "y": 0.0
+        },
+        {
+          "id": "f2",
+          "x": 10.050000018751561,
+          "y": 0.0
+        }
+      ],
+      "memberships": [
+        {
+          "pointId": "p1",
+          "values": [
+            0.9999752487684919,
+            2.4751231508073712e-05
+          ]
+        },
+        {
+          "pointId": "p2",
+          "values": [
+            0.99997474873145,
+            2.5251268549966332e-05
+          ]
+        },
+        {
+          "pointId": "p3",
+          "values": [
+            2.5251268768055913e-05,
+            0.9999747487312319
+          ]
+        },
+        {
+          "pointId": "p4",
+          "values": [
+            2.4751231296429327e-05,
+            0.9999752487687035
+          ]
+        }
+      ],
+      "objective": 0.009999749987499182,
+      "converged": true,
+      "terminationReason": "tolerance"
+    }
+  ]
+}
