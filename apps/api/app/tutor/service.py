@@ -290,6 +290,7 @@ class TutorService:
                     and_(
                         knowledge_snippets.c.node_id == node_id,
                         knowledge_snippets.c.status == "approved",
+                        knowledge_snippets.c.reviewed_by.is_not(None),
                     )
                 )
                 .order_by(knowledge_snippets.c.version.desc())
@@ -311,7 +312,7 @@ class TutorService:
         provider_name = self.provider.name
         try:
             draft = validate_draft(
-                self.provider.compose(turn["student_message"], facts, snippets), facts
+                self.provider.compose(turn["student_message"], facts, snippets), facts, snippets
             )
             if provider_name != "stub":
                 # Future providers need an independent claim verifier before their text is shown.
@@ -347,8 +348,10 @@ class TutorService:
                     data={"text": assistant_text[offset : offset + 80]},
                 )
             )
-        if draft.used_fact_ids:
-            for snippet in snippets[:1]:
+        if draft.used_snippet_ids:
+            for snippet in snippets:
+                if snippet.id not in draft.used_snippet_ids:
+                    continue
                 add(
                     CitationEvent(
                         event_id=uuid4(),
@@ -364,17 +367,17 @@ class TutorService:
                         },
                     )
                 )
-            if action is not None:
-                add(
-                    TeachingActionEvent(
-                        event_id=uuid4(),
-                        turn_id=turn_id,
-                        sequence=len(emitted) + 1,
-                        experiment_version=version,
-                        type="teaching_action",
-                        data={"action": action},
-                    )
+        if action is not None:
+            add(
+                TeachingActionEvent(
+                    event_id=uuid4(),
+                    turn_id=turn_id,
+                    sequence=len(emitted) + 1,
+                    experiment_version=version,
+                    type="teaching_action",
+                    data={"action": action},
                 )
+            )
         add(
             UsageEvent(
                 event_id=uuid4(),

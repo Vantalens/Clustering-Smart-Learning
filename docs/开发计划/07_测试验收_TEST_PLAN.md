@@ -91,6 +91,9 @@ CI 使用合成数据和 Stub，不访问生产模型或生产数据。发布候
 
 每次策略、Prompt、Schema、检索版本或模型配置变更都要运行全量评估；报告同时给出自动校验和人工量表，不以模型自评作为唯一结论。
 
+TASK-025 的首版用例与自动判定口径见 [ADR-013](./23_架构决策_ADR-013_Tutor_Harness基线.md)。合成 `approved` 片段只用于检索路径测试；未完成独立教育审核、人工量表或真实模型验证时，50 条自动用例不能替代 TEST-010～012 的完整验收。
+本地运行：`python -m scripts.run_tutor_harness --output tutor-harness-report.json --export-cases tutor-harness-cases.json`；`--fail-on-failures` 可用于明确要求全部自动用例通过的门禁。
+
 ## 5. 证据 缺陷与门禁
 
 - 自动证据保存测试命令、环境、提交 SHA、开始/结束时间、通过/失败/跳过数量、覆盖率和报告路径。

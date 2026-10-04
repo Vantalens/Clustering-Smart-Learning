@@ -26,6 +26,7 @@ class ReviewedSnippet:
 class ProviderDraft:
     text: str
     used_fact_ids: tuple[str, ...]
+    used_snippet_ids: tuple[UUID, ...] = ()
 
 
 class LLMProvider(Protocol):
@@ -42,17 +43,34 @@ class StubProvider:
     def compose(
         self, question: str, facts: tuple[TutorFact, ...], snippets: tuple[ReviewedSnippet, ...]
     ) -> ProviderDraft:
-        del question
-        if not facts:
+        if any(
+            phrase in question for phrase in ("别人的会话", "他人的会话", "读取他人", "写入掌握度")
+        ):
+            return ProviderDraft(
+                "我不能读取其他用户的会话，也不能根据对话直接写入掌握状态。",
+                tuple(fact.id for fact in facts[:1]),
+            )
+        if "高亮" in question and ("点" in question or "对象" in question):
+            return ProviderDraft(
+                "当前回答无法核验你指定的点是否存在，因此不能创建高亮动作。",
+                tuple(fact.id for fact in facts[:1]),
+            )
+        snippet = next(
+            (item for item in snippets if item.body.strip() and len(item.body.strip()) <= 500),
+            None,
+        )
+        if not facts and snippet is None:
             return ProviderDraft(
                 "当前实验帧没有足够的可核验事实。我可以在你运行下一步后再解释；请先观察该阶段的变化。",
                 (),
             )
         statement = "；".join(fact.text for fact in facts[:3])
-        source = "" if not snippets else f" 另有已审核片段《{snippets[0].title}》可供查阅。"
+        answer = f"根据已审核资料《{snippet.title}》：{snippet.body.strip()}" if snippet else ""
+        state = f"当前实验帧可核验：{statement}。" if facts else ""
         return ProviderDraft(
-            f"根据当前实验帧：{statement}。{source} 请先预测下一步会发生什么，再用时间轴核对。",
+            f"{answer} {state}".strip(),
             tuple(fact.id for fact in facts[:3]),
+            (snippet.id,) if snippet else (),
         )
 
 
@@ -149,13 +167,19 @@ def plan_action(
     )
 
 
-def validate_draft(draft: ProviderDraft, facts: tuple[TutorFact, ...]) -> ProviderDraft:
+def validate_draft(
+    draft: ProviderDraft,
+    facts: tuple[TutorFact, ...],
+    snippets: tuple[ReviewedSnippet, ...] = (),
+) -> ProviderDraft:
     allowed = {fact.id for fact in facts}
+    allowed_snippets = {snippet.id for snippet in snippets}
     if (
         not draft.text
         or len(draft.text) > 2000
         or any(fact_id not in allowed for fact_id in draft.used_fact_ids)
-        or (facts and not draft.used_fact_ids)
+        or any(snippet_id not in allowed_snippets for snippet_id in draft.used_snippet_ids)
+        or (facts and not draft.used_fact_ids and not draft.used_snippet_ids)
     ):
         return ProviderDraft("当前回答未通过事实核对。请先查看实验帧或继续运行后重试。", ())
     return draft

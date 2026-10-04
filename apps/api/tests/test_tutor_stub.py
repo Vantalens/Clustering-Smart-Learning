@@ -192,6 +192,53 @@ def test_tutor_only_cites_approved_content_and_downgrades_bad_provider(context) 
     assert fallback_events[-1]["type"] == "completed"
 
 
+def test_tutor_does_not_cite_unreviewed_or_oversized_content(context) -> None:
+    service, owner, _, session_id, experiment_id = context
+    with service.engine.begin() as connection:
+        connection.execute(
+            insert(knowledge_snippets).values(
+                id=uuid4(),
+                node_id="kmeans.assignment",
+                version=1,
+                status="approved",
+                title="missing reviewer",
+                body="unreviewed body",
+                reviewed_by=None,
+            )
+        )
+        connection.execute(
+            insert(knowledge_snippets).values(
+                id=uuid4(),
+                node_id="kmeans.assignment",
+                version=2,
+                status="approved",
+                title="too long",
+                body="x" * 501,
+                reviewed_by=uuid4(),
+            )
+        )
+    conversation_id = UUID(
+        service.create_conversation(owner, CreateConversationRequest(session_id=session_id))["id"]
+    )
+    turn_id = UUID(
+        service.create_turn(
+            owner,
+            CreateTurnRequest(
+                conversation_id=conversation_id,
+                student_message="解释当前帧",
+                experiment_id=experiment_id,
+                experiment_version=1,
+            ),
+            "unusable-snippets",
+        )["turnId"]
+    )
+    events = service.stream_events(owner, turn_id)
+    text = "".join(event["data"]["text"] for event in events if event["type"] == "text_delta")
+    assert "unreviewed body" not in text
+    assert "x" * 20 not in text
+    assert not any(event["type"] == "citation" for event in events)
+
+
 def test_controlled_action_requires_owner_and_current_version(context) -> None:
     service, owner, outsider, session_id, experiment_id = context
     conversation_id = UUID(
