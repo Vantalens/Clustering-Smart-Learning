@@ -1,7 +1,7 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台项目进度
 
-版本：v0.16.0
-状态：`main` 仍为已合入的 K-Means/API 基线；账号、持久化、六算法和前端联调已提交 PR #13，Web CI 失败、未合入；正式 Reviewer 签署仍待完成
+版本：v0.17.0
+状态：`main` 仍为已合入的 K-Means/API 基线；账号、持久化、六算法和前端联调已提交 PR #13，四项 CI 已通过、尚未合入；正式 Reviewer 签署仍待完成
 适用年度：2027 年度四川大学大学生创新训练计划
 最后更新：2026-10-04
 
@@ -27,12 +27,12 @@
 - Owner 文档审计已通过 PR #10 合入 `main`（`805bc17`）；`api`、`web`、`docs` 和 `secret-scan` 四项 CI 均通过，合并时无评审留言或阻断项；短期分支已删除。此为文档交付证据，不替代 REV-001/REV-002 正式签署。
 - TASK-004 已通过 PR #6 合入 `main`；TASK-006～010 已通过 PR #8 合入 `main`，阶段证据分别见 S1、S2 报告。
 - 2026-10-03 已将本地联调提交 `ec55c3469b50e1c49c8dcfff09096fba9a5d295b` 推送到 `agent/task-005-persistence-auth` 并创建 [PR #13](https://github.com/Vantalens/Clustering-Smart-Learning/pull/13)。首个提交涉及 118 个文件；GitHub 上 PR 当前为 Ready for review，尚未合并。
-- 2026-10-04 文档进度与分工报告已提交到 PR #13。后续 Linux CI 暴露谱聚类金样例测试的浮点尾数跨平台差异，测试修正提交 `6bd026b` 后 [CI 运行 37198807953](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37198807953) 的 `api`、`docs`、`secret-scan` 均通过；`web` 仍在依赖审计失败。
+- 2026-10-04 文档进度与分工报告已提交到 PR #13。Linux CI 暴露的谱聚类金样例浮点尾数差异已由 `6bd026b` 修正。获用户明确批准后，Web 依赖审计修复提交 `c19f26e` 更新 Next.js 和 `brace-expansion` 并移除引入无修复版 `braces` 的 Next ESLint 预设；本地 `pnpm audit` 无已知告警。[CI 运行 37199964002](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37199964002) 的 `api`、`web`、`docs`、`secret-scan` 全部通过。
 
 ## In Progress
 
 - PR #13 的联调工作树已实现账号与 Cookie/CSRF、会话/事件/回放、Alembic 迁移、实验事务与六算法 API、K-Means 和五算法前端工作台、跨设备最近实验恢复以及离线语义事件队列。Tutor Stub 已增加会话、冻结帧、审核片段过滤、SSE 续传、停止/重生成、非 Stub 输出降级与受控动作确认卡；千帆仍关闭。研究模块新增默认关闭的授权、撤回、删除请求登记和仅限 `.invalid` 合成账号的伪名导出。Observer 新增同实验语义事件窗口、Worker 批处理、勿扰/版本/频率门控和默认关闭的 Web 提示。2026-10-03 在 SQLite 隔离测试与内存模式下 API 114 项、Web 27 项通过，覆盖率 91.53%；Ruff、ESLint、TypeScript、生产构建与文档编号检查通过；Alembic 当前为 0004，空 SQLite 探针库 0003→0004→0003→0004 与无漂移检查通过。这些是开发者本地证据，不代表 PostgreSQL 候选验收。
-- `agent/task-011-kmeans-workbench`、`agent/task-044-density-hierarchy`、`agent/task-045-key-stage-algorithms` 仍保留独立源工作树供分模块审查，联调工作树已复制并调和其代码。PR #13 的首个宽范围提交需要模块评审和拆分决策；CI 与 Owner 合并门禁尚未通过。
+- `agent/task-011-kmeans-workbench`、`agent/task-044-density-hierarchy`、`agent/task-045-key-stage-algorithms` 仍保留独立源工作树供分模块审查，联调工作树已复制并调和其代码。PR #13 的首个宽范围提交需要模块评审和拆分决策；四项 CI 已通过，非作者审核与 Owner 合并仍待完成。
 - 三种关键阶段算法的 Python 输出与 TypeScript 守卫使用冻结合成金样例；DBSCAN 和层次聚类有完整逐步帧。Tutor 目前只在持久化模式使用程序事实与 Stub；教育内容、50 条 Harness、24 案例、真实研究审批与无辅助测评尚未完成，故六算法教学闭环仍为在开发中。
 - REV-001 需求评审：Owner 草案 92/100，有条件通过；卢欣悦独立复核、正式签署和 2027 年度申报依据核验仍待补录。
 - REV-002 技术评审：Owner 草案 90/100，有条件通过；卢欣悦独立复核和正式签署仍待补录。
@@ -48,7 +48,7 @@
 ## Blockers
 
 - 本机当前未连接可用 PostgreSQL/Docker 守护进程，候选模式的数据库锁、迁移回滚及备份恢复尚无实证。浏览器可视检查工具缺少本机运行组件，页面已有构建和静态检查，但未完成真实视觉验收。
-- PR #13 的 `web` CI 在 `pnpm audit --audit-level high` 失败，报告 2 moderate、5 high、1 critical；`docs`、`api`、`secret-scan` 成功。依赖升级须按 `AGENTS.md` 提交具体变更和验证证据后确认，不能绕过审计门禁。迁移代码已提交，但未在真实 PostgreSQL 候选环境执行或部署。
+- PR #13 的 Web 依赖审计阻断已按获批的具体变更修复，四项 CI 已通过。迁移代码已提交，但尚未在真实 PostgreSQL 候选环境执行或部署；移除 Next ESLint 预设带来的专用规则覆盖变化需独立复核。
 - Gate-1 已放行；TASK-006～010 的本周期扩展范围已记录，隔离目录双次回归和 Docker API 验证已有 S2 证据；REV-001/REV-002 正式签署和 TEST-022 非作者计时验收仍未补录，继续阻止后续发布门禁。
 - 后续 GitHub 操作仍需使用获准访问系统凭据的执行环境；普通受限执行环境无法读取该凭据。本阶段 PR #10 已完成，不再将认证或 PR 交付列为阻断项。
 - 百度千帆测试账号、配额和成本预算尚无验证记录。
@@ -57,7 +57,7 @@
 
 ## Known Issues
 
-- 前端和后端锁文件已生成并在本机执行冻结安装；历史 npm/Python 审计结果不再代表当前依赖状态。PR #13 API CI 含 Python 审计并通过，Web 依赖审计失败。pytest 已按 Owner 确认升级至 9.0.3。
+- 前端和后端锁文件已生成并在本机执行冻结安装；历史 npm/Python 审计结果不再代表当前依赖状态。PR #13 API CI 含 Python 审计并通过，Web `pnpm audit` 和全套检查通过。pytest 已按 Owner 确认升级至 9.0.3。
 - 当前项目采用 `main-only` 分支模型；K-Means 阶段通过 PR #8 合入（`06f6c28`），Owner 文档审计通过 PR #10 合入（`805bc17`），两条任务分支均已删除；PR #8 的实现提交为 `c6e26ca`，review 修复为 `7c05f6a`。
 - 浏览器真实路由、API 健康接口和 Worker 启动入口已在本机验证；隔离临时目录已连续复现两次，尚未执行真正独立机器复现。
 - 性能、覆盖率、可用性、RTO/RPO 和教学效果均为目标或待实测项，不是当前结果。
@@ -75,10 +75,11 @@
 | S4 | `docs/阶段报告/S4/` | DBSCAN/层次算法本地实现；教育评审待完成 |
 | S5 联调 | `docs/阶段报告/S5/LOCAL_INTEGRATION_2026-10-03.md` | 本地合成数据验证；候选门禁未通过 |
 | S5 研究与观察 | `docs/阶段报告/S5/RESEARCH_OBSERVER_2026-10-03.md` | 默认关闭、合成验证；教学/隐私/候选门禁未通过 |
-| S5 GitHub 交付与分工 | `docs/阶段报告/S5/GITHUB_PROGRESS_AND_WORKPACKAGES_2026-10-04.md` | PR #13 已提交；Web CI/独立评审/候选门禁未通过 |
+| S5 GitHub 交付与分工 | `docs/阶段报告/S5/GITHUB_PROGRESS_AND_WORKPACKAGES_2026-10-04.md` | PR #13 四项 CI 已通过；独立评审/候选门禁未通过 |
 
 ## 变更记录
 
+- v0.17.0（2026-10-04）：记录获批的 Web 依赖安全修复、`pnpm audit` 无已知告警与 PR #13 四项 CI 全绿；非作者审核和候选验收仍待完成。
 - v0.16.0（2026-10-04）：记录 PR #13 提交、跨平台 API 金样例修正、Web 依赖审计阻断、CI/评审真实状态与下一轮任务分工；不将 PR 创建视为合并或验收。
 - v0.15.0（2026-10-03）：记录合成研究授权/导出和默认关闭的主动观察；API 114/Web 27、本地迁移 0004、构建检查通过；独立验收与 PostgreSQL 证据仍缺。
 - v0.14.0（2026-10-03）：记录 Tutor Stub、SSE、受控动作和本地 99/23 回归及空 SQLite 迁移探针；独立验收门禁保持未通过。

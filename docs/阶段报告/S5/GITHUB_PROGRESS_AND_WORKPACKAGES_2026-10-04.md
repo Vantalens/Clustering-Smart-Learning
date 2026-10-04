@@ -1,6 +1,6 @@
 # S5 GitHub 提交后的进度、分工与后续开发
 
-状态：已提交 GitHub；PR #13 未通过全部 CI、未合入 `main`，不是发布候选。
+状态：已提交 GitHub；PR #13 四项 CI 已通过、尚未合入 `main`，不是发布候选。
 记录日期：2026-10-04（北京时间）
 范围：现有 15 项 REQ；仅使用 Stub 和合成数据的本地发布候选目标，不包含正式上线或真实学习者研究。
 
@@ -9,21 +9,21 @@
 | 项目 | 当前证据 | 结论 |
 |---|---|---|
 | GitHub | [`agent/task-005-persistence-auth` 的 PR #13](https://github.com/Vantalens/Clustering-Smart-Learning/pull/13)，首个实现提交 `ec55c3469b50e1c49c8dcfff09096fba9a5d295b`；跨平台测试修正提交 `6bd026b226701e63de951a977ce6094eac7a97ed`；基线 `main` 为 `5821747b219dae0548b618cd0fb52c40ce234fb7` | 已推送并进入评审；PR 尚未合并。首个提交涉及 118 个文件，审查负担较大，后续改动须按模块拆成短期 PR。 |
-| 本地 API | 2026-10-03 的 114 项 Pytest 通过，覆盖率 91.53%；Ruff、文档编号检查通过 | 仅覆盖内存模式与 SQLite 隔离测试，不是 PostgreSQL 候选验收。 |
-| 本地 Web | 27 项 Vitest 通过；ESLint、TypeScript、Next.js 生产构建通过 | 未完成真实浏览器视觉、跨设备和离线 E2E。 |
+| 本地 API | 2026-10-04 重跑 114 项 Pytest 通过，覆盖率 91.53%；Ruff、文档编号检查通过 | 仅覆盖内存模式与 SQLite 隔离测试，不是 PostgreSQL 候选验收。 |
+| 本地 Web | 2026-10-04 冻结安装、审计无已知告警、27 项 Vitest、ESLint、TypeScript、Next.js 16.3.6 生产构建通过 | 未完成真实浏览器视觉、跨设备和离线 E2E。 |
 | 数据迁移 | Alembic 到 0004，空 SQLite 探针库 0003→0004→0003→0004 与无漂移检查通过 | 未对 PostgreSQL、有数据迁移、备份或恢复作实证。 |
-| [CI 运行 37198807953](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37198807953) | `docs`、`api`、`secret-scan` 成功；[`web` 失败](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37198807953/job/111426071395) | `pnpm audit --audit-level high` 报 8 项告警（2 moderate、5 high、1 critical）；Web 的后续 lint、类型、测试与构建步骤未在该次 CI 执行。CI 未通过。 |
+| [CI 运行 37199964002](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37199964002) | 提交 `c19f26e` 的 `docs`、`api`、`web`、`secret-scan` 全部成功 | Linux 冻结安装、`pnpm audit`、Web lint/类型/测试/构建、API 测试与 Python 审计均通过；此为 PR 检查，不代表产品候选验收。 |
 | 评审 | PR 当前为 Ready for review；Copilot 返回请求者额度耗尽，未完成代码评审 | 不能把该回复计作独立评审；REV-001/002、TEST-022 仍未签署或复现。 |
 
 本地代码已包含 K-Means 工作台及手动中心、六算法专用帧、账号与会话、持久化实验、离线语义事件补传、Tutor Stub、受控动作、默认关闭的观察与合成研究导出。边界与验证命令见[本地联调记录](./LOCAL_INTEGRATION_2026-10-03.md)、[Tutor 记录](./TUTOR_STUB_2026-10-03.md)和[研究与观察记录](./RESEARCH_OBSERVER_2026-10-03.md)。这些能力仍处于 PR 审查阶段；`main` 目前只有已合入的公共契约及 K-Means/API 基线。
 
 2026-10-04 的[前一轮 CI](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37198595817)曾有 1 项 API 金样例测试失败：Linux 的谱聚类特征向量在约 `1e-22` 的尾数处与 Windows 样例不同。提交 `6bd026b` 保留字段、列表顺序和非浮点值的严格核对，对浮点数使用 `1e-12` 容差；本地 114 项测试与随后 Linux API CI 均通过。此修正不改变算法计算或发布帧。
 
-## 2. CI 阻断项与处理顺序
+## 2. Web 依赖审计修复与余留影响
 
-锁文件当前含 `next@16.3.5`、`brace-expansion@1.1.18/5.0.9` 和 `braces@3.0.3`。CI 日志将高危及严重告警归到这三类依赖及多条依赖路径。GitHub 公告列出 [Next.js 16.3.6](https://github.com/advisories/GHSA-vcvr-r3jv-pc5j) 和 [`brace-expansion` 同主版本修复线 1.1.20/5.0.11](https://github.com/advisories/GHSA-qhr7-859c-m2p7)；[`braces` 公告](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) 当前标注 **无修复版本**。仓库源码检索未发现直接使用 `next/og`、`ImageResponse` 或 `braces`，但这不能证明依赖没有可达风险，也不能消除 CI 阻断。
+[前一轮 CI](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37198924846) 在 `pnpm audit --audit-level high` 报 8 项告警（2 moderate、5 high、1 critical）。获用户对具体变更的明确批准后，提交 `c19f26e` 将 Next.js 升至 16.3.6，将 `brace-expansion` 两条依赖线固定为 1.1.21/5.0.12，并以现有 TypeScript、React、Hooks、可访问性和 import 规则替换 Next ESLint 预设。`braces@3.0.3` 来自该预设的 `fast-glob → micromatch` 链；锁文件已移除该链。没有关闭审计或添加漏洞豁免。
 
-处理顺序：先在独立安全修复 PR 中确认完整依赖路径、修复版本及兼容性，再按 `AGENTS.md` 就依赖升级取得具体确认；重新生成并冻结锁文件，运行审计、Web 全套检查与受影响 API/契约回归。对仍未修复的 `braces`，先查明 Next.js/构建链调用与输入来源，选择有证据的上游替代或隔离方案；若只能风险接受，须有独立安全评审和书面门禁决策。不得静默关闭 `pnpm audit` 或把本地构建成功记为 CI 成功。
+本地 `pnpm install --frozen-lockfile`、`pnpm audit --audit-level high`（无已知告警）、Web 27 项测试、lint、类型检查、生产构建、API 114 项测试及 91.53% 覆盖率均通过；随后 [CI 运行 37199964002](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37199964002) 的四项检查全绿。替换预设使原先约 23 条 Next 专用 lint 规则退出检查，现有通用规则不能完全等价覆盖；后续前端质量任务应逐条评估可替代规则和上游安全修复。该变化已纳入代码审查范围。
 
 ## 3. 十五项需求的实际状态
 
@@ -34,7 +34,7 @@
 | REQ-001 账号 | PR 含注册/登录、Cookie/CSRF、所有权与刷新轮换；SQLite 合成测试 | PostgreSQL、限流与独立安全审核。 |
 | REQ-002 学习首页 | 最近会话与未评估空状态 | 知识地图、复习入口、状态投影和浏览器验收。 |
 | REQ-003 K-Means 工作台 | SVG、编辑、播放回退、时间轴、服务端快照与 409 处理 | 浏览器视觉和双客户端 E2E。 |
-| REQ-004 六算法 | K-Means/DBSCAN/层次完整逐步，GMM/谱/FCM 专用关键阶段；合成金样例 | 500 点性能、PostgreSQL 回放、教育审核及 CI。 |
+| REQ-004 六算法 | K-Means/DBSCAN/层次完整逐步，GMM/谱/FCM 专用关键阶段；合成金样例 | 500 点性能、PostgreSQL 回放及教育审核。 |
 | REQ-005 历史与事件 | 所有权、事务、去重、补传队列与游标回放 | PostgreSQL 并发、跨设备真实 E2E、断网冲突处理。 |
 | REQ-006 Tutor | 审核片段过滤、快照锚定、Stub、SSE 与降级 | 50 条 Harness、教师内容审核；千帆仅在取得真实账号后验证。 |
 | REQ-007 受控动作 | 白名单、确认卡、版本冲突与拒绝审计 | 浏览器动作 E2E 与独立审核。 |
@@ -42,18 +42,18 @@
 | REQ-009 掌握与复习 | 尚无证据规则服务 | 多证据掌握、版本化重算和复习计划；TEST-016。 |
 | REQ-010 挑战 | 尚无完整挑战路径 | 预测、运行、解释、迁移、无辅助测评；TEST-017/030。 |
 | REQ-011 研究治理 | 默认未授权、撤回和删除请求登记、`.invalid` 合成账号导出 | 删除执行、保存期限/审批、双人复核；真实导出仍关闭。 |
-| REQ-012 质量与恢复 | S2 API 基线、本地回归及部分异常路径 | CI、安全、故障注入、PG 备份恢复、核心 E2E、TEST-022。 |
+| REQ-012 质量与恢复 | S2 API 基线、本地回归、PR #13 四项 CI 通过及部分异常路径 | 独立安全审核、故障注入、PG 备份恢复、核心 E2E、TEST-022。 |
 | REQ-013 申报证据 | 尚无经核实的 2027 来源和容量证据 | 正式通知、导师支持及申报证据包；TEST-024/031。 |
 | REQ-014 诊断与对照 | 六算法帧与课程误概念目录 | 24 个可重算对照案例、联合证据、程序核验、教师审核。 |
 | REQ-015 创新测评 | 六算法能力接口与前端阶段视图 | 评分量表、无辅助测评、消融与研究验收。 |
 
 ## 4. 建议的短期任务包与责任
 
-以下为下一轮**建议分工**，执行人可按可用时间调整；每项仍须指定非作者 Reviewer 与验收人。一个任务包形成一个可独立审查的 `agent/<任务>` PR，公共契约、OpenAPI、双端类型和测试同步提交。PR #13 作为现有联调评审入口保留，Owner 应与模块 Reviewer 决定如何拆分其宽范围 diff；在完成 CI 和实际审核前不合入 `main`。
+以下为下一轮**建议分工**，执行人可按可用时间调整；每项仍须指定非作者 Reviewer 与验收人。一个任务包形成一个可独立审查的 `agent/<任务>` PR，公共契约、OpenAPI、双端类型和测试同步提交。PR #13 作为现有联调评审入口保留，Owner 应与模块 Reviewer 决定宽范围 diff 的分模块审查或拆分方式；在实际审核前不合入 `main`。
 
 | 顺序 / 任务包 | 对应 TASK、REQ | 建议执行 / 非作者复核 | 可交付内容与完成证据 |
 |---|---|---|---|
-| A. 当前 PR 安全与拆分 | TASK-032/038；REQ-012 | 尧望；李子正审查依赖与服务影响，卢欣悦记录 CI | 独立依赖修复 PR、锁文件审计和全套 CI；核对 PR #13 的 118 文件模块边界，确定拆分/回合策略与评审清单。`braces` 风险须单独形成结论。 |
+| A. 当前 PR 审核与质量 | TASK-032/038；REQ-012 | 尧望；李子正复核依赖与服务影响，卢欣悦记录 CI | 锁文件审计和全套 CI 已通过；逐模块审核 PR #13 的首个 118 文件提交，决定拆分或分模块审查策略，复核移除 Next lint 预设的质量影响并形成记录。 |
 | B. 持久化与账号候选验证 | TASK-005/014–020；REQ-001/005/012 | 李子正；尧望审查迁移和权限，卢欣悦验收 | PostgreSQL 实例上的迁移/回滚、并发幂等、401/403/409、跨设备恢复、备份校验；候选环境鉴权和同源 HTTPS 配置证据。高风险真实迁移另行确认。 |
 | C. 六算法工作台 E2E | TASK-011–013/044/045；REQ-003/004/005/015 | 胡育诚；刘可欣核算法事实，卢欣悦验收 | 真实浏览器点/中心编辑、六算法阶段、时间轴、断网补传与冲突恢复；500 点压力和算法专用指标检查。 |
 | D. 误概念和对照案例 | TASK-042/043/046；REQ-014/015 | 刘可欣；李子正复核程序契约，指导教师审教育内容 | MC-01～12 每类至少两例；24 个案例控制变量、双侧快照、程序真值与回放测试；教师审核前标为待审核。 |
@@ -67,16 +67,16 @@
 
 ## 5. 下一次开发的明确入口
 
-1. 处理任务包 A：补齐 `pnpm audit` 的具体修复/风险结论，完成 PR #13 分模块审查计划，保持 CI 阻断可见。
+1. 处理任务包 A：复核已通过的依赖修复及 Next lint 规则变化，完成 PR #13 分模块审查计划与实际非作者审核；Owner 在评审结论和 CI 均满足后决定合并。
 2. 先完成 B 的 PostgreSQL 候选路径和 C 的浏览器 E2E，暴露真实事务、Cookie 同源、断网与状态恢复问题；同时以 D 建立可重算的教学案例数据。
 3. 再接入 E/F/G 的学习闭环并执行 H 的合成数据治理检查；所有接口变更同步公共契约、OpenAPI、前端客户端和双端测试。
 4. 汇总 I 的非作者、教师与安全隐私证据。没有签署、真实 PostgreSQL/浏览器证据或 CI 绿灯时，状态继续保持“开发中”，不创建 RC Tag。
 
 ## 6. 未解决风险与审核结论
 
-- **当前 PR 阻断**：Web 依赖审计失败；1 项 critical、5 项 high、2 项 moderate，`braces` 暂无官方修复版本。无 CI 绿灯，不满足 Owner 合并条件。
+- **当前 PR 审核**：四项 CI 已通过，依赖审计无已知告警；PR #13 范围较宽，尚无完成的非作者模块审核。Next 专用 lint 规则减少，需独立评估其替代覆盖。
 - **环境证据缺口**：本机尚无可用 PostgreSQL/Docker 守护进程和浏览器视觉 E2E 结果；现有 SQLite/内存测试不覆盖这些路径。
 - **教育和研究边界**：Tutor 仅 Stub，24 案例、50 条 Harness、掌握与无辅助测评未齐；无真人效果数据，真实研究审批/期限待定。
 - **独立性**：Copilot 因额度不足未实际评审，REV-001/002、TEST-022、教师审核及发布签署未完成。开发者本地检查和本报告都不能代签。
 
-审核结论：**GitHub 提交完成；PR 审查与 CI 未完成；15 项 REQ 的完整验收尚未完成；发布候选门禁未通过。**
+审核结论：**GitHub 提交及四项 PR CI 完成；PR 非作者审核、15 项 REQ 的完整验收与发布候选门禁尚未完成。**
