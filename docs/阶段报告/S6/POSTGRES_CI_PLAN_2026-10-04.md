@@ -1,6 +1,6 @@
 # TASK-038：PostgreSQL 临时库集成检查
 
-状态：实施中；尚无 PostgreSQL CI 运行证据。
+状态：PR #17 已创建；首轮五项 CI 通过，待独立评审与 Owner 合并。
 日期：2026-10-04。
 基线：`origin/main` `1461a49`。
 关联：REQ-001、REQ-005、REQ-012；TASK-038；TEST-006、TEST-007、TEST-021。
@@ -16,7 +16,7 @@
 
 CI 必须显示独立 `postgres` 作业通过，且现有 `api`、`web`、`docs`、`secret-scan` 不退化。一次成功的 PostgreSQL 集成运行只能补充 TEST-006/007 的数据库证据和 TEST-021 的空库迁移证据；不能据此勾选完整 TEST-021。带数据备份与恢复、RTO/RPO、候选 HTTPS/鉴权、多进程与跨设备浏览器 E2E、独立安全审核仍需另行验证。CI 临时库的降级会删表，仅在空库、无真实数据时执行。
 
-提交前记录本地可运行的检查和实际跳过项；PR 创建后记录固定提交 SHA、CI 链接和失败修复。任何生产或已有数据迁移不属于本任务。
+任何生产或已有数据迁移不属于本任务。
 
 ## 开发者本地验证（2026-10-04）
 
@@ -27,4 +27,11 @@ CI 必须显示独立 `postgres` 作业通过，且现有 `api`、`web`、`docs`
 | `python scripts/validate_docs.py` | 编号检查通过，15 REQ/31 TEST 定义唯一 | 不代表独立评审 |
 | 工作流 YAML 解析、`git diff --check` | 通过 | 不代表 GitHub Actions 实际执行 |
 
-开发者已检查差异范围：只增加隔离数据库 CI 作业与集成测试，并补充测试计划和本报告；不改业务代码、现有迁移或真实数据。尚无非作者复核、GitHub CI 或 PostgreSQL 实测结论。
+开发者已检查差异范围：只增加隔离数据库 CI 作业与集成测试，并补充测试计划和本报告；不改业务代码、现有迁移或真实数据。提交前尚无非作者复核或 PostgreSQL 实测结论；提交后的 CI 证据见下节。
+
+## GitHub CI 实证（2026-10-04）
+
+- [PR #17](https://github.com/Vantalens/Clustering-Smart-Learning/pull/17) 的代码提交为 `c1de08e`；[首轮 CI](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37207568592) 的 `api`、`web`、`docs`、`secret-scan`、`postgres` 五项均通过。
+- `postgres` 作业日志明确显示 `3 passed, 5 warnings in 1.23s`，没有跳过。测试实际覆盖 Alembic 空库升级、漂移检查、空库回退再升级、JSONB、实验并发版本冲突、幂等重试、所有权、失败回滚及事件缺口/去重/批次回滚。
+- 日志另有 5 条警告，其中包含 Alembic 配置缺少 `path_separator` 的弃用提示；本轮没有修改迁移配置。后续依赖升级前需复核该提示。
+- 开发者差异自审未发现本 PR 的阻断问题。此记录不是非作者代码审查或 TEST-021 完整签署；备份恢复、RTO/RPO 和候选环境验证仍未执行。
