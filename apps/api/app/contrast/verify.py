@@ -17,7 +17,7 @@ from ..algorithm import (
 )
 from .cases import CASES, CaseArm, ContrastCase
 
-CHECKER_VERSION = "contrast-check-v1"
+CHECKER_VERSION = "contrast-check-v2"
 
 
 class CaseVerificationError(ValueError):
@@ -48,8 +48,81 @@ def _require(case: ContrastCase, condition: bool, reason: str) -> None:
         raise CaseVerificationError(f"{case.case_id}: {reason}")
 
 
-def _frame_digest(frame: dict[str, object]) -> str:
-    canonical = json.dumps(frame, ensure_ascii=False, sort_keys=True, allow_nan=False)
+_SPECTRAL_FRAME_FIELDS = {
+    "initialized": {"pointIds"},
+    "similarity_graph": {"edges", "graphType"},
+    "laplacian": {"normalization", "degrees", "eigenvalues"},
+    "embedding": {"vectors"},
+    "partition": {"labels", "embeddingCenters", "partitionIterations"},
+    "complete": {"labels", "partitionIterations"},
+}
+_BASE_FRAME_FIELDS = {"phase", "stepIndex", "converged", "terminationReason"}
+
+
+def _stable_spectral_number(value: float) -> float:
+    number = float(value)
+    if not math.isfinite(number):
+        raise CaseVerificationError("谱聚类帧含非有限数值")
+    rounded = round(number, 10)
+    return 0.0 if rounded == 0 else rounded
+
+
+def _spectral_groups(frame: dict[str, object]) -> list[list[str]]:
+    labels = frame["labels"]
+    by_cluster: dict[str, list[str]] = {}
+    point_ids: set[str] = set()
+    for row in labels:
+        point_id = row["pointId"]
+        if point_id in point_ids:
+            raise CaseVerificationError("谱聚类分组存在重复点")
+        point_ids.add(point_id)
+        by_cluster.setdefault(row["clusterId"], []).append(point_id)
+    return sorted(sorted(members) for members in by_cluster.values())
+
+
+def _spectral_frame_evidence(frame: dict[str, object]) -> dict[str, object]:
+    phase = frame["phase"]
+    expected = _SPECTRAL_FRAME_FIELDS.get(phase)
+    if expected is None or set(frame) != _BASE_FRAME_FIELDS | expected:
+        raise CaseVerificationError(f"谱聚类帧字段不符合摘要契约：{phase}")
+    evidence = {key: frame[key] for key in _BASE_FRAME_FIELDS}
+    if phase == "initialized":
+        evidence["pointIds"] = sorted(frame["pointIds"])
+    elif phase == "similarity_graph":
+        evidence["graphType"] = frame["graphType"]
+        evidence["edges"] = sorted(
+            (row["leftPointId"], row["rightPointId"],
+             _stable_spectral_number(row["distance"]),
+             _stable_spectral_number(row["weight"]))
+            for row in frame["edges"]
+        )
+    elif phase == "laplacian":
+        evidence["normalization"] = frame["normalization"]
+        evidence["degrees"] = [_stable_spectral_number(value) for value in frame["degrees"]]
+        evidence["eigenvalues"] = [
+            _stable_spectral_number(value) for value in frame["eigenvalues"]
+        ]
+    elif phase == "embedding":
+        vectors = frame["vectors"]
+        rows = {row["pointId"]: row["values"] for row in vectors}
+        if len(rows) != len(vectors):
+            raise CaseVerificationError("谱嵌入存在重复点")
+        point_ids = sorted(rows)
+        evidence["pointIds"] = point_ids
+        evidence["rowGram"] = [
+            [_stable_spectral_number(math.fsum(a * b for a, b in zip(
+                rows[left], rows[right], strict=True
+            ))) for right in point_ids]
+            for left in point_ids
+        ]
+    elif phase in ("partition", "complete"):
+        evidence["groups"] = _spectral_groups(frame)
+    return evidence
+
+
+def _frame_digest(frame: dict[str, object], algorithm: str) -> str:
+    evidence = _spectral_frame_evidence(frame) if algorithm == "spectral" else frame
+    canonical = json.dumps(evidence, ensure_ascii=False, sort_keys=True, allow_nan=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
@@ -306,8 +379,8 @@ def verify_case(case: ContrastCase) -> VerifiedCase:
         control_variables=case.control_variables,
         checker_version=CHECKER_VERSION,
         program_check=case.check_kind,
-        left_frame_digests=tuple(_frame_digest(frame) for frame in left),
-        right_frame_digests=tuple(_frame_digest(frame) for frame in right),
+        left_frame_digests=tuple(_frame_digest(frame, case.left.algorithm) for frame in left),
+        right_frame_digests=tuple(_frame_digest(frame, case.right.algorithm) for frame in right),
         evidence=evidence,
     )
 

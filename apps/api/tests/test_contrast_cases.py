@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import math
 from collections import Counter
+from copy import deepcopy
 from dataclasses import replace
 
+import numpy as np
 import pytest
 
 from apps.api.app.algorithm import DBSCANConfiguration
+from apps.api.app.algorithm import spectral as spectral_module
 from apps.api.app.contrast import verify as verifier
 from apps.api.app.contrast.cases import CASES
 from apps.api.app.contrast.verify import CaseVerificationError, verify_case, verify_catalog
@@ -20,7 +24,7 @@ def test_all_twenty_four_draft_cases_recompute_and_replay_deterministically() ->
         f"MC-{number:02d}": 2 for number in range(1, 13)
     }
     assert {case.content_status for case in first} == {"pending_review"}
-    assert {case.checker_version for case in first} == {"contrast-check-v1"}
+    assert {case.checker_version for case in first} == {"contrast-check-v2"}
     assert all(case.left_frame_digests and case.right_frame_digests for case in first)
     assert all(case.control_variables and case.changed_variable not in case.control_variables
                for case in first)
@@ -87,3 +91,54 @@ def test_input_order_does_not_change_dataset_version_or_frame_evidence() -> None
     case = next(case for case in CASES if case.case_id == "MC-09-A")
     reordered = replace(case, left=replace(case.left, points=tuple(reversed(case.left.points))))
     assert verify_case(reordered) == verify_case(case)
+
+
+def test_spectral_eigenspace_rotation_preserves_case_evidence(monkeypatch) -> None:
+    cases = [case for case in CASES if case.misconception_id in {"MC-09", "MC-10"}]
+    baseline = {case.case_id: verify_case(case) for case in cases}
+    original_eigh = np.linalg.eigh
+    angle = 0.37
+    rotation = np.array([
+        [math.cos(angle), -math.sin(angle)],
+        [math.sin(angle), math.cos(angle)],
+    ])
+
+    def rotated_eigh(matrix):
+        eigenvalues, eigenvectors = original_eigh(matrix)
+        if (len(eigenvalues) >= 3
+                and abs(eigenvalues[0] - eigenvalues[1]) < 1e-10
+                and abs(eigenvalues[1] - eigenvalues[2]) > 1e-8):
+            eigenvectors = eigenvectors.copy()
+            eigenvectors[:, :2] = eigenvectors[:, :2] @ rotation
+            eigenvalues = eigenvalues.copy()
+            eigenvalues[:2] += 1e-13
+        return eigenvalues, eigenvectors
+
+    monkeypatch.setattr(spectral_module.np.linalg, "eigh", rotated_eigh)
+    assert {case.case_id: verify_case(case) for case in cases} == baseline
+
+
+def test_spectral_digest_ignores_cluster_names_but_detects_changed_evidence() -> None:
+    case = next(case for case in CASES if case.case_id == "MC-09-A")
+    frames = verifier._run(case.left)
+    complete = deepcopy(frames[-1])
+    original = verifier._frame_digest(complete, "spectral")
+    for row in complete["labels"]:
+        row["clusterId"] = {"s1": "s2", "s2": "s1"}[row["clusterId"]]
+    assert verifier._frame_digest(complete, "spectral") == original
+
+    complete["labels"][0]["clusterId"] = "s3"
+    assert verifier._frame_digest(complete, "spectral") != original
+
+    graph = deepcopy(frames[1])
+    original_graph = verifier._frame_digest(graph, "spectral")
+    graph["edges"][0]["weight"] += 0.01
+    assert verifier._frame_digest(graph, "spectral") != original_graph
+    graph["unexpectedField"] = 1
+    with pytest.raises(CaseVerificationError, match="字段不符合摘要契约"):
+        verifier._frame_digest(graph, "spectral")
+
+    embedding = deepcopy(frames[3])
+    original_embedding = verifier._frame_digest(embedding, "spectral")
+    embedding["vectors"][0]["values"][0] += 0.05
+    assert verifier._frame_digest(embedding, "spectral") != original_embedding
