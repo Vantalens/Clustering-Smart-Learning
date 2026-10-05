@@ -23,6 +23,8 @@ from .experiments import (
     RunExperimentRequest,
     RunExperimentResponse,
 )
+from .learning.router import router as learning_router
+from .learning.service import LearningService
 from .observer.router import router as observer_router
 from .observer.service import ObserverService
 from .persistence.experiments import PersistentExperimentStore
@@ -54,6 +56,7 @@ async def lifespan(application: FastAPI):
     application.state.tutor_service = None
     application.state.research_service = None
     application.state.observer_service = None
+    application.state.learning_service = None
     if mode == "postgres":
         database_url = os.environ.get("DATABASE_URL", "")
         site_url = os.environ.get("PUBLIC_SITE_URL", "")
@@ -70,7 +73,7 @@ async def lifespan(application: FastAPI):
                 revision = connection.execute(
                     text("SELECT version_num FROM alembic_version")
                 ).scalar_one()
-            if revision != "20261003_0004":
+            if revision != "20261004_0005":
                 raise RuntimeError("Database migration is not at the required revision")
             application.state.auth_service = AuthService(engine, site_url)
             application.state.persistence_engine = engine
@@ -85,6 +88,7 @@ async def lifespan(application: FastAPI):
                 text_version=os.environ.get("RESEARCH_CONSENT_TEXT_VERSION", "1.0"),
             )
             application.state.observer_service = ObserverService(engine)
+            application.state.learning_service = LearningService(engine)
             yield
         finally:
             engine.dispose()
@@ -111,6 +115,7 @@ app.add_middleware(
 )
 app.include_router(auth_router)
 app.include_router(sessions_router)
+app.include_router(learning_router)
 app.include_router(tutor_router)
 app.include_router(research_router)
 app.include_router(observer_router)

@@ -34,6 +34,7 @@ from .experiments import (
     Point2D,
     SpectralConfiguration,
 )
+from .learning import LearningMapResponse, ReviewPage
 from .tutor import TutorStreamEvent
 
 __all__ = [
@@ -62,8 +63,10 @@ __all__ = [
     "HighlightCentroidsAction",
     "HighlightPointsAction",
     "LearningEvent",
+    "LearningMapResponse",
     "PauseAnimationAction",
     "Point2D",
+    "ReviewPage",
     "SchemaVersion",
     "ShowDistanceLinesAction",
     "ShowMetricAction",

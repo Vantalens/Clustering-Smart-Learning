@@ -1,0 +1,41 @@
+{
+  "learningMap": {
+    "catalogVersion": "draft-1",
+    "nodes": [
+      {
+        "id": "distance.basics",
+        "label": "距离与相似性",
+        "prerequisiteIds": [],
+        "contentStatus": "pending_review",
+        "mastery": null
+      },
+      {
+        "id": "kmeans.assignment",
+        "label": "K-Means 分配",
+        "prerequisiteIds": ["distance.basics"],
+        "contentStatus": "pending_review",
+        "mastery": {
+          "lower": 0.6,
+          "upper": 0.9,
+          "rulesVersion": "mastery-v1",
+          "evidenceIds": [
+            "90000000-0000-4000-8000-000000000001",
+            "90000000-0000-4000-8000-000000000002"
+          ],
+          "reason": "new_evidence"
+        }
+      }
+    ]
+  },
+  "reviewPage": {
+    "items": [
+      {
+        "id": "90000000-0000-4000-8000-000000000003",
+        "knowledgeNodeId": "kmeans.assignment",
+        "dueAt": "2026-10-07T12:00:00Z",
+        "reason": "reinforce"
+      }
+    ],
+    "nextCursor": null
+  }
+}
