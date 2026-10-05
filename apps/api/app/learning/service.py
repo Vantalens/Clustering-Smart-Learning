@@ -168,7 +168,8 @@ class LearningService:
         ).mappings().first()
         if before is None and projected is None:
             return None
-        evidence_ids = [] if projected is None else [str(value) for value in projected.evidence_ids]
+        # An unassessed transition still records the accepted evidence that remains.
+        evidence_ids = [str(row["id"]) for row in rows]
         if before is not None and projected is not None and (
             before["mastery_lower"] == projected.lower
             and before["mastery_upper"] == projected.upper

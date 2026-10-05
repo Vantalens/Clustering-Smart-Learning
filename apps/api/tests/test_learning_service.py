@@ -140,6 +140,7 @@ def test_mastery_requires_multiple_independent_verified_categories(learning_cont
         invalidated = next(row for row in records if row["reason"] == "evidence_invalidated")
         assert invalidated["before_lower"] == 0.7
         assert invalidated["after_lower"] is None
+        assert invalidated["evidence_ids"] == [str(first_id)]
         assert (
             connection.execute(select(func.count()).select_from(review_schedules)).scalar_one() == 1
         )
