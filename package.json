@@ -8,6 +8,10 @@
     "lint:web": "pnpm --filter @clustering/web lint",
     "typecheck:web": "pnpm --filter @clustering/web typecheck",
     "test:web": "pnpm --filter @clustering/web test",
+    "test:e2e": "playwright test",
     "check:docs": "uv run python scripts/validate_docs.py"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.57.0"
   }
 }
