@@ -96,10 +96,10 @@ class AgglomerativeEngine:
         cut_clusters = clusters() if self.configuration.k == count else None
 
         def key(left: int, right: int) -> tuple[int, int]:
-            return (min(left, right), max(left, right))
+            return (left, right) if left < right else (right, left)
 
         def push(left: int, right: int, distance: float) -> None:
-            a, b = sorted((left, right), key=lambda index: members[index])
+            a, b = (left, right) if members[left] <= members[right] else (right, left)
             distances[key(a, b)] = distance
             heapq.heappush(heap, (distance, members[a], members[b], a, b))
 
@@ -144,6 +144,13 @@ class AgglomerativeEngine:
             sizes[merged] = left_size + right_size
             for other, next_distance in updated:
                 push(merged, other, next_distance)
+            active_pairs = len(members) * (len(members) - 1) // 2
+            if active_pairs and len(heap) > 2 * active_pairs:
+                # Removed clusters leave stale pairs; compact only when they dominate the heap.
+                heap[:] = [
+                    entry for entry in heap if entry[3] in members and entry[4] in members
+                ]
+                heapq.heapify(heap)
             capture("merge", left, right, merged, distance, left_members, right_members)
             if len(members) == self.configuration.k:
                 cut_clusters = clusters()

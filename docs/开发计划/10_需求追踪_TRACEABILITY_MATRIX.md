@@ -21,14 +21,14 @@ Reviewer：尧望
 
 | REQ | FLOW | TASK | API/组件 | TEST | REL | 主模块 | Reviewer | Impact/Static Check | Review/Issue/Coverage | 状态 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| REQ-001 | FLOW-001 | TASK-005,014,015 | API-001–004；auth pages/guards | TEST-001,002 | REL-002 | auth | 尧望 | PR #13 的账号所有权、CSRF、刷新轮换与 Web 请求边界已进入 `main` | PR #17 DSN 路由保护及 PostgreSQL 空库集成已合入，最终 CI 五项成功、PG 9 passed；限流、候选 HTTPS 和独立安全检查待完成 | in_progress |
-| REQ-002 | FLOW-002,007 | TASK-015,020,033 | API-005,006；learning map | TEST-003,017 | REL-002,005 | learning | 卢欣悦 | PR #20 的学习地图、合成掌握投影与本人复习入口已进入 `main` | 最终 CI 五项成功、PostgreSQL 9 passed；课程节点/评分来源与教育规则审核、完整浏览器教学路径待完成 | in_progress |
+| REQ-001 | FLOW-001 | TASK-005,014,015 | API-001–004；auth pages/guards | TEST-001,002 | REL-002 | auth | 尧望 | PR #13 的账号所有权、CSRF、刷新轮换与 Web 请求边界已进入 `main` | PR #17 DSN 路由保护及 PostgreSQL 集成已合入，最终 CI 五项成功、PG 9 passed；限流、候选 HTTPS 和独立安全检查待完成 | in_progress |
+| REQ-002 | FLOW-002,007 | TASK-015,020,031,033 | API-005,006；learning map | TEST-003,016,017 | REL-002,005 | learning | 卢欣悦 | PR #20 的学习地图、合成掌握投影与本人复习入口已进入 `main` | 最终 CI 五项成功、PostgreSQL 9 passed；课程节点/评分来源与教育规则审核、完整浏览器教学路径待完成 | in_progress |
 | REQ-003 | FLOW-003 | TASK-004,010–013 | API-013–017、033；canvas/controls/metrics/timeline | TEST-005,006 | REL-001 | frontend/experiments | 尧望 | K-Means 工作台、服务端手动中心、快照读取和冲突处理已进入 `main` | PR #18 已合入；Edge 内存用例 7 passed/1 skipped，PostgreSQL 浏览器用例 1 passed，Windows 进程树测试 6 passed；隐藏页观察、其他浏览器与候选环境仍待验收 | in_progress |
 | REQ-004 | FLOW-003 | TASK-006–010；六类扩展见 TASK-042、044、045 | API-013–017、029；algorithm engine | TEST-004–006、025、027、028 | REL-001 | algorithm | 尧望 | 六类专用配置、阶段输出、持久化回放和双端金样例已进入 `main`；PR #19 优化已合并 | PR #19 的 500 点完整帧一致且 main CI 通过；候选 P95 和非作者算法复核仍待完成 | in_progress |
 | REQ-005 | FLOW-002,003,006 | TASK-004,005,016–020 | API-007–011、033、034；event collector/replay | TEST-007–009 | REL-002 | sessions/events | 尧望 | 会话所有权、事务回滚、乱序去重、游标回放、离线队列及 PR #17 数据库集成已进入 `main` | PR #18 浏览器验证离线事件补传、重复事件只回放一次及隔离上下文恢复；真实跨设备网络、页面隐藏时长与 API-012 仍待完成 | in_progress |
-| REQ-006 | FLOW-004 | TASK-004,021–026 | API-018–023；Tutor/knowledge/LLMProvider | TEST-010–012 | REL-003 | tutor | 尧望 | Tutor Stub、冻结帧、审核过滤、SSE 续传和动作守卫已进入 `main` | PR #14 的 5 条连续追问用例失败，且拒答事实绑定仍有未解决评审；全部通过或有明确 Owner 豁免前不得合并 | in_progress |
-| REQ-007 | FLOW-004,005 | TASK-004,024,027 | API-021,024,025；action executor/card | TEST-013 | REL-003 | actions | 尧望 | 白名单建议、确认卡、动作所有权、版本 409 与拒绝审计已进入 `main` | 浏览器中的确认、拒绝、过期路径与独立权限审核待完成 | in_progress |
-| REQ-008 | FLOW-005 | TASK-017,028–030 | API-011,012,035–037；observer/policy | TEST-014,015 | REL-005 | observer/policy | 尧望 | 事件范围、同实验锚定、默认关闭、勿扰与版本门控已进入 `main` | PostgreSQL 调度、完整浏览器 E2E、教育审核和独立验收待完成 | in_progress |
+| REQ-006 | FLOW-004 | TASK-004,021–026 | API-018–023；Tutor/knowledge/LLMProvider | TEST-010–012 | REL-003 | tutor | 尧望 | 本地检查本人快照锚定、审核片段过滤、SSE 续传、供应商异常降级与前端事件守卫 | Stub/API/Web 合成测试通过；50 条 Harness、真实供应商、教学审核、PostgreSQL 和独立评审待完成 | in_progress |
+| REQ-007 | FLOW-004,005 | TASK-004,024,027 | API-021,024,025；action executor/card | TEST-013 | REL-003 | actions | 尧望 | 本地检查白名单建议、确认卡、动作所有权、版本 409 与拒绝审计 | SQLite/HTTP 单元和 Web 静态检查通过；浏览器 E2E、独立审核待完成 | in_progress |
+| REQ-008 | FLOW-005 | TASK-017,028–030 | API-011,012,035–037；observer/policy | TEST-014,015 | REL-005 | observer/policy | 尧望 | 已检查事件范围、同实验锚定、默认关闭、勿扰与版本门控 | API/Worker/前端合成测试通过；PostgreSQL 调度、浏览器 E2E、教育审核及独立验收待完成 | in_progress |
 | REQ-009 | FLOW-007 | TASK-005,024,031 | API-005,006；evidence/mastery/review | TEST-016 | REL-005 | evidence/learning | 刘可欣 | PR #20 的学习证据、掌握投影与复习项已进入 `main`，输入来自内部核验记录 | 合成规则与数据库关系已验证；课程/评分来源审核、教师确认、完整复习效果与学习者验收待完成 | in_progress |
 | REQ-010 | FLOW-007 | TASK-033,034 | API-017；challenge/prediction/reflection | TEST-017 | REL-005 | challenge | 尧望 | 待静态检查 | 待实际记录 | todo |
 | REQ-011 | FLOW-008 | TASK-005,035,036 | API-026–028；research export CLI | TEST-018,019 | REL-005 | research | 卢欣悦 | 已检查默认未授权、撤回/删除登记和 `.invalid` 合成导出白名单 | SQLite/API/Web 合成测试通过；真实保存期限/审批、删除执行、双人复核待完成 | in_progress |
@@ -74,7 +74,7 @@ Reviewer：尧望
 
 ## 6. 变更记录
 
-- v0.12.0（2026-10-05）：同步 PR #17/#18/#20 合入后的 `main` SHA，更新 REQ-001/002/003/005/009/012 实现边界和仍待完整验收的状态。
+- v0.12.0（2026-10-05）：同步 PR #17/#18/#20 合入后的 `main` SHA，更新 REQ-001/002/003/004/005/009/012 实现边界和剩余完整验收状态。
 - v0.10.0（2026-10-04）：补录 PR #13 Web 依赖审计修复及四项 CI 通过证据；完整需求验收和独立审核继续待完成。
 - v0.9.0（2026-10-04）：补录 PR #13 已提交但 Web CI 失败的事实；完整验收状态不因提交而改为 done。
 - v0.8.0（2026-09-29）：将“所有行初始状态”改为建立时状态，避免与当前 `in_progress` 行冲突；TASK-001 评审包记录编号映射。
