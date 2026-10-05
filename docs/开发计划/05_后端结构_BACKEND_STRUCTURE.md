@@ -1,6 +1,6 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台后端结构规范
 
-版本：v0.2.0
+版本：v0.3.0
 状态：待评审
 适用年度：2027 年度四川大学大学生创新训练计划
 Owner：李子正
@@ -20,7 +20,7 @@ Reviewer：尧望
 
 后端使用 FastAPI 模块化单体和独立 Observer Worker。它负责身份、算法事实、版本化实验、事件持久化、Tutor Harness、学习证据和审计；不把供应商响应、数据库模型或未验证模型动作直接暴露给前端。
 
-定位说明：本文是目标后端结构和后续任务契约。S0 当前只实现 FastAPI 健康入口、统一错误响应预留、内存模式就绪状态和 Worker 禁用入口，本文列出的数据库、身份、事件、Tutor 和审计模块尚未实现。
+定位说明：本文同时包含目标结构和当前实现契约。PR #13 已将数据库、身份、实验、事件、Tutor Stub、研究及观察的本地合成实现合入 `main`；学习证据与复习投影见 ADR-012 及后续短期 PR。真实 PostgreSQL 候选验收、教育审核和独立评审仍未完成。
 
 ## 2. 模块与依赖方向
 
@@ -92,9 +92,9 @@ Reviewer：尧望
 | API-002 | `POST /auth/login` | 否 | `{"email":"student@example.edu","password":"<redacted>"}` | `{"user":{"id":"uuid"}}` | 失败不区分账号存在性 |
 | API-003 | `POST /auth/refresh` | 刷新凭据 | `{}` | `{"user":{"id":"uuid"}}` | 刷新凭据轮换 |
 | API-004 | `POST /auth/logout` | 是 | `{}` | `{"loggedOut":true}` | 重复注销安全 |
-| API-005 | `GET /learning-map` | 是 | — | `{"nodes":[{"id":"kmeans.assignment","mastery":null}]}` | 只读本人状态 |
-| API-006 | `GET /reviews` | 是 | — | `{"items":[{"id":"uuid","dueAt":"..."}]}` | 游标分页 |
-| API-007 | `POST /sessions` | 是 | `{"knowledgeNodeId":"kmeans.basics"}` | `{"id":"uuid","status":"active"}` | Idempotency-Key |
+| API-005 | `GET /learning-map` | 是 | — | `{"catalogVersion":"draft-1","nodes":[{"id":"kmeans.assignment","label":"K-Means 分配","prerequisiteIds":["distance.basics"],"contentStatus":"pending_review","mastery":null}]}` | 只读本人状态；无合格证据为未评估；规则见 ADR-012 |
+| API-006 | `GET /reviews` | 是 | `?cursor=...&limit=20` | `{"items":[{"id":"uuid","knowledgeNodeId":"kmeans.assignment","dueAt":"...","reason":"reinforce"}],"nextCursor":null}` | 本人待复习项，按到期时间和 ID 稳定游标分页；规则见 ADR-012 |
+| API-007 | `POST /sessions` | 是 | `{"knowledgeNodeId":"kmeans.assignment"}` | `{"id":"uuid","status":"active"}` | Idempotency-Key |
 | API-008 | `GET /sessions/{id}` | 是 | — | `{"id":"uuid","latestExperimentId":"uuid","latestExperimentVersion":3,"nextEventSequence":8}` | 仅所有者；快照另取 API-033 |
 | API-009 | `POST /sessions/{id}/complete` | 是 | `{"expectedStatus":"active"}` | `{"status":"completed"}` | 幂等状态转换 |
 | API-010 | `GET /sessions/{id}/replay` | 是 | `?cursor=...&limit=50` | `{"items":[{"kind":"experiment","version":2}],"nextCursor":null}` | 以服务端时间、类型、记录 ID 和序号组成稳定游标；每页 1–100 条；游标无效返回 422 |
@@ -174,5 +174,6 @@ Reviewer：尧望
 
 ## 8. 变更记录
 
+- v0.3.0（2026-10-04）：同步 API-005/006 的只读响应、ADR-012 及 PR #13 已合入的实现边界。
 - v0.2.0（2026-09-12）：增加六类算法模块及诊断、对照、迁移实体。
 - v0.1.0（2026-09-11）：建立模块、实体、28 个公共 API、错误码和一致性基线。
