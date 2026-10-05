@@ -52,16 +52,24 @@ def _revision(engine: Engine) -> str | None:
 def postgres_engine() -> Engine:
     raw_url = os.environ["POSTGRES_TEST_URL"]
     url = make_url(raw_url)
-    assert (url.drivername, url.host, url.database) == (
+    if (url.drivername, url.host, url.database) != (
         "postgresql+psycopg",
         "127.0.0.1",
         "clustering_ci",
-    ), "PostgreSQL integration tests require the dedicated loopback CI database"
-    engine = create_engine(raw_url, pool_pre_ping=True)
+    ):
+        raise RuntimeError(
+            "PostgreSQL integration tests require the dedicated loopback CI database"
+        )
+    engine = create_engine(
+        raw_url,
+        pool_pre_ping=True,
+        connect_args={"options": "-c lock_timeout=10000 -c statement_timeout=25000"},
+    )
     config = Config("alembic.ini")
     head = ScriptDirectory.from_config(config).get_current_head()
     try:
-        assert inspect(engine).get_table_names() == [], "Refusing to migrate a nonempty database"
+        if inspect(engine).get_table_names():
+            raise RuntimeError("Refusing to migrate a nonempty database")
         with pytest.MonkeyPatch.context() as patch:
             patch.setenv("DATABASE_URL", raw_url)
             command.upgrade(config, "head")
