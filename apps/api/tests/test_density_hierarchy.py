@@ -87,6 +87,25 @@ def test_agglomerative_single_point_has_full_tree_and_cut() -> None:
     assert [frame["phase"] for frame in _frames(engine)] == ["initialized", "complete"]
 
 
+def test_agglomerative_tie_heavy_tree_keeps_every_point_and_stable_cut() -> None:
+    points = [
+        KMeansPoint(f"p{index:02}", float(index % 10), float(index // 10))
+        for index in range(50)
+    ]
+    configuration = AgglomerativeConfiguration(k=3, linkage="average")
+    frames = _frames(AgglomerativeEngine(points, configuration))
+    assert frames == _frames(AgglomerativeEngine(list(reversed(points)), configuration))
+    assert len(frames) == 51
+    expected_ids = sorted(point.id for point in points)
+    for frame in frames:
+        members = [member for cluster in frame["clusters"] for member in cluster["memberIds"]]
+        assert sorted(members) == expected_ids
+        assert len(members) == len(set(members))
+    distances = [frame["mergeDistance"] for frame in frames if frame["phase"] == "merge"]
+    assert all(left <= right + 1e-12 for left, right in zip(distances, distances[1:]))
+    assert len(frames[-1]["cutClusters"]) == 3
+
+
 @pytest.mark.parametrize(
     "engine",
     [
