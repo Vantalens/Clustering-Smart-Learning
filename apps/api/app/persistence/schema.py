@@ -362,3 +362,100 @@ intervention_candidates = Table(
     ),
     Index("ix_interventions_owner_session", "user_id", "session_id", "sequence"),
 )
+
+learning_evidence = Table(
+    "learning_evidence",
+    metadata,
+    Column("id", Uuid(as_uuid=True), primary_key=True),
+    Column("user_id", Uuid(as_uuid=True), ForeignKey("users.id"), nullable=False),
+    Column("node_id", String(128), nullable=False),
+    Column("category", String(24), nullable=False),
+    Column("score", Float, nullable=False),
+    Column("assisted", Boolean, nullable=False, server_default="false"),
+    Column("source_kind", String(32), nullable=False),
+    Column("source_id", Uuid(as_uuid=True), nullable=False),
+    Column("source_version", String(64), nullable=False),
+    Column("status", String(24), nullable=False, server_default="accepted"),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("invalidated_at", DateTime(timezone=True)),
+    Column("invalidation_reason", String(128)),
+    UniqueConstraint(
+        "user_id", "node_id", "category", "source_kind", "source_id",
+        name="uq_learning_evidence_source",
+    ),
+    CheckConstraint("score >= 0 AND score <= 1", name="learning_evidence_score_valid"),
+    CheckConstraint(
+        "category IN ('prediction','explanation','operation','practice','transfer')",
+        name="learning_evidence_category_valid",
+    ),
+    CheckConstraint(
+        "source_kind IN ('program_check','approved_challenge')",
+        name="learning_evidence_source_valid",
+    ),
+    CheckConstraint(
+        "status IN ('accepted','invalidated')", name="learning_evidence_status_valid"
+    ),
+    Index("ix_learning_evidence_owner_node", "user_id", "node_id", "created_at"),
+)
+
+learner_states = Table(
+    "learner_states",
+    metadata,
+    Column("user_id", Uuid(as_uuid=True), ForeignKey("users.id"), primary_key=True),
+    Column("node_id", String(128), primary_key=True),
+    Column("mastery_lower", Float, nullable=False),
+    Column("mastery_upper", Float, nullable=False),
+    Column("rules_version", String(32), nullable=False),
+    Column("evidence_ids", json_type, nullable=False),
+    Column("reason", String(128), nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+    CheckConstraint(
+        "mastery_lower >= 0 AND mastery_lower <= mastery_upper AND mastery_upper <= 1",
+        name="learner_states_interval_valid",
+    ),
+)
+
+mastery_records = Table(
+    "mastery_records",
+    metadata,
+    Column("id", Uuid(as_uuid=True), primary_key=True),
+    Column("user_id", Uuid(as_uuid=True), ForeignKey("users.id"), nullable=False),
+    Column("node_id", String(128), nullable=False),
+    Column("before_lower", Float),
+    Column("before_upper", Float),
+    Column("after_lower", Float),
+    Column("after_upper", Float),
+    Column("evidence_ids", json_type, nullable=False),
+    Column("reason", String(128), nullable=False),
+    Column("rules_version", String(32), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    UniqueConstraint("id", "user_id", "node_id", name="uq_mastery_records_owner_node"),
+    Index("ix_mastery_records_owner_node", "user_id", "node_id", "created_at"),
+)
+
+review_schedules = Table(
+    "review_schedules",
+    metadata,
+    Column("id", Uuid(as_uuid=True), primary_key=True),
+    Column("user_id", Uuid(as_uuid=True), ForeignKey("users.id"), nullable=False),
+    Column("node_id", String(128), nullable=False),
+    Column("mastery_record_id", Uuid(as_uuid=True), nullable=False),
+    Column("due_at", DateTime(timezone=True), nullable=False),
+    Column("reason", String(32), nullable=False),
+    Column("status", String(24), nullable=False, server_default="pending"),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    CheckConstraint(
+        "reason IN ('review_foundations','reinforce','maintain')",
+        name="review_schedules_reason_valid",
+    ),
+    CheckConstraint(
+        "status IN ('pending','completed','cancelled')",
+        name="review_schedules_status_valid",
+    ),
+    ForeignKeyConstraint(
+        ["mastery_record_id", "user_id", "node_id"],
+        ["mastery_records.id", "mastery_records.user_id", "mastery_records.node_id"],
+        name="fk_review_schedules_mastery_owner_node",
+    ),
+    Index("ix_review_schedules_owner_due", "user_id", "status", "due_at", "id"),
+)

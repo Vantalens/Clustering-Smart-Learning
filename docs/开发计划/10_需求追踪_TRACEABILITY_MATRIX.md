@@ -1,7 +1,7 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台需求追踪矩阵
 
-版本：v0.10.0
-状态：TASK-006～010 已合入 `main`；后续联调已提交 PR #13，四项 CI 通过但未合入；15 项 REQ 的完整验收仍在实施中
+版本：v0.11.0
+状态：PR #13 已合入 `main`；TASK-031 在独立分支开发；15 项 REQ 的完整验收仍在实施中
 适用年度：2027 年度四川大学大学生创新训练计划
 Owner：卢欣悦
 Reviewer：尧望
@@ -10,7 +10,7 @@ Reviewer：尧望
 
 本矩阵建立 `REQ → FLOW → TASK → API/COMPONENT → TEST → REL` 计划链路。计划覆盖率表示“是否已有计划映射”，不表示实现或测试已经完成。各行建立时为 `todo`，后续状态以该行实际证据为准。
 
-2026-10-04 GitHub 交付、CI 与任务分工见 [S5 进度报告](../阶段报告/S5/GITHUB_PROGRESS_AND_WORKPACKAGES_2026-10-04.md)。下表本地测试证据对应 PR #13 代码；`main` 仍为 K-Means/API 基线，PR 四项 CI 已通过，独立评审尚未完成。
+2026-10-04 PR #13 合并前的 GitHub 交付与原分工见 [S5 进度报告](../阶段报告/S5/GITHUB_PROGRESS_AND_WORKPACKAGES_2026-10-04.md)；合并后的状态及 TASK-031 证据见 [S6 进度报告](../阶段报告/S6/TASK-031_LEARNING_EVIDENCE_2026-10-04.md)。PR #13 已合入 `main`，独立评审与完整候选验收尚未完成。
 
 - REQ、FLOW、TASK、API、TEST、REL 和风险编号不得复用；新增 2027 年度申报边界与创新研究项必须保持可追踪。
 - 状态只允许 `todo`、`in_progress`、`in_review`、`done`、`blocked`。
@@ -22,14 +22,14 @@ Reviewer：尧望
 | REQ | FLOW | TASK | API/组件 | TEST | REL | 主模块 | Reviewer | Impact/Static Check | Review/Issue/Coverage | 状态 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | REQ-001 | FLOW-001 | TASK-005,014,015 | API-001–004；auth pages/guards | TEST-001,002 | REL-002 | auth | 尧望 | 本地审查账号所有权、CSRF、刷新轮换与 Web 请求边界 | SQLite/API/Web 合成测试及 PR #13 四项 CI 通过；PostgreSQL、限流与独立评审待验证 | in_progress |
-| REQ-002 | FLOW-002,007 | TASK-015,020,033 | API-005,006；learning map | TEST-003,017 | REL-002,005 | learning | 卢欣悦 | 已检查学习首页只显示本人会话和未评估空状态 | 最近会话 UI 已本地实现；知识地图投影、复习接口与教学审核待完成 | in_progress |
+| REQ-002 | FLOW-002,007 | TASK-015,020,031,033 | API-005,006；learning map | TEST-003,016,017 | REL-002,005 | learning | 卢欣悦 | `rg` 核对 learning 路由→服务→状态表与 Web 客户端→学习首页；登录后按本人读取，失败态不伪装空状态 | TASK-031 本地 API 120/Web 30 项及迁移空库往返通过；浏览器恢复路径与教学审核待完成 | in_progress |
 | REQ-003 | FLOW-003 | TASK-004,010–013 | API-013–017、033；canvas/controls/metrics/timeline | TEST-005,006 | REL-001 | frontend/experiments | 尧望 | K-Means 工作台与服务端手动中心、快照读取、冲突处理已本地检查 | API/Web/构建本地及 PR #13 四项 CI 通过；浏览器视觉 E2E 与独立审核待完成 | in_progress |
 | REQ-004 | FLOW-003 | TASK-006–010；六类扩展见 TASK-042、044、045 | API-013–017、029；algorithm engine | TEST-004–006、025、027、028 | REL-001 | algorithm | 尧望 | 六类专用配置、逐步/关键阶段、持久化回放与双端金样例本地检查 | 六类 API/SQLite/Web 合成测试及 PR #13 四项 CI 通过；PostgreSQL、500 点 P95 与教师确认待完成 | in_progress |
 | REQ-005 | FLOW-002,003,006 | TASK-004,005,016–020 | API-007–011、033、034；event collector/replay | TEST-007–009 | REL-002 | sessions/events | 尧望 | 会话所有权、事务回滚、乱序去重、游标回放、前端队列本地检查 | SQLite/API/Web 合成测试通过；跨设备真实浏览器 E2E、PostgreSQL 并发和 API-012 待完成 | in_progress |
 | REQ-006 | FLOW-004 | TASK-004,021–026 | API-018–023；Tutor/knowledge/LLMProvider | TEST-010–012 | REL-003 | tutor | 尧望 | 本地检查本人快照锚定、审核片段过滤、SSE 续传、供应商异常降级与前端事件守卫 | Stub/API/Web 合成测试通过；50 条 Harness、真实供应商、教学审核、PostgreSQL 和独立评审待完成 | in_progress |
 | REQ-007 | FLOW-004,005 | TASK-004,024,027 | API-021,024,025；action executor/card | TEST-013 | REL-003 | actions | 尧望 | 本地检查白名单建议、确认卡、动作所有权、版本 409 与拒绝审计 | SQLite/HTTP 单元和 Web 静态检查通过；浏览器 E2E、独立审核待完成 | in_progress |
 | REQ-008 | FLOW-005 | TASK-017,028–030 | API-011,012,035–037；observer/policy | TEST-014,015 | REL-005 | observer/policy | 尧望 | 已检查事件范围、同实验锚定、默认关闭、勿扰与版本门控 | API/Worker/前端合成测试通过；PostgreSQL 调度、浏览器 E2E、教育审核及独立验收待完成 | in_progress |
-| REQ-009 | FLOW-007 | TASK-005,024,031 | API-005,006；evidence/mastery/review | TEST-016 | REL-005 | evidence/learning | 刘可欣 | 待静态检查 | 待实际记录 | todo |
+| REQ-009 | FLOW-007 | TASK-005,024,031 | API-005,006；evidence/mastery/review | TEST-016 | REL-005 | evidence/learning | 刘可欣 | `rg` 核对内证据写入→规则投影→掌握记录/复习表→本人只读 API；无自报分数入口 | TASK-031 本地合成规则、幂等/409、失效重算、所有权、游标和双端契约测试通过；真实评估来源、PG 并发和教育审核待完成 | in_progress |
 | REQ-010 | FLOW-007 | TASK-033,034 | API-017；challenge/prediction/reflection | TEST-017 | REL-005 | challenge | 尧望 | 待静态检查 | 待实际记录 | todo |
 | REQ-011 | FLOW-008 | TASK-005,035,036 | API-026–028；research export CLI | TEST-018,019 | REL-005 | research | 卢欣悦 | 已检查默认未授权、撤回/删除登记和 `.invalid` 合成导出白名单 | SQLite/API/Web 合成测试通过；真实保存期限/审批、删除执行、双人复核待完成 | in_progress |
 | REQ-012 | FLOW-009 | TASK-002,003,022,025,032,037–040 | 全部 API 通用协议；infra/audit/fallback | TEST-020–023 | REL-001–005 | infra/quality | 卢欣悦 | TASK-010 已检查内存模式、锁、版本冲突、幂等和生产 NumPy 依赖 | API 测试、Docker API HTTP 与隔离目录双次回归已有 S2 证据；TEST-022 的非作者计时验收、故障降级、恢复和完整质量任务仍待完成 | in_progress |
@@ -74,6 +74,7 @@ Reviewer：尧望
 
 ## 6. 变更记录
 
+- v0.11.0（2026-10-04）：核实 PR #13 已合入 `main`；补录 TASK-031 学习证据与复习的本地证据，REQ-009 转入 `in_progress`，完整验收继续待完成。
 - v0.10.0（2026-10-04）：补录 PR #13 Web 依赖审计修复及四项 CI 通过证据；完整需求验收和独立审核继续待完成。
 - v0.9.0（2026-10-04）：补录 PR #13 已提交但 Web CI 失败的事实；完整验收状态不因提交而改为 done。
 - v0.8.0（2026-09-29）：将“所有行初始状态”改为建立时状态，避免与当前 `in_progress` 行冲突；TASK-001 评审包记录编号映射。
