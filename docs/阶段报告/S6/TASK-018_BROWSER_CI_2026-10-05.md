@@ -24,10 +24,16 @@
 
 本机 pnpm 默认状态目录无写入权限；本地安装时仅将 `PNPM_HOME`、store 和 uv 缓存放在该隔离工作树的忽略目录，不修改锁文件或全局配置。直接自动启动时的 Windows 退出问题已通过预先启动并复用开发服务器绕过用于本地核验；GitHub Linux 作业的实际结束状态必须以 CI 为准。
 
-首轮 CI 的 `playwright install --with-deps chromium` 在安装步骤持续超过八分钟且尚未进入测试，随后取消过时运行。第二轮 `playwright install --only-shell chromium` 仍在浏览器下载步骤持续超过三分钟。GitHub Ubuntu 24.04 运行器软件清单包含 Edge，因此后续提交改用预装 Edge，不再下载浏览器；实际兼容性以新一轮 CI 为准。
+首轮 CI 的 `playwright install --with-deps chromium` 在安装步骤持续超过八分钟且尚未进入测试；第二轮 `playwright install --only-shell chromium` 也在浏览器下载步骤持续超过三分钟。两轮被后续代码取代后均由开发者取消，没有被记录为测试通过。GitHub Ubuntu 24.04 运行器软件清单包含 Edge，因此最终代码改用预装 Edge，不再下载浏览器。
+
+## GitHub CI 结果
+
+- 用户已对本任务 4 文件关键 CI 提交、推送及跟进作出明确批准。最终代码提交 `165456f` 对应的 [CI 运行 37282807699](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37282807699) 已完成，`api`、`web`、`docs`、`secret-scan`、`e2e` 五项全部成功。
+- `e2e` 日志记录 Runner 的 Microsoft Edge 154.0.4258.37；8 个用例中 **7 passed、1 skipped**，耗时 53.3 秒。500 点用例单次 init 1120ms、run 9022ms，仅是共享 Runner 的一个样本，不构成候选 P95。
+- [Playwright 报告工件](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37282807699/artifacts/11332993313) 已上传，大小 218231 字节，保留 14 天。旧运行 [37281030681](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37281030681) 与 [37282208732](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37282208732) 结论均为 `cancelled`，不可当作成功运行。
 
 ## 后续门禁
 
-- 关键 CI 代码提交需按根目录 `AGENTS.md` 对具体差异取得确认。提交、PR 更新和 GitHub `e2e` 作业结果在执行后补记。
+- PR 更新后的最终提交及检查需与本报告的 CI 结果保持一致；非作者评审与 Owner 合并仍待完成。
 - 非作者复核测试断言及 CI 轨迹。现有 1 条跳过的完整语义事件离线补传、持久化账号、跨设备恢复和正式候选性能均不由本作业代签。
 - `e2e` 作业稳定后，由 Owner 判断是否把它设置为 `main` 的必需检查；当前 PR 与绿色 CI 也不等于独立签署或 RC 验收。
