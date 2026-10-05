@@ -1,6 +1,6 @@
 # S6 TASK-031：学习证据、掌握投影与复习安排
 
-日期：2026-10-04。状态：独立短期分支开发与本地合成验证；非作者评审、PostgreSQL 候选验收和教育审核未完成。本报告更新了 [S5 合并前快照](../S5/GITHUB_PROGRESS_AND_WORKPACKAGES_2026-10-04.md)，不改写该历史记录。
+日期：2026-10-04，CI 证据更新于 2026-10-05。状态：开发者本地合成验证与 PR CI 已完成；非作者评审、PostgreSQL 候选验收和教育审核未完成。本报告更新了 [S5 合并前快照](../S5/GITHUB_PROGRESS_AND_WORKPACKAGES_2026-10-04.md)，不改写该历史记录。
 
 ## 当前项目进度
 
@@ -36,6 +36,8 @@ apps\web\node_modules\.bin\vitest.CMD run --config apps/web/vitest.config.ts
 在 `apps/web` 工作目录运行 `node_modules\.bin\eslint.CMD .` 和 `node_modules\.bin\next.CMD build`。
 
 本地合成结果：API 121 项通过、整体覆盖率 91.89%；Web 30 项通过；Ruff、ESLint、TypeScript、文档编号和生产构建通过。空 SQLite 探针库执行 0005 upgrade→0004 downgrade→0005 reupgrade，升级后均通过 `alembic.check`。测试涵盖新用户空状态、本人隔离、证据不足、多类别来源、辅助上限、幂等与 409、失效审计、事务失败回滚、游标和 401；新增开启 SQLite 外键检查后的跨所有者/跨知识点错挂拒绝测试。未在真实 PostgreSQL 或浏览器中复现。此处数字属于开发者本地证据；以当前分支最终 CI 为准。
+
+[PR #20](https://github.com/Vantalens/Clustering-Smart-Learning/pull/20) 的 [CI 运行 37277557045](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37277557045) 中 `api`、`web`、`docs`、`secret-scan` 四项全部通过。该工作流没有 PostgreSQL 任务，也未执行浏览器 E2E；本报告补充后的最终提交仍须复查 CI。
 
 ## 后续短期任务与建议责任
 
