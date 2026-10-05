@@ -14,7 +14,7 @@ from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from sqlalchemy import Engine, create_engine, func, inspect, select
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.engine import make_url
+from sqlalchemy.engine import URL, make_url
 
 from apps.api.app.auth.service import AuthService
 from apps.api.app.contracts import LearningEvent
@@ -37,29 +37,58 @@ from apps.api.app.sessions.service import (
     SessionService,
 )
 
-pytestmark = pytest.mark.skipif(
-    not os.environ.get("POSTGRES_TEST_URL"),
-    reason="Requires an explicit disposable PostgreSQL CI database",
-)
-
 
 def _revision(engine: Engine) -> str | None:
     with engine.connect() as connection:
         return MigrationContext.configure(connection).get_current_revision()
 
 
-@pytest.fixture(scope="module")
-def postgres_engine() -> Engine:
-    raw_url = os.environ["POSTGRES_TEST_URL"]
+def _validated_postgres_test_url(raw_url: str) -> URL:
     url = make_url(raw_url)
-    if (url.drivername, url.host, url.database) != (
+    if url.query:
+        raise RuntimeError(
+            "PostgreSQL integration test URL must not include query parameters"
+        )
+    if (url.drivername, url.host, url.port, url.database) != (
         "postgresql+psycopg",
         "127.0.0.1",
+        5432,
         "clustering_ci",
     ):
         raise RuntimeError(
             "PostgreSQL integration tests require the dedicated loopback CI database"
         )
+    return url
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "host=db.internal",
+        "hostaddr=10.0.0.8",
+        "port=5433",
+        "dbname=existing",
+        "service=remote",
+    ],
+)
+def test_postgres_test_url_rejects_connection_overrides(query: str) -> None:
+    raw_url = f"postgresql+psycopg://postgres:postgres@127.0.0.1:5432/clustering_ci?{query}"
+    with pytest.raises(RuntimeError, match="must not include query parameters"):
+        _validated_postgres_test_url(raw_url)
+
+
+def test_postgres_test_url_accepts_dedicated_loopback_database() -> None:
+    raw_url = "postgresql+psycopg://postgres:postgres@127.0.0.1:5432/clustering_ci"
+    url = _validated_postgres_test_url(raw_url)
+    assert (url.host, url.port, url.database) == ("127.0.0.1", 5432, "clustering_ci")
+
+
+@pytest.fixture(scope="module")
+def postgres_engine() -> Engine:
+    raw_url = os.environ.get("POSTGRES_TEST_URL")
+    if not raw_url:
+        pytest.skip("Requires an explicit disposable PostgreSQL CI database")
+    _validated_postgres_test_url(raw_url)
     engine = create_engine(
         raw_url,
         pool_pre_ping=True,
