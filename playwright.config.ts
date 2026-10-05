@@ -8,7 +8,7 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: "http://localhost:3000",
-    channel: process.env.CI ? undefined : "msedge",
+    channel: "msedge",
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
     locale: "zh-CN",
