@@ -13,24 +13,16 @@ import {
   type AccountProfile,
   type LearningSessionSummary,
 } from "@/lib/account";
+import { getLearningMap, getReviews } from "@/lib/learning";
+import type { LearningMap, ReviewItem } from "@clustering/contracts";
 import styles from "./learn.module.css";
-
-const nodes = [
-  { id: "distance.basics", label: "距离与相似性", prerequisite: "起点" },
-  { id: "kmeans.assignment", label: "K-Means 分配", prerequisite: "距离与相似性" },
-  { id: "kmeans.update", label: "K-Means 更新与收敛", prerequisite: "K-Means 分配" },
-  { id: "dbscan.neighborhood", label: "DBSCAN 邻域", prerequisite: "距离与相似性" },
-  { id: "dbscan.expansion", label: "密度可达与噪声", prerequisite: "DBSCAN 邻域" },
-  { id: "agglomerative.linkage", label: "层次合并与切割", prerequisite: "距离与相似性" },
-  { id: "gmm.responsibility", label: "GMM 概率归属", prerequisite: "K-Means 更新与收敛" },
-  { id: "spectral.graph", label: "谱聚类相似图", prerequisite: "距离与相似性" },
-  { id: "fcm.membership", label: "模糊隶属度", prerequisite: "K-Means 更新与收敛" },
-] as const;
 
 export default function LearnPage() {
   const router = useRouter();
   const [user, setUser] = useState<AccountProfile | null>(null);
-  const [sessions, setSessions] = useState<LearningSessionSummary[]>([]);
+  const [sessions, setSessions] = useState<LearningSessionSummary[] | null>(null);
+  const [learningMap, setLearningMap] = useState<LearningMap | null>(null);
+  const [reviews, setReviews] = useState<ReviewItem[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
@@ -38,11 +30,21 @@ export default function LearnPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([me(), listSessions()])
-      .then(([profile, recent]) => {
+    me()
+      .then(async (profile) => {
         if (!active) return;
         setUser(profile);
-        setSessions(recent);
+        const [recent, map, scheduled] = await Promise.allSettled([
+          listSessions(), getLearningMap(), getReviews(),
+        ]);
+        if (!active) return;
+        if (recent.status === "fulfilled") setSessions(recent.value);
+        if (map.status === "fulfilled") setLearningMap(map.value);
+        if (scheduled.status === "fulfilled") setReviews(scheduled.value.items);
+        const failed = [recent, map, scheduled].find((result) => result.status === "rejected");
+        if (failed?.status === "rejected") {
+          setError(failed.reason instanceof ApiError ? failed.reason.message : "学习记录加载失败，请重试。");
+        }
       })
       .catch((failure) => {
         if (active) setError(failure instanceof ApiError ? failure.message : "加载失败，请重试。");
@@ -115,13 +117,14 @@ export default function LearnPage() {
         </button>
       </section>
       <section className={styles.section}>
-        <div className={styles.sectionTitle}><h2>最近的学习</h2><span>{sessions.length} 条</span></div>
-        {sessions.length === 0 ? <p className={styles.empty}>还没有历史记录。开始实验后，你可以从这里继续。</p> : (
+        <div className={styles.sectionTitle}><h2>最近的学习</h2><span>{sessions?.length ?? "—"} 条</span></div>
+        {sessions === null ? <p className={styles.empty}>学习记录暂时不可用，请稍后重试。</p> :
+        sessions.length === 0 ? <p className={styles.empty}>还没有历史记录。开始实验后，你可以从这里继续。</p> : (
           <ul className={styles.sessionList}>
             {sessions.map((session) => (
               <li key={session.id}>
                 <div>
-                  <strong>{nodes.find((node) => node.id === session.knowledgeNodeId)?.label ?? session.knowledgeNodeId}</strong>
+                  <strong>{learningMap?.nodes.find((node) => node.id === session.knowledgeNodeId)?.label ?? session.knowledgeNodeId}</strong>
                   <small>{new Date(session.createdAt).toLocaleString("zh-CN")} · {session.status === "completed" ? "已完成" : "可继续"}</small>
                 </div>
                 <div className={styles.sessionActions}>
@@ -135,16 +138,35 @@ export default function LearnPage() {
       </section>
       <section className={styles.section}>
         <div className={styles.sectionTitle}><h2>知识地图</h2><span>课程目录待教育审核</span></div>
-        <p className={styles.muted}>尚未进行无辅助测评，所有知识点目前均为“尚未评估”。</p>
-        <ol className={styles.nodeGrid}>
-          {nodes.map((node) => (
+        <p className={styles.muted}>掌握区间仅由已核验证据的规则计算；目录与规则仍待教育审核。</p>
+        {learningMap === null ? <p className={styles.empty}>知识地图暂时不可用，请稍后重试。</p> : <ol className={styles.nodeGrid}>
+          {learningMap.nodes.map((node) => (
             <li key={node.id}>
               <strong>{node.label}</strong>
-              <span>先修：{node.prerequisite}</span>
-              <em>尚未评估</em>
+              <span>先修：{node.prerequisiteIds.map((id) =>
+                learningMap.nodes.find((candidate) => candidate.id === id)?.label ?? id).join("、") || "起点"}</span>
+              <em>{node.mastery === null ? "尚未评估" :
+                `规则估计 ${Math.round(node.mastery.lower * 100)}%–${Math.round(node.mastery.upper * 100)}%`}</em>
             </li>
           ))}
-        </ol>
+        </ol>}
+      </section>
+      <section className={styles.section}>
+        <div className={styles.sectionTitle}><h2>复习安排</h2><span>{reviews?.length ?? "—"} 条</span></div>
+        {reviews === null ? <p className={styles.empty}>复习安排暂时不可用，请稍后重试。</p> :
+        reviews.length === 0 ? <p className={styles.empty}>目前没有待复习项。获得多条核验证据后，这里会显示安排。</p> : (
+          <ul className={styles.sessionList}>
+            {reviews.map((review) => (
+              <li key={review.id}>
+                <div>
+                  <strong>{learningMap?.nodes.find((node) => node.id === review.knowledgeNodeId)?.label ?? review.knowledgeNodeId}</strong>
+                  <small>计划时间：{new Date(review.dueAt).toLocaleString("zh-CN")}</small>
+                </div>
+                <span>挑战内容审核完成后开放</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </main>
   );

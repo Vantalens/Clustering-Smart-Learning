@@ -78,3 +78,9 @@ Desktop.ini
 *.pfx
 credentials.json
 service-account*.json
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
