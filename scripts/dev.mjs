@@ -1,11 +1,30 @@
 // 本地开发入口：同时启动 API（内存模式）与 Web dev server。
 // 用法：pnpm dev [-- --port <port> --hostname <host>]
 // host/port 参数会原样转发给 next dev；API 固定使用 8000 端口。
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const isWindows = process.platform === "win32";
+const shell = isWindows ? "cmd" : "sh";
+const shellFlag = isWindows ? "/c" : "-c";
+
+function available(command) {
+  const result = spawnSync(shell, [shellFlag, `${command} --version`], { stdio: "ignore" });
+  return result.status === 0;
+}
+
+const missing = ["uv", "pnpm"].filter((command) => !available(command));
+if (missing.length > 0) {
+  console.error(`[dev] 找不到 ${missing.join(" 和 ")}，请确认它们已安装且在 PATH 中。`);
+  console.error("[dev] 本机参考路径：");
+  console.error("  Node.js 26: C:\\Users\\Administrator\\AppData\\Local\\Programs\\nodejs");
+  console.error("  uv:         D:\\KimiData\\daimon-bundle\\runtime\\uv");
+  console.error("[dev] 修改 PATH 后需要重新打开终端再运行 pnpm dev。");
+  process.exit(1);
+}
+
 const args = process.argv.slice(2);
 const forward = [];
 for (let i = 0; i < args.length; i += 1) {
@@ -18,10 +37,9 @@ for (let i = 0; i < args.length; i += 1) {
   }
 }
 
-const isWindows = process.platform === "win32";
-const options = { cwd: root, stdio: "inherit", shell: isWindows };
-
 console.log("[dev] starting API on :8000 and web on :3000 (memory mode)");
+console.log("[dev] 停止：在本窗口按 Ctrl+C");
+const options = { cwd: root, stdio: "inherit", shell: isWindows };
 const api = spawn("uv", ["run", "uvicorn", "app.main:app", "--app-dir", "apps/api", "--port", "8000"], options);
 const web = spawn("pnpm", ["--filter", "@clustering/web", "dev", "--", ...forward], options);
 
