@@ -3,6 +3,7 @@
   "private": true,
   "packageManager": "pnpm@11.13.1",
   "scripts": {
+    "dev": "node scripts/dev.mjs",
     "dev:web": "pnpm --filter @clustering/web dev",
     "build:web": "pnpm --filter @clustering/web build",
     "lint:web": "pnpm --filter @clustering/web lint",
