@@ -42,6 +42,8 @@ pnpm install --frozen-lockfile
 
 ## 启动
 
+本地内存演示可执行 `pnpm dev` 同时启动 API 与 Web；`pnpm dev -- --port 3100` 仅改变 Web 端口，API 仍使用 8000。按 Ctrl+C 停止两项服务。账号、历史与 Tutor 仍需下述 PostgreSQL 配置。
+
 分别打开终端：
 
 ```powershell

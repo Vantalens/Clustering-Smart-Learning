@@ -1,13 +1,16 @@
 import { defineConfig } from "@playwright/test";
 
+const siteURL = process.env.E2E_SITE_URL ?? "http://localhost:3000";
+
 export default defineConfig({
   testDir: "./tests/e2e",
+  testIgnore: process.env.PERSISTENCE_MODE === "postgres" ? [] : ["**/persistent.spec.ts"],
   timeout: 30_000,
   retries: process.env.CI ? 1 : 0,
   workers: 1,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: siteURL,
     channel: "msedge",
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
@@ -22,7 +25,7 @@ export default defineConfig({
     },
     {
       command: "pnpm --filter @clustering/web dev",
-      url: "http://localhost:3000",
+      url: siteURL,
       timeout: 120_000,
       reuseExistingServer: !process.env.CI,
     },
