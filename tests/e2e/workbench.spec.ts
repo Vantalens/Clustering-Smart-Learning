@@ -49,13 +49,15 @@ test.describe("六算法工作台入口", () => {
   test("算法选择器展示六类算法并可切换运行", async ({ page }) => {
     await page.goto("/lab/demo");
     const select = page.locator("#algorithm-select");
-    await expect(select.locator("option")).toHaveText(
-      ["K-Means", "DBSCAN", "凝聚式层次聚类", "高斯混合模型", "谱聚类", "模糊 C-Means"],
-      { timeout: 15_000 },
-    );
+    const names = ["K-Means", "DBSCAN", "凝聚式层次聚类", "高斯混合模型", "谱聚类", "模糊 C-Means"];
 
-    for (const name of ["DBSCAN", "凝聚式层次聚类", "高斯混合模型", "谱聚类", "模糊 C-Means"]) {
-      await select.selectOption({ label: name });
+    for (const [index, name] of names.slice(1).entries()) {
+      await select.click();
+      const listbox = page.getByRole("listbox");
+      if (index === 0) {
+        await expect(listbox.getByRole("option")).toHaveText(names, { timeout: 15_000 });
+      }
+      await listbox.getByRole("option", { name }).click();
       const workbench = page.locator('[class*="workbench"]');
       await expect(workbench.getByRole("button", { name: "初始化新实验" })).toBeVisible();
       await workbench.getByRole("button", { name: "初始化新实验" }).click();
