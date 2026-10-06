@@ -60,3 +60,51 @@ def test_duplicate_points_are_regularized_and_invalid_regularization_rejected() 
     assert math.isfinite(final["logLikelihood"])
     with pytest.raises(KMeansDomainError, match="regularization"):
         GMMEngine(points, GMMConfiguration(k=2, regularization=0), 2)
+
+
+def test_max_iterations_terminates_without_claiming_convergence() -> None:
+    final = _frames(
+        GMMEngine(
+            [
+                KMeansPoint("a", 0, 0),
+                KMeansPoint("b", 1, 1),
+                KMeansPoint("c", 9, 9),
+            ],
+            GMMConfiguration(k=2, max_iterations=1, tolerance=0),
+            1,
+        )
+    )[-1]
+
+    assert final["phase"] == "complete"
+    assert final["converged"] is False
+    assert final["terminationReason"] == "max_iterations"
+
+
+@pytest.mark.parametrize(
+    "configuration",
+    [
+        GMMConfiguration(k=0),
+        GMMConfiguration(k=3),
+        GMMConfiguration(k=1, max_iterations=0),
+        GMMConfiguration(k=1, max_iterations=301),
+        GMMConfiguration(k=1, tolerance=-1),
+    ],
+)
+def test_configuration_boundaries_are_rejected(configuration: GMMConfiguration) -> None:
+    with pytest.raises(KMeansDomainError):
+        configuration.validate(2)
+
+
+def test_invalid_seed_and_numeric_overflow_are_rejected() -> None:
+    point = [KMeansPoint("a", 0, 0)]
+    with pytest.raises(KMeansDomainError) as seed_error:
+        GMMEngine(point, GMMConfiguration(k=1), 2**32)
+    assert seed_error.value.code == "SEED_INVALID"
+
+    with pytest.raises(KMeansDomainError) as numeric_error:
+        GMMEngine(
+            [KMeansPoint("a", -1e308, 0), KMeansPoint("b", 1e308, 0)],
+            GMMConfiguration(k=1),
+            0,
+        )
+    assert numeric_error.value.code == "NUMERIC_OVERFLOW"

@@ -76,14 +76,23 @@ def test_invalid_initialization_and_terminal_operations_are_rejected() -> None:
 
 def test_assign_contains_all_distances_and_smallest_center_wins_ties() -> None:
     engine = KMeansEngine(
-        [KMeansPoint("p1", 0.0, 0.0), KMeansPoint("p2", 2.0, 0.0)],
-        KMeansConfiguration(k=2, initialization="random"),
+        [KMeansPoint("p1", 1.0, 0.0), KMeansPoint("p2", 0.0, 0.0)],
+        KMeansConfiguration(
+            k=2,
+            initialization="manual",
+            initial_centers=(
+                KMeansPoint("c1", 0.0, 0.0),
+                KMeansPoint("c2", 2.0, 0.0),
+            ),
+        ),
         1,
     )
     assign = engine.step()
 
     assert assign["phase"] == "assign"
     assert all(len(item["distances"]) == 2 for item in assign["assignments"])
+    tied = next(item for item in assign["assignments"] if item["pointId"] == "p1")
+    assert tied["selectedCenterId"] == "c1"
     assert assign["sse"] >= 0
 
 

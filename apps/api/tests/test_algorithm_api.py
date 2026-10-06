@@ -90,6 +90,49 @@ def test_capabilities_disclose_actual_executable_subset() -> None:
     assert next(item for item in items if item["id"] == "dbscan")["metricIds"] == []
 
 
+@pytest.mark.parametrize(
+    "algorithm,configuration",
+    [
+        (
+            "gmm",
+            {
+                "k": 2,
+                "maxIterations": 1,
+                "tolerance": 0,
+                "regularization": 0.001,
+            },
+        ),
+        (
+            "fuzzy_cmeans",
+            {"k": 2, "fuzzifier": 2, "maxIterations": 1, "tolerance": 0},
+        ),
+    ],
+)
+def test_iterative_key_stage_exhaustion_is_terminal_but_not_converged(
+    algorithm: str, configuration: dict[str, object]
+) -> None:
+    initial = client.post(
+        "/api/v1/experiments/initialize",
+        json=_request(algorithm, configuration),
+        headers={"Idempotency-Key": f"exhaustion-init-{uuid4()}"},
+    )
+    assert initial.status_code == 200, initial.text
+
+    run = client.post(
+        "/api/v1/experiments/run",
+        json={
+            "experimentId": initial.json()["experimentId"],
+            "expectedVersion": 1,
+        },
+        headers={"Idempotency-Key": f"exhaustion-run-{uuid4()}"},
+    )
+    assert run.status_code == 200, run.text
+    final_frame = run.json()["frames"][-1]
+    assert final_frame["terminal"] is True
+    assert final_frame["payload"]["converged"] is False
+    assert final_frame["payload"]["terminationReason"] == "max_iterations"
+
+
 def test_algorithm_configuration_mismatch_is_rejected() -> None:
     response = client.post(
         "/api/v1/experiments/initialize",
