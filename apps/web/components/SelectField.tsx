@@ -151,6 +151,11 @@ export function SelectField({ id, value, onChange, disabled = false, className, 
             onMouseEnter={() => {
               if (!option.disabled) setHighlight(option.value);
             }}
+            onMouseDown={(event) => {
+              // Keep focus on the combobox so the blur-close wrapper does not
+              // hide the listbox between mousedown and click.
+              event.preventDefault();
+            }}
             onClick={(event) => {
               event.preventDefault();
               choose(option);
