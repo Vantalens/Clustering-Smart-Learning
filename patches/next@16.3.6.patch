@@ -1,0 +1,56 @@
+diff --git a/dist/compiled/next-devtools/index.js b/dist/compiled/next-devtools/index.js
+index bec809298d8362911c2ec2c9cda3d41550f85136..3e65b3bff5f2de5406e0c0d1894b519aa9f666c5 100644
+--- a/dist/compiled/next-devtools/index.js
++++ b/dist/compiled/next-devtools/index.js
+@@ -3004,6 +3004,51 @@ Next.js version: ${r.versionInfo.installed} (${process.env.__NEXT_BUNDLER})
+     }
+   }
+
++  .select-button {
++    anchor-name: --select-trigger;
++  }
++
++  .select-button select {
++    appearance: base-select;
++    background: transparent;
++    color: inherit;
++    font: inherit;
++    padding: 0;
++    border: none;
++  }
++
++  .select-button select::picker-icon {
++    display: none;
++  }
++
++  .select-button select::picker(select) {
++    appearance: base-select;
++    border: none;
++    border-radius: var(--rounded-lg);
++    background: var(--color-background-100);
++    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
++    padding: 4px;
++    min-width: anchor-size(--select-trigger inline);
++    width: max-content;
++    overflow-x: hidden;
++    position-area: bottom;
++    position-try-fallbacks: none;
++  }
++
++  .select-button option {
++    padding: 6px 8px;
++    border-radius: 4px;
++    white-space: nowrap;
++  }
++
++  .select-button option::checkmark {
++    display: none;
++  }
++
++  .select-button option:checked {
++    background-color: var(--color-blue-200);
++  }
++
+   .preference-section button:disabled {
+     opacity: 0.6;
+     cursor: not-allowed;

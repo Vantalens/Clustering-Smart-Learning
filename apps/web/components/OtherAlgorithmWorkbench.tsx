@@ -22,6 +22,7 @@ import {
 
 import { getSession, me } from "@/lib/account";
 import { LearningEventQueue } from "@/lib/eventSync";
+import { SelectField } from "./SelectField";
 import {
   ExperimentApiError,
   getAnyAlgorithmExperiment,
@@ -422,14 +423,14 @@ export function OtherAlgorithmWorkbench({ sessionId, algorithm, onActivityChange
         disabled={!draftMode || busy} onChange={(event) => setSeed(Number(event.target.value))}
         onBlur={() => recordParameter("seed", seed)} /></label>
       {algorithm === "dbscan" && <>{numeric("邻域半径 eps", "eps", 0.001, 0.1)}{numeric("最少样本数", "minSamples", 1)}</>}
-      {algorithm === "agglomerative" && <>{numeric("切割簇数 K", "k", 1)}<label>连接准则<select
+      {algorithm === "agglomerative" && <>{numeric("切割簇数 K", "k", 1)}<label>连接准则<SelectField
         value={(configuration as { linkage: string }).linkage} disabled={!draftMode || busy}
-        onChange={(event) => {
-          setConfiguration({ ...configuration, linkage: event.target.value } as OtherAlgorithmConfiguration);
-          recordParameter("linkage", event.target.value);
+        onChange={(next) => {
+          setConfiguration({ ...configuration, linkage: next } as OtherAlgorithmConfiguration);
+          recordParameter("linkage", next);
         }}>
         <option value="single">单连接</option><option value="complete">全连接</option><option value="average">平均连接</option>
-      </select></label></>}
+      </SelectField></label></>}
       {algorithm === "gmm" && <>{numeric("分量数 K", "k", 1)}{numeric("最大迭代", "maxIterations", 1)}{numeric("容差", "tolerance", 0, 0.00001)}{numeric("协方差正则", "regularization", 0.000000000001, 0.0001)}</>}
       {algorithm === "spectral" && <>{numeric("簇数 K", "k", 1)}{numeric("邻居数", "nNeighbors", 1)}{numeric("RBF σ", "sigma", 0.001, 0.1)}{numeric("划分最大迭代", "maxIterations", 1)}</>}
       {algorithm === "fuzzy_cmeans" && <>{numeric("簇数 K", "k", 1)}{numeric("模糊系数 m", "fuzzifier", 1.01, 0.1)}{numeric("最大迭代", "maxIterations", 1)}{numeric("容差", "tolerance", 0, 0.00001)}</>}

@@ -3,7 +3,7 @@
 .panel h1 { font-size: clamp(1.5rem, 3vw, 2.3rem); margin: .2rem 0 1rem; }
 .panel h2 { font-size: 1.15rem; }
 .panel label { display: grid; gap: .3rem; margin: .75rem 0; font-weight: 600; }
-.panel input, .panel select { width: 100%; padding: .5rem .6rem; border: 1px solid #9fb6cc; border-radius: 8px; background: #fff; color: #13283c; }
+.panel input { width: 100%; padding: .5rem .6rem; border: 1px solid #9fb6cc; border-radius: 8px; background: #fff; color: #13283c; }
 .panel button { border: 1px solid #88a8c6; background: #eaf3fc; color: #123a5f; padding: .55rem .8rem; border-radius: 8px; cursor: pointer; }
 .panel button:disabled { opacity: .45; cursor: not-allowed; }
 .eyebrow { font-size: .78rem; font-weight: 800; letter-spacing: .1em; color: #247da1; text-transform: uppercase; }
