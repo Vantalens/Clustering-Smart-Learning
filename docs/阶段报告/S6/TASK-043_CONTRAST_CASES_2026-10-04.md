@@ -63,4 +63,10 @@ PR #16 的评审指出，直接哈希谱嵌入原始坐标会将等价的特征�
 
 提交 `347da75` 的 [CI 运行 37442519672](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37442519672) 中，Linux `api` 作业通过包含六侧谱摘要金值的全量测试，说明 Windows 与该 Linux 锁定依赖环境的固定案例摘要一致；`web` 在 `pnpm audit --audit-level high` 停止。失败项为 [GHSA-68fv-2mgg-jv7q](https://github.com/advisories/GHSA-68fv-2mgg-jv7q)：锁文件 `source-map-js@1.2.1` 位于 Next/PostCSS 和 Vitest/Vite/PostCSS 依赖链，修复版为 1.2.2。两条 PostCSS 版本均声明 `^1.2.1`，允许最小补丁更新。
 
-使用项目锁定的 pnpm 11.13.1 连续执行 `pnpm audit --fix=update` 后，两条 PostCSS 路径都只升至 `source-map-js@1.2.2`，旧版从锁文件移除；`minimumReleaseAgeExclude` 仅增加该修复版本。审查未发现其他依赖改动。随后冻结安装与高危审计通过、无已知告警；Web lint、类型检查和 30 项测试通过。本地 Windows 构建在访问沙箱外的 `AppData/Roaming/nextjs-nodejs/Config` 时返回 `EPERM`，因此构建仍以随后 Linux CI 为准。本次 CI 修复在新提交完成前尚未验收。
+使用项目锁定的 pnpm 11.13.1 连续执行 `pnpm audit --fix=update` 后，两条 PostCSS 路径都只升至 `source-map-js@1.2.2`，旧版从锁文件移除；`minimumReleaseAgeExclude` 仅增加该修复版本。审查未发现其他依赖改动。随后冻结安装与高危审计通过、无已知告警；Web lint、类型检查和 30 项测试通过。本地 Windows 构建在访问沙箱外的 `AppData/Roaming/nextjs-nodejs/Config` 时返回 `EPERM`，因此构建以 Linux CI 为准。提交 `2f93f52` 的 [CI 运行 37443596424](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37443596424) 七项全部通过，包含 Linux 生产构建与高危依赖审计。
+
+## 2026-10-06：五项自动评审修复待新 CI 复核
+
+新增评审指出：手动中心目录可被就地修改；谱聚类嵌套行的未知字段被摘要忽略；其余五算法直接哈希原始浮点数；MC-09 的相似图边集仅检查既有边值；跨算法案例未校验共享 `k`。本轮先在 ADR-014 和 TEST-028 补充规则，再修正目录和核验器。手动中心改为元组；谱图边、嵌入向量、分区标签行使用精确字段集合；所有算法帧的有限浮点证据按小数点后 10 位规范化，摘要版本升至 `contrast-check-v3`；MC-09 从输入点和确定性同距顺序独立重算 kNN 边集；跨算法比较两侧都具备 `k` 时要求相等。程序断言仍使用原始数值，教学状态仍为 `pending_review`。
+
+Windows 隔离环境完成组合回归：API 141 项通过、3 项 PostgreSQL 集成测试因本地无服务跳过，覆盖率 92.59%；Ruff、文档编号及差异检查通过。新增缺边/多边、不等 `k`、未知嵌套字段、目录不可变、非谱算法浮点尾差与全 24 例六算法摘要金值断言。Windows 金值尚须由 Linux CI 在最终提交运行同一测试确认；当前结果不代替教师逐例内容审核、非作者数学复核或学生路径 E2E。

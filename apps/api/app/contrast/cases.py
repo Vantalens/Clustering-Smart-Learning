@@ -147,11 +147,11 @@ def fixed_cases() -> tuple[ContrastCase, ...]:
         )
         good = KMeansConfiguration(
             k=2, initialization="manual",
-            initial_centers=[_manual(0, height / 2), KMeansPoint("c2", width, height / 2)],
+            initial_centers=(_manual(0, height / 2), KMeansPoint("c2", width, height / 2)),
         )
         bad = KMeansConfiguration(
             k=2, initialization="manual",
-            initial_centers=[_manual(width / 2, 0), KMeansPoint("c2", width / 2, height)],
+            initial_centers=(_manual(width / 2, 0), KMeansPoint("c2", width / 2, height)),
         )
         cases.append(_case(1, variant, "不同初始化的局部收敛", CaseArm("kmeans", points, good),
                            CaseArm("kmeans", points, bad), "initial_centers", "local_optima",
@@ -210,7 +210,9 @@ def fixed_cases() -> tuple[ContrastCase, ...]:
     ):
         config = KMeansConfiguration(
             k=2, initialization="manual",
-            initial_centers=[KMeansPoint(f"c{i + 1}", *center) for i, center in enumerate(centers)],
+            initial_centers=tuple(
+                KMeansPoint(f"c{i + 1}", *center) for i, center in enumerate(centers)
+            ),
         )
         cases.append(_case(6, variant, "合并距离与 SSE 的量纲", CaseArm(
             "agglomerative", points, AgglomerativeConfiguration(2)), CaseArm(

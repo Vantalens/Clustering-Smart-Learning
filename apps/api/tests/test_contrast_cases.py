@@ -25,7 +25,7 @@ def test_all_twenty_four_draft_cases_recompute_and_replay_deterministically() ->
         f"MC-{number:02d}": 2 for number in range(1, 13)
     }
     assert {case.content_status for case in first} == {"pending_review"}
-    assert {case.checker_version for case in first} == {"contrast-check-v2"}
+    assert {case.checker_version for case in first} == {"contrast-check-v3"}
     assert all(case.left_frame_digests and case.right_frame_digests for case in first)
     assert all(case.control_variables and case.changed_variable not in case.control_variables
                for case in first)
@@ -51,6 +51,14 @@ def test_reference_facts_and_cross_algorithm_metric_boundaries() -> None:
     assert verified["MC-12-B"].evidence["dbscanClusterCount"] == 2
 
 
+def test_manual_center_catalog_values_are_immutable() -> None:
+    case = next(case for case in CASES if case.case_id == "MC-01-A")
+    centers = case.left.configuration.initial_centers
+    assert isinstance(centers, tuple)
+    with pytest.raises(TypeError):
+        centers[0] = centers[1]
+
+
 def test_case_control_rejects_extra_parameter_and_changed_dataset() -> None:
     case = next(case for case in CASES if case.case_id == "MC-03-A")
     altered = replace(case, right=replace(
@@ -72,6 +80,13 @@ def test_case_control_rejects_extra_parameter_and_changed_dataset() -> None:
     with pytest.raises(CaseVerificationError, match="外部分组真值不完整"):
         verify_case(altered)
 
+    spectral = next(case for case in CASES if case.case_id == "MC-10-A")
+    altered = replace(spectral, right=replace(
+        spectral.right, configuration=replace(spectral.right.configuration, k=1)
+    ))
+    with pytest.raises(CaseVerificationError, match="共享 k 不同"):
+        verify_case(altered)
+
 
 def test_program_check_rejects_tampered_algorithm_metric(monkeypatch) -> None:
     case = next(case for case in CASES if case.case_id == "MC-06-A")
@@ -85,6 +100,34 @@ def test_program_check_rejects_tampered_algorithm_metric(monkeypatch) -> None:
 
     monkeypatch.setattr(verifier, "_run", wrong_metric)
     with pytest.raises(CaseVerificationError, match="SSE 重算失败"):
+        verify_case(case)
+
+
+def test_spectral_graph_check_rejects_missing_and_extra_neighbors(monkeypatch) -> None:
+    case = next(case for case in CASES if case.case_id == "MC-09-B")
+    original = verifier._run
+
+    def missing_edge(arm):
+        frames = original(arm)
+        if arm is case.left:
+            frames[1]["edges"].pop()
+        return frames
+
+    monkeypatch.setattr(verifier, "_run", missing_edge)
+    with pytest.raises(CaseVerificationError, match="边集与输入 kNN 重算不一致"):
+        verify_case(case)
+
+    def extra_edge(arm):
+        frames = original(arm)
+        if arm is case.left:
+            frames[1]["edges"].append({
+                "leftPointId": "p1", "rightPointId": "p3",
+                "distance": 4.0, "weight": math.exp(-0.5 * (4 / 0.5) ** 2),
+            })
+        return frames
+
+    monkeypatch.setattr(verifier, "_run", extra_edge)
+    with pytest.raises(CaseVerificationError, match="边集与输入 kNN 重算不一致"):
         verify_case(case)
 
 
@@ -144,6 +187,49 @@ def test_spectral_case_digests_match_cross_platform_golden_values() -> None:
     assert actual == expected
 
 
+def test_all_algorithm_frame_digests_match_cross_platform_golden_values() -> None:
+    expected = {
+        "agglomerative": "49fc26c946fbf29f0bc3fb20f4dec372a38cecc345fd1683d4671296135c0c01",
+        "dbscan": "c3117d8e5162eeea084b7ada4ba34ccae1350e4d22a30f46418f63156c10867d",
+        "fuzzy_cmeans": "08294569353028e0e7ad8d1f367d0145b3c4f446a7fb156e9a94d5bc0f823648",
+        "gmm": "3def7717e739ff3532cd28dc99089e52390105fdb94dd3b2dc1b8989a1e57909",
+        "kmeans": "0418f51cc4dbd16ee5f1f008ca06fd1cce34b53bd94ddc9b55143eb5534a71ec",
+        "spectral": "14de14c39b9b80349e5e18a1f59ccde667cff8cfb1bccd6c08ddea8a1282638c",
+    }
+    records: dict[str, list[str]] = {}
+    for case in CASES:
+        verified = verify_case(case)
+        for side in ("left", "right"):
+            arm = getattr(case, side)
+            digests = getattr(verified, f"{side}_frame_digests")
+            records.setdefault(arm.algorithm, []).append(
+                f"{case.case_id}:{side}:{''.join(digests)}"
+            )
+    actual = {
+        algorithm: hashlib.sha256("|".join(sorted(values)).encode("ascii")).hexdigest()
+        for algorithm, values in records.items()
+    }
+    assert actual == expected
+
+
+@pytest.mark.parametrize(("case_id", "field"), [
+    ("MC-07-A", "responsibilities"),
+    ("MC-11-A", "memberships"),
+])
+def test_soft_frame_digest_tolerates_tail_but_rejects_changed_number(case_id, field) -> None:
+    case = next(case for case in CASES if case.case_id == case_id)
+    frame = deepcopy(verifier._run(case.left)[-1])
+    values = frame[field][0]["values"]
+    original = verifier._frame_digest(frame, case.left.algorithm)
+    values[0] += 1e-13
+    assert verifier._frame_digest(frame, case.left.algorithm) == original
+    values[0] += 1e-3
+    assert verifier._frame_digest(frame, case.left.algorithm) != original
+    values[0] = float("nan")
+    with pytest.raises(CaseVerificationError, match="非有限数值"):
+        verifier._frame_digest(frame, case.left.algorithm)
+
+
 def test_spectral_digest_ignores_cluster_names_but_detects_changed_evidence() -> None:
     case = next(case for case in CASES if case.case_id == "MC-09-A")
     frames = verifier._run(case.left)
@@ -163,8 +249,19 @@ def test_spectral_digest_ignores_cluster_names_but_detects_changed_evidence() ->
     graph["unexpectedField"] = 1
     with pytest.raises(CaseVerificationError, match="字段不符合摘要契约"):
         verifier._frame_digest(graph, "spectral")
+    graph = deepcopy(frames[1])
+    graph["edges"][0]["unexpectedField"] = "would otherwise be ignored"
+    with pytest.raises(CaseVerificationError, match="edges 行字段不符合摘要契约"):
+        verifier._frame_digest(graph, "spectral")
 
     embedding = deepcopy(frames[3])
     original_embedding = verifier._frame_digest(embedding, "spectral")
     embedding["vectors"][0]["values"][0] += 0.05
     assert verifier._frame_digest(embedding, "spectral") != original_embedding
+    embedding["vectors"][0]["unexpectedField"] = 1
+    with pytest.raises(CaseVerificationError, match="vectors 行字段不符合摘要契约"):
+        verifier._frame_digest(embedding, "spectral")
+
+    complete["labels"][0]["unexpectedField"] = 1
+    with pytest.raises(CaseVerificationError, match="labels 行字段不符合摘要契约"):
+        verifier._frame_digest(complete, "spectral")

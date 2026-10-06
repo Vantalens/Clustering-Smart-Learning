@@ -17,7 +17,7 @@ from ..algorithm import (
 )
 from .cases import CASES, CaseArm, ContrastCase
 
-CHECKER_VERSION = "contrast-check-v2"
+CHECKER_VERSION = "contrast-check-v3"
 
 
 class CaseVerificationError(ValueError):
@@ -59,12 +59,22 @@ _SPECTRAL_FRAME_FIELDS = {
 _BASE_FRAME_FIELDS = {"phase", "stepIndex", "converged", "terminationReason"}
 
 
-def _stable_spectral_number(value: float) -> float:
+def _stable_number(value: float) -> float:
     number = float(value)
     if not math.isfinite(number):
-        raise CaseVerificationError("谱聚类帧含非有限数值")
+        raise CaseVerificationError("案例帧含非有限数值")
     rounded = round(number, 10)
     return 0.0 if rounded == 0 else rounded
+
+
+def _canonical_frame_numbers(value: object) -> object:
+    if isinstance(value, float):
+        return _stable_number(value)
+    if isinstance(value, dict):
+        return {key: _canonical_frame_numbers(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_canonical_frame_numbers(item) for item in value]
+    return value
 
 
 def _spectral_groups(frame: dict[str, object]) -> list[list[str]]:
@@ -80,6 +90,14 @@ def _spectral_groups(frame: dict[str, object]) -> list[list[str]]:
     return sorted(sorted(members) for members in by_cluster.values())
 
 
+def _require_spectral_rows(value: object, fields: set[str], name: str) -> list[dict[str, object]]:
+    if not isinstance(value, list) or any(
+        not isinstance(row, dict) or set(row) != fields for row in value
+    ):
+        raise CaseVerificationError(f"谱聚类帧 {name} 行字段不符合摘要契约")
+    return value
+
+
 def _spectral_frame_evidence(frame: dict[str, object]) -> dict[str, object]:
     phase = frame["phase"]
     expected = _SPECTRAL_FRAME_FIELDS.get(phase)
@@ -90,39 +108,45 @@ def _spectral_frame_evidence(frame: dict[str, object]) -> dict[str, object]:
         evidence["pointIds"] = sorted(frame["pointIds"])
     elif phase == "similarity_graph":
         evidence["graphType"] = frame["graphType"]
+        edges = _require_spectral_rows(
+            frame["edges"], {"leftPointId", "rightPointId", "distance", "weight"}, "edges"
+        )
         evidence["edges"] = sorted(
             (row["leftPointId"], row["rightPointId"],
-             _stable_spectral_number(row["distance"]),
-             _stable_spectral_number(row["weight"]))
-            for row in frame["edges"]
+             _stable_number(row["distance"]),
+             _stable_number(row["weight"]))
+            for row in edges
         )
     elif phase == "laplacian":
         evidence["normalization"] = frame["normalization"]
-        evidence["degrees"] = [_stable_spectral_number(value) for value in frame["degrees"]]
+        evidence["degrees"] = [_stable_number(value) for value in frame["degrees"]]
         evidence["eigenvalues"] = [
-            _stable_spectral_number(value) for value in frame["eigenvalues"]
+            _stable_number(value) for value in frame["eigenvalues"]
         ]
     elif phase == "embedding":
-        vectors = frame["vectors"]
+        vectors = _require_spectral_rows(frame["vectors"], {"pointId", "values"}, "vectors")
         rows = {row["pointId"]: row["values"] for row in vectors}
         if len(rows) != len(vectors):
             raise CaseVerificationError("谱嵌入存在重复点")
         point_ids = sorted(rows)
         evidence["pointIds"] = point_ids
         evidence["rowGram"] = [
-            [_stable_spectral_number(math.fsum(a * b for a, b in zip(
+            [_stable_number(math.fsum(a * b for a, b in zip(
                 rows[left], rows[right], strict=True
             ))) for right in point_ids]
             for left in point_ids
         ]
     elif phase in ("partition", "complete"):
+        _require_spectral_rows(frame["labels"], {"pointId", "clusterId"}, "labels")
         evidence["groups"] = _spectral_groups(frame)
     return evidence
 
 
 def _frame_digest(frame: dict[str, object], algorithm: str) -> str:
     evidence = _spectral_frame_evidence(frame) if algorithm == "spectral" else frame
-    canonical = json.dumps(evidence, ensure_ascii=False, sort_keys=True, allow_nan=False)
+    canonical = json.dumps(
+        _canonical_frame_numbers(evidence), ensure_ascii=False, sort_keys=True, allow_nan=False
+    )
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
@@ -145,6 +169,11 @@ def _validate_control(case: ContrastCase) -> None:
     if case.changed_variable == "algorithm":
         _require(case, case.left.algorithm != case.right.algorithm, "算法未改变")
         _require(case, left_points == right_points, "跨算法比较的数据不同")
+        left_configuration = asdict(case.left.configuration)
+        right_configuration = asdict(case.right.configuration)
+        if "k" in left_configuration and "k" in right_configuration:
+            _require(case, left_configuration["k"] == right_configuration["k"],
+                     "跨算法比较的共享 k 不同")
     elif case.changed_variable.startswith("remove_point:"):
         removed = case.changed_variable.split(":", 1)[1]
         _require(case, case.left.algorithm == case.right.algorithm, "删除点时算法改变")
@@ -181,6 +210,20 @@ def _run(arm: CaseArm) -> list[dict[str, object]]:
     else:
         raise CaseVerificationError(f"未知算法：{arm.algorithm}")
     return [engine.current_frame(), *engine.run_until_terminal()]
+
+
+def _expected_spectral_edges(arm: CaseArm) -> set[tuple[str, str]]:
+    points = sorted(arm.points, key=lambda point: point.id)
+    pairs: set[tuple[str, str]] = set()
+    for point in points:
+        nearest = sorted(
+            (other for other in points if other.id != point.id),
+            key=lambda other: (
+                (point.x - other.x) ** 2 + (point.y - other.y) ** 2, other.id
+            ),
+        )[: arm.configuration.n_neighbors]
+        pairs.update(tuple(sorted((point.id, other.id))) for other in nearest)
+    return pairs
 
 
 def _point_rows(frame: dict[str, object]) -> dict[str, dict[str, object]]:
@@ -318,7 +361,10 @@ def _check(
         first = {(row["leftPointId"], row["rightPointId"]): row for row in left[1]["edges"]}
         second = {(row["leftPointId"], row["rightPointId"]): row for row in right[1]["edges"]}
         points = {point.id: point for point in case.left.points}
-        for edges, arm in ((first, case.left), (second, case.right)):
+        for edges, arm, frame in ((first, case.left, left[1]), (second, case.right, right[1])):
+            _require(case, len(edges) == len(frame["edges"]), "相似图存在重复边")
+            _require(case, set(edges) == _expected_spectral_edges(arm),
+                     "相似图边集与输入 kNN 重算不一致")
             for (a, b), row in edges.items():
                 distance = math.dist((points[a].x, points[a].y), (points[b].x, points[b].y))
                 weight = math.exp(-0.5 * (distance / arm.configuration.sigma) ** 2)
