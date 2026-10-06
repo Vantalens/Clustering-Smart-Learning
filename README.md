@@ -1,11 +1,11 @@
 # 聚类智学
 
-认知驱动的聚类算法智能教学与可视化实验平台。`main` 已交付公共契约和 K-Means 后端基线；六算法、账号持久化、实验工作台和 Tutor Stub 已提交 [PR #13](https://github.com/Vantalens/Clustering-Smart-Learning/pull/13)，尚未合入或完成候选验收。
+认知驱动的聚类算法智能教学与可视化实验平台。`main` 已通过 [PR #13](https://github.com/Vantalens/Clustering-Smart-Learning/pull/13) 合入六算法、账号持久化、实验工作台和 Tutor Stub；发布候选验收尚未完成。
 
 ## 当前状态
 
 - 已验证的 K-Means 后端里程碑：PR #8 合并提交 `06f6c28`；Owner 文档审计已通过 PR #10 合入（`805bc17`），其后续记录更新通过 PR #11 合入（`a152a1a`）。当前工作基线以 `main` 最新提交为准。
-- 当前阶段：TASK-005 及后续联调能力已提交 PR #13；`docs`、`api`、`web`、`secret-scan` 四项 CI 已通过，PR 尚未合入 `main`。具体证据、[进度与后续分工](docs/阶段报告/S5/GITHUB_PROGRESS_AND_WORKPACKAGES_2026-10-04.md)及未通过门禁见[项目进度](docs/开发计划/progress.md)。
+- 当前阶段：PR #13 已由 Owner 合入 `main`（`1461a49`），四项 PR CI 与合并后 `main` CI 通过。学习证据与复习投影正在独立短期分支开发；当前分工、证据与未通过门禁见[项目进度](docs/开发计划/progress.md)。
 - 内存模式仅用于隔离测试与本地演示。候选模式要求 PostgreSQL、迁移版本、账号鉴权和 HTTPS 站点来源；当前没有 PostgreSQL 候选验收记录。
 - AI Tutor 当前仅有确定性 Stub；千帆开关关闭，实际教育内容与 50 条 Harness 尚未验收。
 - 行为观察 Worker 默认由 `OBSERVER_ENABLED=false` 禁用；只有显式开启、持久化模式和用户本人开启提示后才可能生成候选。
@@ -41,6 +41,8 @@ pnpm install --frozen-lockfile
 教程参考实现和 scikit-learn 对照依赖属于可选组，需要额外执行 `uv sync --locked --group algorithm`；API 生产运行时只需要锁定的核心依赖。
 
 ## 启动
+
+本地内存演示可执行 `pnpm dev` 同时启动 API 与 Web；`pnpm dev -- --port 3100` 仅改变 Web 端口，API 仍使用 8000。按 Ctrl+C 停止两项服务。账号、历史与 Tutor 仍需下述 PostgreSQL 配置。
 
 分别打开终端：
 
