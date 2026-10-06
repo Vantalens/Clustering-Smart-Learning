@@ -6,6 +6,7 @@ import type { AlgorithmId, TeachingAction } from "@clustering/contracts";
 import { getAlgorithmCapabilities } from "@/lib/experiments";
 import { KMeansWorkbench } from "./KMeansWorkbench";
 import { OtherAlgorithmWorkbench } from "./OtherAlgorithmWorkbench";
+import { SelectField } from "./SelectField";
 import { TutorPanel } from "./TutorPanel";
 import styles from "./algorithmLab.module.css";
 
@@ -41,10 +42,10 @@ export function AlgorithmLab({ sessionId }: { sessionId: string }) {
   return <>
     <nav className={styles.selector} aria-label="选择聚类算法">
       <label htmlFor="algorithm-select">实验算法</label>
-      <select id="algorithm-select" value={algorithm}
-        onChange={(event) => setAlgorithm(event.target.value as AlgorithmId)}>
+      <SelectField id="algorithm-select" value={algorithm} className={styles.selectorField}
+        onChange={(next) => setAlgorithm(next as AlgorithmId)}>
         {available.map((id) => <option key={id} value={id}>{labels[id]}</option>)}
-      </select>
+      </SelectField>
       <span>{algorithm === "kmeans" || algorithm === "dbscan" || algorithm === "agglomerative" ? "完整逐步" : "关键阶段"}</span>
     </nav>
     {capabilityError && <p role="alert" className={styles.error}>{capabilityError}</p>}

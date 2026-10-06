@@ -16,6 +16,7 @@ import {
 } from "@clustering/contracts";
 import { getSession, me } from "@/lib/account";
 import { LearningEventQueue } from "@/lib/eventSync";
+import { SelectField } from "./SelectField";
 
 import {
   ExperimentApiError,
@@ -518,16 +519,16 @@ export function KMeansWorkbench({ sessionId, registerActionHandler, onActivityCh
             onBlur={() => recordParameter("seed", seed)} />
         </label>
         <label>初始化
-          <select value={initialization} disabled={mode !== "draft" || busy}
-            onChange={(event) => {
-              const value = event.target.value as KMeansConfiguration["initialization"];
+          <SelectField value={initialization} disabled={mode !== "draft" || busy}
+            onChange={(next) => {
+              const value = next as KMeansConfiguration["initialization"];
               setInitialization(value);
               recordParameter("initialization", value);
             }}>
             <option value="kmeans++">K-Means++</option>
             <option value="random">随机中心</option>
             <option value="manual">手动中心</option>
-          </select>
+          </SelectField>
         </label>
         {initialization === "manual" && mode === "draft" && <>
           <p className="muted">拖动菱形中心或输入坐标设定初始位置。</p>
