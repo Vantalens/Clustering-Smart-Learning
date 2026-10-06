@@ -58,3 +58,9 @@ PR #16 的评审指出，直接哈希谱嵌入原始坐标会将等价的特征�
 合入最新 `origin/main` `34b1d9d` 时，唯一冲突在 TEST_PLAN 同一段落：保留了本任务的 TEST-028 补充检查与主线新增的 PostgreSQL CI/TEST-021 边界说明。合并后 API 全量 135 项通过、3 项 PostgreSQL 测试因本地无服务跳过，覆盖率 92.50%；Ruff、文档编号和暂存差异检查通过。临时 PostgreSQL、Web 和浏览器组合由 PR CI 继续验证。
 
 针对跨环境验收，六个 MC-09/10 谱聚类案例侧又加入固定帧摘要金值断言。金值在 Windows Python 3.13、NumPy 2.3.5 的锁定依赖环境生成；本地 API 136 项通过、3 项 PostgreSQL 跳过、覆盖率 92.50%，Ruff 和文档编号检查通过。Linux CI 将运行同一断言；这一断言只覆盖当前锁定依赖和六个固定案例侧，不代表未来任意图形或 BLAS 版本均一致。
+
+## 2026-10-06：跨系统金值与新增依赖审计阻断
+
+提交 `347da75` 的 [CI 运行 37442519672](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37442519672) 中，Linux `api` 作业通过包含六侧谱摘要金值的全量测试，说明 Windows 与该 Linux 锁定依赖环境的固定案例摘要一致；`web` 在 `pnpm audit --audit-level high` 停止。失败项为 [GHSA-68fv-2mgg-jv7q](https://github.com/advisories/GHSA-68fv-2mgg-jv7q)：锁文件 `source-map-js@1.2.1` 位于 Next/PostCSS 和 Vitest/Vite/PostCSS 依赖链，修复版为 1.2.2。两条 PostCSS 版本均声明 `^1.2.1`，允许最小补丁更新。
+
+使用项目锁定的 pnpm 11.13.1 连续执行 `pnpm audit --fix=update` 后，两条 PostCSS 路径都只升至 `source-map-js@1.2.2`，旧版从锁文件移除；`minimumReleaseAgeExclude` 仅增加该修复版本。审查未发现其他依赖改动。随后冻结安装与高危审计通过、无已知告警；Web lint、类型检查和 30 项测试通过。本地 Windows 构建在访问沙箱外的 `AppData/Roaming/nextjs-nodejs/Config` 时返回 `EPERM`，因此构建仍以随后 Linux CI 为准。本次 CI 修复在新提交完成前尚未验收。
