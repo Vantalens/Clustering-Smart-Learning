@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import math
 from collections import Counter
 from copy import deepcopy
@@ -116,6 +117,31 @@ def test_spectral_eigenspace_rotation_preserves_case_evidence(monkeypatch) -> No
 
     monkeypatch.setattr(spectral_module.np.linalg, "eigh", rotated_eigh)
     assert {case.case_id: verify_case(case) for case in cases} == baseline
+
+
+def test_spectral_case_digests_match_cross_platform_golden_values() -> None:
+    # Locked NumPy on Windows and Linux must agree on the semantic frame evidence.
+    expected = {
+        "MC-09-A:left": "c602d9924f1ab0f6a869962b5a8139cad723f6519c9b59713dc877f84264c604",
+        "MC-09-A:right": "591472d68fdc2f2e04d671b08a1c4eb8454f765fbc25649c785fe3afe4113cf2",
+        "MC-09-B:left": "3b12cae575a931c54e974be4ed49882b540441f68f9f3597c1e62766ded19c3d",
+        "MC-09-B:right": "d5ef565b107114fcc927352e93fb3e12726cc3841586b0e3dc3522cb2cf5ecd9",
+        "MC-10-A:right": "6f7b42b74982bf336d0281c054187c6b1ef9bc54a6091a89891472ea988ba4a4",
+        "MC-10-B:right": "c9a616550737194c1794b3534882ecc68e548a5283c1a067cc704ebf2c953a16",
+    }
+    actual = {}
+    for case in CASES:
+        if case.misconception_id not in {"MC-09", "MC-10"}:
+            continue
+        verified = verify_case(case)
+        for side in ("left", "right"):
+            if getattr(case, side).algorithm != "spectral":
+                continue
+            digests = getattr(verified, f"{side}_frame_digests")
+            actual[f"{case.case_id}:{side}"] = hashlib.sha256(
+                "".join(digests).encode("ascii")
+            ).hexdigest()
+    assert actual == expected
 
 
 def test_spectral_digest_ignores_cluster_names_but_detects_changed_evidence() -> None:
