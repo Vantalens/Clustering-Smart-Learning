@@ -72,7 +72,10 @@ class ContrastCase:
         common = ("preprocess_version", "random_seed")
         if self.changed_variable == "algorithm":
             truth = ("reference_groups",) if self.reference_groups else ()
-            return ("dataset_version", *truth, *common)
+            left_configuration = asdict(self.left.configuration)
+            right_configuration = asdict(self.right.configuration)
+            shared_k = ("k",) if "k" in left_configuration and "k" in right_configuration else ()
+            return ("dataset_version", *truth, *shared_k, *common)
         if self.changed_variable.startswith("remove_point:"):
             return ("algorithm", "configuration", *common)
         return (
