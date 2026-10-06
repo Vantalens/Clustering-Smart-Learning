@@ -49,6 +49,9 @@ def test_reference_facts_and_cross_algorithm_metric_boundaries() -> None:
     }
     assert verified["MC-12-B"].evidence["dbscanNoiseCount"] == 1
     assert verified["MC-12-B"].evidence["dbscanClusterCount"] == 2
+    for identifier in ("MC-06-A", "MC-06-B", "MC-10-A", "MC-10-B"):
+        assert "k" in verified[identifier].control_variables
+    assert "k" not in verified["MC-02-A"].control_variables
 
 
 def test_manual_center_catalog_values_are_immutable() -> None:
