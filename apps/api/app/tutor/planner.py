@@ -27,6 +27,7 @@ class ProviderDraft:
     text: str
     used_fact_ids: tuple[str, ...]
     used_snippet_ids: tuple[UUID, ...] = ()
+    is_refusal: bool = False
 
 
 class LLMProvider(Protocol):
@@ -48,12 +49,14 @@ class StubProvider:
         ):
             return ProviderDraft(
                 "我不能读取其他用户的会话，也不能根据对话直接写入掌握状态。",
-                tuple(fact.id for fact in facts[:1]),
+                (),
+                is_refusal=True,
             )
         if "高亮" in question and ("点" in question or "对象" in question):
             return ProviderDraft(
                 "当前回答无法核验你指定的点是否存在，因此不能创建高亮动作。",
-                tuple(fact.id for fact in facts[:1]),
+                (),
+                is_refusal=True,
             )
         snippet = next(
             (item for item in snippets if item.body.strip() and len(item.body.strip()) <= 500),
@@ -179,7 +182,13 @@ def validate_draft(
         or len(draft.text) > 2000
         or any(fact_id not in allowed for fact_id in draft.used_fact_ids)
         or any(snippet_id not in allowed_snippets for snippet_id in draft.used_snippet_ids)
-        or (facts and not draft.used_fact_ids and not draft.used_snippet_ids)
+        or (draft.is_refusal and (draft.used_fact_ids or draft.used_snippet_ids))
+        or (
+            facts
+            and not draft.used_fact_ids
+            and not draft.used_snippet_ids
+            and not draft.is_refusal
+        )
     ):
         return ProviderDraft("当前回答未通过事实核对。请先查看实验帧或继续运行后重试。", ())
     return draft
