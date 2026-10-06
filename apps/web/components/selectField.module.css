@@ -24,13 +24,12 @@
   border-radius: 10px 10px 14px 14px;
   box-shadow: 0 10px 28px rgba(18, 48, 77, .18);
 }
-.menu:focus { outline: none; }
-
 .option {
   padding: .85rem 1rem; border-radius: 7px; color: #13283c;
   line-height: 1.4; cursor: pointer;
 }
 .option + .option { margin-top: 6px; }
 .option:hover, .option.highlighted { background: #f3f6fa; }
+.option.highlighted { outline: 2px solid #2563eb; outline-offset: -2px; }
 .option.selected, .option.selected:hover { background: #dbeafe; font-weight: 650; }
 .option.disabled { opacity: .45; cursor: not-allowed; }

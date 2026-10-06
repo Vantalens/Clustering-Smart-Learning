@@ -66,3 +66,40 @@ test.describe("六算法工作台入口", () => {
     }
   });
 });
+
+test.describe("SelectField 键盘可访问性", () => {
+  test("combobox exposes and moves the active option, selects, cancels, and closes on Tab", async ({ page }) => {
+    await page.goto("/lab/demo");
+    const combobox = page.locator("#algorithm-select");
+    await expect(combobox).toHaveAttribute("role", "combobox");
+    await expect(combobox).toHaveAttribute("aria-haspopup", "listbox");
+    const listboxId = await combobox.getAttribute("aria-controls");
+    expect(listboxId).toBeTruthy();
+
+    await combobox.focus();
+    await combobox.press("ArrowDown");
+    await expect(combobox).toHaveAttribute("aria-expanded", "true");
+    await expect.poll(async () => combobox.getAttribute("aria-activedescendant")).toBeTruthy();
+    const activeId = await combobox.getAttribute("aria-activedescendant");
+    const activeOption = page.locator(`[id="${activeId ?? ""}"]`);
+    await expect(activeOption).toHaveRole("option");
+    await expect(activeOption).toHaveText("DBSCAN");
+    await expect(page.locator(`[id="${listboxId ?? ""}"]`))
+      .toHaveAttribute("aria-labelledby", "algorithm-select");
+
+    await combobox.press("Enter");
+    await expect(combobox.locator("span").first()).toHaveText("DBSCAN");
+    await expect(combobox).toHaveAttribute("aria-expanded", "false");
+
+    await combobox.press("ArrowDown");
+    await expect(combobox).toHaveAttribute("aria-expanded", "true");
+    await combobox.press("Escape");
+    await expect(combobox).toHaveAttribute("aria-expanded", "false");
+    await expect(combobox.locator("span").first()).toHaveText("DBSCAN");
+
+    await combobox.press("ArrowDown");
+    await expect(combobox).toHaveAttribute("aria-expanded", "true");
+    await combobox.press("Tab");
+    await expect(combobox).toHaveAttribute("aria-expanded", "false");
+  });
+});
