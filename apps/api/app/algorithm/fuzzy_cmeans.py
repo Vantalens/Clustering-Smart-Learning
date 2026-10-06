@@ -165,7 +165,7 @@ class FuzzyCMeansEngine(KeyStageEngine):
                 "centers": center_rows(final_centers),
                 "memberships": membership_rows(memberships),
                 "objective": final_objective,
-                "converged": True,
+                "converged": reason == "tolerance",
                 "terminationReason": reason,
             }
         )

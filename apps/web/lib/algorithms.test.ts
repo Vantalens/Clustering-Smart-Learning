@@ -60,4 +60,29 @@ describe("key-stage shared contracts", () => {
     expect(isFuzzyCMeansFramePayload({ ...fuzzy, objective: -1 })).toBe(false);
     expect(isSpectralFramePayload({ ...graph, graphType: "raw_distance" })).toBe(false);
   });
+
+  it("distinguishes iteration exhaustion from numerical convergence", () => {
+    const gmm = keyStages.gmm.find((frame) => frame.phase === "complete");
+    const fuzzy = keyStages.fuzzy_cmeans.find((frame) => frame.phase === "complete");
+    expect(isGMMFramePayload({
+      ...gmm,
+      converged: false,
+      terminationReason: "max_iterations",
+    })).toBe(true);
+    expect(isGMMFramePayload({
+      ...gmm,
+      converged: true,
+      terminationReason: "max_iterations",
+    })).toBe(false);
+    expect(isFuzzyCMeansFramePayload({
+      ...fuzzy,
+      converged: false,
+      terminationReason: "max_iterations",
+    })).toBe(true);
+    expect(isFuzzyCMeansFramePayload({
+      ...fuzzy,
+      converged: true,
+      terminationReason: "max_iterations",
+    })).toBe(false);
+  });
 });

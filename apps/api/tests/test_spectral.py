@@ -63,3 +63,38 @@ def test_spectral_terminal_guard() -> None:
     engine.run_until_terminal()
     with pytest.raises(KMeansDomainError, match="终止"):
         engine.step()
+
+
+@pytest.mark.parametrize(
+    "configuration",
+    [
+        SpectralConfiguration(k=0, n_neighbors=1, sigma=1),
+        SpectralConfiguration(k=3, n_neighbors=1, sigma=1),
+        SpectralConfiguration(k=1, n_neighbors=1, sigma=1, max_iterations=0),
+        SpectralConfiguration(k=1, n_neighbors=1, sigma=1, max_iterations=301),
+    ],
+)
+def test_spectral_configuration_boundaries_are_rejected(
+    configuration: SpectralConfiguration,
+) -> None:
+    with pytest.raises(KMeansDomainError):
+        configuration.validate(2)
+
+
+def test_spectral_invalid_seed_and_numeric_overflow_are_rejected() -> None:
+    points = [KMeansPoint("a", 0, 0), KMeansPoint("b", 1, 0)]
+    with pytest.raises(KMeansDomainError) as seed_error:
+        SpectralEngine(
+            points,
+            SpectralConfiguration(k=1, n_neighbors=1, sigma=1),
+            2**32,
+        )
+    assert seed_error.value.code == "SEED_INVALID"
+
+    with pytest.raises(KMeansDomainError) as numeric_error:
+        SpectralEngine(
+            [KMeansPoint("a", -1e308, 0), KMeansPoint("b", 1e308, 0)],
+            SpectralConfiguration(k=1, n_neighbors=1, sigma=1),
+            0,
+        )
+    assert numeric_error.value.code == "NUMERIC_OVERFLOW"

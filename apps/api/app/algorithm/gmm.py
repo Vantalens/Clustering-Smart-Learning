@@ -231,7 +231,7 @@ class GMMEngine(KeyStageEngine):
                 **parameters((means, covariances, weights)),
                 "responsibilities": probability_rows(final_responsibilities),
                 "logLikelihood": final_likelihood,
-                "converged": True,
+                "converged": reason == "tolerance",
                 "terminationReason": reason,
             }
         )

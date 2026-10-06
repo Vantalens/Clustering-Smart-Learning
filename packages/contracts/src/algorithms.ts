@@ -278,9 +278,11 @@ function twoNumbers(value: unknown): value is [number, number] {
 }
 
 function completed(value: Record<string, unknown>, reason: string[]): boolean {
-  return value.phase === "complete"
-    ? value.converged === true && reason.includes(value.terminationReason as string)
-    : value.converged === false && value.terminationReason === null;
+  if (value.phase !== "complete") {
+    return value.converged === false && value.terminationReason === null;
+  }
+  if (!reason.includes(value.terminationReason as string)) return false;
+  return value.converged === (value.terminationReason !== "max_iterations");
 }
 
 export function isGMMFramePayload(value: unknown): value is GMMFramePayload {
