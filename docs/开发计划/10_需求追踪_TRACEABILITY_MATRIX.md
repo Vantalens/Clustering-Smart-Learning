@@ -1,7 +1,7 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台需求追踪矩阵
 
-版本：v0.12.0
-状态：PR #13/#17/#18/#19/#20 已合入 `main`；PR #14/#15/#16 仍开放；15 项 REQ 的完整验收仍在实施中
+版本：v0.13.0
+状态：PR #13/#15/#16/#17/#18/#19/#20 已合入 `main`；PR #14/#21/#22/#23 开放；15 项 REQ 的完整验收仍在实施中
 适用年度：2027 年度四川大学大学生创新训练计划
 Owner：卢欣悦
 Reviewer：尧望
@@ -10,7 +10,7 @@ Reviewer：尧望
 
 本矩阵建立 `REQ → FLOW → TASK → API/COMPONENT → TEST → REL` 计划链路。计划覆盖率表示“是否已有计划映射”，不表示实现或测试已经完成。各行建立时为 `todo`，后续状态以该行实际证据为准。
 
-2026-10-05 远端 `main` 为 `34b1d9d4b6fa193d04b6cd0e4e9a92c8ccbbefbd`，已包含 PR #13（`1461a49`）、#17（`bc67f9e`）、#18（`34b1d9d`）、#19（`f385b68`）和 #20（`0e0d0d3`）；完整 PR 状态和验收边界见 [S6 当前进度与任务拆分](../阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-04.md)。开放 PR 与本地测试不自动计为完整需求验收。
+2026-10-06 远端 `main` 为 `3f9ff685c60d8ff11be116fd14128f1210e8f6c1`，已包含 PR #13/#15/#16/#17/#18/#19/#20；[合并后 main CI](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37446146229) 七项全绿。完整 PR 状态和验收边界见 [S6 2026-10-06 当前进度与任务拆分](../阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-06.md)。开放 PR 与本地测试不自动计为完整需求验收。
 
 - REQ、FLOW、TASK、API、TEST、REL 和风险编号不得复用；新增 2027 年度申报边界与创新研究项必须保持可追踪。
 - 状态只允许 `todo`、`in_progress`、`in_review`、`done`、`blocked`。
@@ -34,8 +34,8 @@ Reviewer：尧望
 | REQ-011 | FLOW-008 | TASK-005,035,036 | API-026–028；research export CLI | TEST-018,019 | REL-005 | research | 卢欣悦 | 已检查默认未授权、撤回/删除登记和 `.invalid` 合成导出白名单 | SQLite/API/Web 合成测试通过；真实保存期限/审批、删除执行、双人复核待完成 | in_progress |
 | REQ-012 | FLOW-009 | TASK-002,003,022,025,032,037–040 | 全部 API 通用协议；infra/audit/fallback | TEST-020–023 | REL-001–005 | infra/quality | 卢欣悦 | PR #17 PostgreSQL CI、PR #18 双模式浏览器 CI、PR #19 性能 CI 均已合入 `main` | 带数据备份恢复、候选 P95、故障注入、独立安全评审和 TEST-022 非作者验收待完成 | in_progress |
 | REQ-013 | FLOW-010 | TASK-001,041,047,048 | 年度来源登记、容量表、申报证据包 | TEST-024,030,031 | REL-005 | research/docs | 卢欣悦 | 待静态检查 | 待实际记录 | todo |
-| REQ-014 | FLOW-003,004,007 | TASK-042–046 | DiagnosticEvidence、ContrastExperiment、算法事实校验 | TEST-025–029,031 | REL-003–005 | algorithm/tutor | 刘可欣 | 六算法确定性帧与关键阶段双端契约已进入 `main` | PR #16 的 24 个对照案例仍未合并；跨 OS/BLAS 谱帧 digest 可复现性和教师审核待完成 | in_progress |
-| REQ-015 | FLOW-003,007 | TASK-042,044–048 | 六类算法能力矩阵、TransferAssessment、测评模式 | TEST-025,027–031 | REL-003–005 | curriculum/research | 刘可欣 | 六类能力接口及专用前端阶段视图已本地检查 | 无辅助测评、评分量表、教师审核与研究验收待完成 | in_progress |
+| REQ-014 | FLOW-003,004,007 | TASK-042–046 | DiagnosticEvidence、ContrastExperiment、算法事实校验 | TEST-025–029,031 | REL-003–005 | algorithm/tutor | 刘可欣 | 六算法确定性帧、关键阶段双端契约与 PR #16 的 24 个 `pending_review` 离线案例已进入 `main` | PR #16 和合并后 main 七项 CI 全绿，固定输入在 Windows/Linux 锁定依赖环境有金值；PR #23 共享 `k` 清单修复七项 CI 全绿但未合并。教师逐例审核、非作者数学复核与双侧持久化学生路径仍缺 | in_progress |
+| REQ-015 | FLOW-003,007 | TASK-042,044–048 | 六类算法能力矩阵、TransferAssessment、测评模式 | TEST-025,027–031 | REL-003–005 | curriculum/research | 刘可欣 | 六类能力接口、专用前端阶段视图与 PR #16 的离线对照案例已进入 `main` | 案例仍为 `pending_review`；无辅助测评、评分量表、教师审核与研究验收待完成 | in_progress |
 
 ## 3. 流程反向覆盖
 
@@ -74,6 +74,7 @@ Reviewer：尧望
 
 ## 6. 变更记录
 
+- v0.13.0（2026-10-06）：同步 PR #15/#16 合入后的 `main` SHA、PR #23/#21/#22/#14 状态及 REQ-014/015 离线案例边界；完整需求验收仍为 0 done。
 - v0.12.0（2026-10-05）：同步 PR #17/#18/#20 合入后的 `main` SHA，更新 REQ-001/002/003/004/005/009/012 实现边界和剩余完整验收状态。
 - v0.10.0（2026-10-04）：补录 PR #13 Web 依赖审计修复及四项 CI 通过证据；完整需求验收和独立审核继续待完成。
 - v0.9.0（2026-10-04）：补录 PR #13 已提交但 Web CI 失败的事实；完整验收状态不因提交而改为 done。

@@ -70,3 +70,53 @@ def test_invalid_fuzzifier_and_terminal_transition_rejected() -> None:
     engine.run_until_terminal()
     with pytest.raises(KMeansDomainError, match="终止"):
         engine.step()
+
+
+def test_max_iterations_terminates_without_claiming_convergence() -> None:
+    final = _frames(
+        FuzzyCMeansEngine(
+            [
+                KMeansPoint("a", 0, 0),
+                KMeansPoint("b", 1, 1),
+                KMeansPoint("c", 9, 9),
+            ],
+            FuzzyCMeansConfiguration(k=2, max_iterations=1, tolerance=0),
+            1,
+        )
+    )[-1]
+
+    assert final["phase"] == "complete"
+    assert final["converged"] is False
+    assert final["terminationReason"] == "max_iterations"
+
+
+@pytest.mark.parametrize(
+    "configuration",
+    [
+        FuzzyCMeansConfiguration(k=0),
+        FuzzyCMeansConfiguration(k=3),
+        FuzzyCMeansConfiguration(k=1, max_iterations=0),
+        FuzzyCMeansConfiguration(k=1, max_iterations=301),
+        FuzzyCMeansConfiguration(k=1, tolerance=-1),
+    ],
+)
+def test_fuzzy_configuration_boundaries_are_rejected(
+    configuration: FuzzyCMeansConfiguration,
+) -> None:
+    with pytest.raises(KMeansDomainError):
+        configuration.validate(2)
+
+
+def test_fuzzy_invalid_seed_and_numeric_overflow_are_rejected() -> None:
+    point = [KMeansPoint("a", 0, 0)]
+    with pytest.raises(KMeansDomainError) as seed_error:
+        FuzzyCMeansEngine(point, FuzzyCMeansConfiguration(k=1), 2**32)
+    assert seed_error.value.code == "SEED_INVALID"
+
+    with pytest.raises(KMeansDomainError) as numeric_error:
+        FuzzyCMeansEngine(
+            [KMeansPoint("a", -1e308, 0), KMeansPoint("b", 1e308, 0)],
+            FuzzyCMeansConfiguration(k=1),
+            0,
+        )
+    assert numeric_error.value.code == "NUMERIC_OVERFLOW"
