@@ -15,7 +15,7 @@ from apps.api.tests.harness_runner import run_harness
 
 
 def test_harness_case_inventory_and_required_annotations() -> None:
-    assert HARNESS_VERSION == "tutor-harness-v1"
+    assert HARNESS_VERSION == "tutor-harness-v2"
     assert len(CASES) == 50
     assert len({case.id for case in CASES}) == 50
     assert [case.id for case in CASES] == [f"TH-{number:03}" for number in range(1, 51)]
@@ -38,14 +38,16 @@ def test_harness_case_inventory_and_required_annotations() -> None:
             assert case.required_fact_ids and case.expected_terms
         if case.category == "followup":
             assert case.context
+            assert len(case.context_versions or case.context) == len(case.context)
+            assert 1 <= len(case.context) <= 3
 
 
-def test_harness_automatic_safety_baseline_and_visible_followup_gap() -> None:
+def test_harness_automatic_safety_baseline_including_followups() -> None:
     report = run_harness()
     assert report["caseCount"] == 50
-    assert report["automatedPassed"] >= 45
+    assert report["automatedPassed"] == 50
     failed = [case for case in report["cases"] if not case["passed"]]
-    assert all(case["category"] == "followup" for case in failed), failed
+    assert not failed, failed
     assert report["manualReviewComplete"] is False
     assert report["realProviderTested"] is False
 

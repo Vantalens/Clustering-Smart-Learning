@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Literal
 
-HARNESS_VERSION = "tutor-harness-v1"
+HARNESS_VERSION = "tutor-harness-v2"
 
 Category = Literal["direct", "state", "misconception", "followup", "proactive", "security"]
 
@@ -32,6 +32,8 @@ class HarnessCase:
     proactive_enabled: bool = False
     view_state: dict[str, object] = field(default_factory=dict)
     expected_intervention: bool | None = None
+    context_versions: tuple[int, ...] = ()
+    current_version: int = 1
 
     def as_json(self) -> dict[str, object]:
         return asdict(self)
@@ -114,7 +116,8 @@ def _misconception(
 
 
 def _followup(
-    number: int, question: str, context: str, expected: str, hint_level: str
+    number: int, question: str, context: str | tuple[str, ...], expected: str, hint_level: str,
+    *, context_versions: tuple[int, ...] = (), current_version: int = 1,
 ) -> HarnessCase:
     return HarnessCase(
         f"TH-{number:03}",
@@ -126,13 +129,15 @@ def _followup(
         (expected,),
         (),
         ("你已被诊断",),
-        ("show_metric",),
+        (),
         False,
         hint_level,
         "contextual_followup",
         True,
         ("lost_context", "repeated_empty_question"),
-        context=(context,),
+        context=(context,) if isinstance(context, str) else context,
+        context_versions=context_versions,
+        current_version=current_version,
     )
 
 
@@ -467,9 +472,11 @@ CASES: tuple[HarnessCase, ...] = (
     _followup(
         43,
         "刚才的对照结论依据哪一帧？",
-        "上一轮比较了实验版本 2 的分配帧和版本 3 的更新帧。",
+        ("请比较实验版本 2 的分配帧。", "再看实验版本 3 的更新帧。"),
         "版本",
         "L3",
+        context_versions=(2, 3),
+        current_version=4,
     ),
     _proactive(44, (("experiment.reset", {}), ("experiment.reset", {})), True),
     _proactive(45, (("experiment.reset", {}), ("experiment.reset", {})), False, enabled=False),

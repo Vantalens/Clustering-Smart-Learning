@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
@@ -31,9 +32,11 @@ from ..persistence.schema import (
 )
 from .planner import (
     LLMProvider,
+    PriorTurnContext,
     ProviderDraft,
     ReviewedSnippet,
     StubProvider,
+    followup_lead,
     plan_action,
     plan_facts,
     validate_draft,
@@ -225,6 +228,25 @@ class TutorService:
                 if conversation["status"] != "active":
                     raise ExperimentServiceError("CONVERSATION_CLOSED", "对话已结束。", 409)
                 anchor = self._anchor(connection, user_id, conversation["session_id"], request)
+                context_ids = (
+                    connection.execute(
+                        select(tutor_turns.c.id)
+                        .where(
+                            and_(
+                                tutor_turns.c.user_id == user_id,
+                                tutor_turns.c.conversation_id == request.conversation_id,
+                                tutor_turns.c.experiment_id == UUID(anchor["experimentId"]),
+                                tutor_turns.c.status == "completed",
+                                tutor_turns.c.completed_at.is_not(None),
+                            )
+                        )
+                        .order_by(tutor_turns.c.completed_at.desc(), tutor_turns.c.id.desc())
+                        .limit(3)
+                    )
+                    .scalars()
+                    .all()
+                )
+                anchor["contextTurnIds"] = [str(prior_id) for prior_id in reversed(context_ids)]
                 turn_id = uuid4()
                 response = {"turnId": str(turn_id), "status": "queued"}
                 connection.execute(
@@ -303,16 +325,70 @@ class TutorService:
             ReviewedSnippet(row["id"], row["title"], row["body"], row["version"]) for row in rows
         )
 
+    @staticmethod
+    def _prior_context(connection, turn) -> tuple[PriorTurnContext, ...]:
+        raw_ids = turn["snapshot_anchor"].get("contextTurnIds")
+        if not isinstance(raw_ids, list) or len(raw_ids) > 3:
+            return ()
+        try:
+            ids = [UUID(raw_id) for raw_id in raw_ids]
+        except (TypeError, ValueError, AttributeError):
+            return ()
+        if not ids or len(set(ids)) != len(ids):
+            return ()
+        rows = (
+            connection.execute(
+                select(
+                    tutor_turns.c.id,
+                    tutor_turns.c.student_message,
+                    tutor_turns.c.experiment_version,
+                    tutor_turns.c.frame_id,
+                ).where(
+                    and_(
+                        tutor_turns.c.id.in_(ids),
+                        tutor_turns.c.user_id == turn["user_id"],
+                        tutor_turns.c.conversation_id == turn["conversation_id"],
+                        tutor_turns.c.experiment_id == turn["experiment_id"],
+                        tutor_turns.c.status == "completed",
+                        tutor_turns.c.completed_at.is_not(None),
+                    )
+                )
+            )
+            .mappings()
+            .all()
+        )
+        by_id = {row["id"]: row for row in rows}
+        return tuple(
+            PriorTurnContext(
+                by_id[turn_id]["student_message"],
+                by_id[turn_id]["experiment_version"],
+                by_id[turn_id]["frame_id"],
+            )
+            for turn_id in ids
+            if turn_id in by_id
+        )
+
     def _compose_events(
         self, connection, turn
     ) -> tuple[list[dict[str, object]], str, str, TeachingAction | None]:
         anchor = turn["snapshot_anchor"]
         facts = plan_facts(anchor)
         snippets = self._reviewed_snippets(connection, anchor["knowledgeNodeId"])
+        prior_turns = self._prior_context(connection, turn)
         provider_name = self.provider.name
         try:
+            provider_draft = self.provider.compose(turn["student_message"], facts, snippets)
+            if isinstance(self.provider, StubProvider):
+                lead = followup_lead(
+                    turn["student_message"],
+                    prior_turns,
+                    turn["experiment_version"],
+                    turn["frame_id"],
+                )
+                if lead and not provider_draft.is_refusal:
+                    provider_draft = replace(provider_draft, text=f"{lead} {provider_draft.text}")
             draft = validate_draft(
-                self.provider.compose(turn["student_message"], facts, snippets), facts, snippets
+                provider_draft, facts, snippets
             )
             if provider_name != "stub":
                 # Future providers need an independent claim verifier before their text is shown.

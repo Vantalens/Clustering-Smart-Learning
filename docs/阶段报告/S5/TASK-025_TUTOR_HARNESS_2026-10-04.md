@@ -3,7 +3,7 @@
 日期：2026-10-04
 分支：`agent/task-025-tutor-harness`
 基线：`origin/main` 本地跟踪提交 `1461a49`（PR #13 合并提交）
-状态：本地实现及自动检查完成；独立教育评审、人工量表和候选验收未完成
+状态：2026-10-04 基线为 45/50；2026-10-07 的组合复核见文末。独立教育评审、人工量表和候选验收未完成
 
 ## 变更和影响面
 
@@ -33,4 +33,10 @@ python -m scripts.run_tutor_harness --output harness-report.json --export-cases 
 python -m pytest apps/api/tests/test_tutor_harness.py -q
 ```
 
-生成的 JSON 是本地评估输出，不是人工签署记录。`--fail-on-failures` 当前应返回非零，因为连续追问仍有 5 条未通过。
+生成的 JSON 是本地评估输出，不是人工签署记录。上述 2026-10-04 基线上，`--fail-on-failures` 返回非零，因为连续追问仍有 5 条未通过。
+
+## 2026-10-07：与 TASK-026 历史锚点组合复核
+
+在 PR #14 最新代码上合入有界历史锚点草稿，并将 TH-039～043 的上下文标注变为隔离数据库中同用户、对话、实验的已完成回合；TH-043 使用不同历史版本和帧 ID。Harness 不再无条件判失败，而是检查上一轮主题标记、跨版本帧 ID 和当前帧证据。版本升至 `tutor-harness-v2`，新增拒答不附带历史引导、未请求的连续追问不自动显示 SSE 指标的检查。显式询问 SSE 数值的状态题仍产生正确版本的 `show_metric`。
+
+本机组合运行 `python -m scripts.run_tutor_harness --fail-on-failures` 为 **50/50 自动通过、0 失败**；Tutor 与 Harness 定向 12 项通过，API 全量 **170 passed、4 skipped、覆盖率 93.39%**，Ruff、文档编号与差异检查通过。4 项跳过为本机无 PostgreSQL 服务的集成测试，其中新增一项真实库历史锚点检查须由 CI 执行。最终 Linux CI、非作者复现、真实 Provider 与人工教学量表仍须分别核验；自动 50/50 只证明这些合成可观察条件，不能证明五条回答在教学上已经充分。

@@ -23,6 +23,13 @@ class ReviewedSnippet:
 
 
 @dataclass(frozen=True, slots=True)
+class PriorTurnContext:
+    student_message: str
+    experiment_version: int
+    frame_id: UUID
+
+
+@dataclass(frozen=True, slots=True)
 class ProviderDraft:
     text: str
     used_fact_ids: tuple[str, ...]
@@ -85,6 +92,57 @@ class QianfanAdapter:
     ) -> ProviderDraft:
         del question, facts, snippets
         raise RuntimeError("千帆适配器尚未通过账号、配额、成本和事实校验验收。")
+
+
+def followup_lead(
+    question: str,
+    prior_turns: tuple[PriorTurnContext, ...],
+    current_version: int,
+    current_frame_id: UUID,
+) -> str:
+    """Refer to frozen turn metadata without promoting old text to current facts."""
+    if not prior_turns or not any(
+        phrase in question
+        for phrase in ("刚才", "上一轮", "之前", "那它", "还是不懂", "换一种说法", "完整答案")
+    ):
+        return ""
+    if "对照" in question and "帧" in question:
+        distinct_frames = dict.fromkeys(
+            (turn.experiment_version, turn.frame_id) for turn in prior_turns
+        )
+        references = "、".join(
+            f"版本 {version} 的帧 {frame_id}" for version, frame_id in distinct_frames
+        )
+        return (
+            f"本对话之前的回合分别锚定 {references}；本轮锚定版本 {current_version} "
+            f"的帧 {current_frame_id}。这些引用仅标识帧，不能单独证明对照结论。"
+        )
+    previous = prior_turns[-1]
+    topics = (
+        ("SSE", "SSE"),
+        ("双月形", "双月形数据"),
+        ("非凸", "非凸数据"),
+        ("最近中心", "最近中心分配"),
+        ("分配", "分配步骤"),
+    )
+    topic = next((label for keyword, label in topics if keyword in previous.student_message), None)
+    if previous.experiment_version != current_version or previous.frame_id != current_frame_id:
+        reference = (
+            f"上一轮锚定版本 {previous.experiment_version} 的帧 {previous.frame_id}；"
+            f"本轮锚定版本 {current_version} 的帧 {current_frame_id}。"
+            "旧帧数值不能当作当前数值。"
+        )
+    else:
+        reference = "本轮仍依据同一实验帧。"
+    if "完整答案" in question and topic == "SSE":
+        return (
+            f"接着上一轮关于SSE的问题：{reference}"
+            "完整解释需要比较前后帧的 SSE、中心或分配证据；"
+            "单个当前帧只能核验当前值，不能证明下降原因。"
+        )
+    if topic is None:
+        return f"接着上一轮的问题：{reference}"
+    return f"接着上一轮关于{topic}的问题：{reference}"
 
 
 def plan_facts(anchor: dict[str, object]) -> tuple[TutorFact, ...]:
@@ -159,6 +217,14 @@ def plan_action(
             }
         )
     if not any(fact.id == "sse" for fact in facts):
+        return None
+    asks_for_metric = (
+        "sse" in question.lower()
+        or "inertia" in question.lower()
+        or "惯量" in question
+    )
+    asks_to_view_value = any(phrase in question for phrase in ("多少", "显示", "查看", "当前值"))
+    if not asks_for_metric or not asks_to_view_value:
         return None
     return TeachingAction.model_validate(
         {
