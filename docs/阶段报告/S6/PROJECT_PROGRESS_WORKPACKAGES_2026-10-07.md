@@ -1,6 +1,6 @@
 # 聚类智学：2026-10-07 项目进展、任务拆分与下一步
 
-核对时间：2026-10-07（北京时间）。远端 `main` 为 `71b3038d1d511be857e42cf96db32b82d74b13b4`；[对应 CI 37455147017](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37455147017) 的 `api`、`postgres`、`web`、`e2e`、`e2e-postgres`、`docs`、`secret-scan` 七项作业成功。本报告以 Stub 和合成数据的本地发布候选为目标；正式上线、真实学习者研究与独立签署另行验收。
+核对时间：2026-10-07（北京时间）。远端 `main` 为 `a2ca330865e6a237b89ad0f53d99129aa3dcd87c`，已合入 PR #25；[对应 CI 37568910276](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37568910276) 的 `api`、`postgres`、`web`、`e2e`、`e2e-postgres`、`docs`、`secret-scan` 七项作业成功。本报告以 Stub 和合成数据的本地发布候选为目标；正式上线、真实学习者研究与独立签署另行验收。
 
 ## 1. 可核对的交付状态
 
@@ -12,7 +12,7 @@
 | Tutor、动作与观察 | 冻结帧、审核片段过滤、Stub、SSE、动作确认与拒绝、默认关闭的主动观察；[#14](https://github.com/Vantalens/Clustering-Smart-Learning/pull/14) 已更新到 `d6908bd5`，仍开放 | 安全修复同步后的七项 CI 已通过；人工教学量表、真实千帆、浏览器动作 E2E 与独立复核仍缺 |
 | 学习证据与研究治理 | 本人掌握投影及复习列表；研究授权默认关闭、撤回、删除请求登记、仅合成账号匿名导出 | 课程内容和评分来源审核、挑战/无辅助测评、删除执行与双人复核、真实导出保存期限/审批条件待定 |
 
-PR #14 的 TASK-026 组合修复已提交：本地合成 Harness 50/50，API 170 passed、4 skipped、覆盖率 93.39%；Ruff、文档编号和差异检查通过。[CI 37566139753](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37566139753) 的 `postgres` 为 10 passed，包含 JSONB 历史锚点测试；另五项作业成功。`web` 在 `pnpm audit` 检出 [GHSA-wq5f-xc86-pv6w](https://github.com/advisories/GHSA-wq5f-xc86-pv6w) 后提前失败，后续 Web 检查没有执行。[独立安全修复 PR #25](https://github.com/Vantalens/Clustering-Smart-Learning/pull/25) 已提交，锁文件仅升级 sharp 与配套 @img 包；本地冻结安装、审计、31 项 Web 测试、lint、类型与构建通过，[CI 37566937709](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37566937709) 七项全绿。PR #14 已同步同一安全修复到新 SHA `d6908bd5`，[CI 37567275012](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37567275012) 也七项全绿。详见 [TASK-038 sharp 报告](./TASK-038_SHARP_SECURITY_2026-10-07.md)；本地 50/50 不等于人工教育质量达标。
+PR #14 的 TASK-026 组合修复已提交：本地合成 Harness 50/50，API 170 passed、4 skipped、覆盖率 93.39%；Ruff、文档编号和差异检查通过。[CI 37566139753](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37566139753) 的 `postgres` 为 10 passed，包含 JSONB 历史锚点测试；另五项作业成功。`web` 在 `pnpm audit` 检出 [GHSA-wq5f-xc86-pv6w](https://github.com/advisories/GHSA-wq5f-xc86-pv6w) 后提前失败，后续 Web 检查没有执行。[独立安全修复 PR #25](https://github.com/Vantalens/Clustering-Smart-Learning/pull/25) 已合入 `main`（`a2ca330`），锁文件仅升级 sharp 与配套 @img 包；本地冻结安装、审计、31 项 Web 测试、lint、类型与构建通过，[CI 37566937709](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37566937709) 七项全绿。PR #14 已同步同一安全修复到新 SHA `d6908bd5`，[CI 37567275012](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37567275012) 也七项全绿。详见 [TASK-038 sharp 报告](./TASK-038_SHARP_SECURITY_2026-10-07.md)；本地 50/50 不等于人工教育质量达标。
 
 按完整需求验收口径，15 项 REQ 仍为 **0 done、13 in_progress、2 todo**。REQ-010 挑战和 REQ-013 申报证据为 `todo`。31 项 TEST 已有计划映射，不表示 31 项发布候选测试完成。
 
@@ -35,8 +35,8 @@ PR #14 的 TASK-026 组合修复已提交：本地合成 Harness 50/50，API 170
 
 | 顺序 | 关联任务 | 单次 PR 边界 | 合并前证据与依赖 |
 |---|---|---|---|
-| 1 | TASK-038 | PR #25 独立修复 `sharp` 传递依赖的高危公告 | 获批的 sharp 配套锁文件、本地冻结安装、审计、Web 检查和七项 CI 已通过；待 Owner 合入 `main` |
-| 2 | TASK-025/026 | 收口 PR #14 的历史锚点、追问 Harness、拒答与 PostgreSQL 测试 | `d6908bd5` 的七项 CI 已成功；PR #25 先合入主线，人工教学量表继续独立记录 |
+| 1 | TASK-038 | PR #25 独立修复 `sharp` 传递依赖的高危公告 | 获批的 sharp 配套锁文件、本地冻结安装、审计、Web 检查和七项 CI 已通过；已由 Owner 合入 `main`，合并后七项 CI 成功 |
+| 2 | TASK-025/026 | 收口 PR #14 的历史锚点、追问 Harness、拒答与 PostgreSQL 测试 | `d6908bd5` 的七项 CI 已成功；PR #25 已入主线，人工教学量表继续独立记录 |
 | 3 | TASK-038 | 合成数据的带数据备份、迁移、回滚和恢复演练脚本及记录格式 | 使用专用临时数据库，核对 checksum、RTO/RPO 和 TEST-021；不能在已有数据的库执行 |
 | 4 | TASK-037/038 | 候选 HTTPS、限流、跨设备恢复、断网补传和故障注入的配置与 E2E | 与第 3 包分开审查；以候选环境和 TEST-020/023 记录为准 |
 | 5 | TASK-042/043 | 24 例教师审核表与非作者数学复核结果的版本化登记 | 审核结果进入库前须有逐例签署；`pending_review` 不因程序核验通过而自动升级 |
@@ -46,7 +46,7 @@ PR #14 的 TASK-026 组合修复已提交：本地合成 Harness 50/50，API 170
 
 ## 3. 接下来的开发顺序和门禁
 
-1. PR #25 与 PR #14 的最终 SHA 各有七项 CI 全绿；待 Owner 先合入安全修复，再审查 PR #14 的 Tutor 实际差异并合入。人工教育评分单列。
+1. PR #25 已合入 `main` 且合并后七项 CI 全绿；PR #14 开发分支七项 CI 全绿，待 Owner 审查 Tutor 实际差异并合入。人工教育评分单列。
 2. 并行建立候选环境的带数据恢复、安全、500 点性能与 TEST-022 非作者复现证据；冻结配置、种子、硬件和计时方法。
 3. 教师逐例审核后，才接入对照学生路径、挑战和无辅助测评。真实千帆保持功能开关关闭，未取得账号与成本/事实校验前不声称实接通过。
 4. 逐项核对 31 项 TEST、核心 E2E、REV-001/002、隐私与回滚记录。签署未完成时只交付候选材料，不创建 RC Tag。
