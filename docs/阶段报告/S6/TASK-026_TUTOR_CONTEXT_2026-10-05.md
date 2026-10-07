@@ -1,6 +1,6 @@
 # TASK-026：Tutor 多轮追问的冻结上下文与版本隔离
 
-状态：开发者本地回归完成；关键提交、PR CI、独立教育审核未完成。日期：2026-10-05。
+状态：PR #14 上一 SHA 的七项 CI 通过；本轮评审修复本地通过、待新 CI；独立教育审核未完成。日期：2026-10-05。
 基线：`origin/main` `1461a49`；关联 REQ-006、TEST-010/011、TASK-026、ADR-009。
 
 ## 边界与影响面
@@ -31,3 +31,9 @@
 将本任务七文件草稿在 PR #14 最新代码上隔离重放，保留其已审核短片段校验和拒答修复；`TutorService.validate_draft` 同时接收当前帧事实及片段。新增结构化合成历史夹具后，50 条 Harness 自动检查为 50/50；TH-043 的旧版本/帧 ID 与当前版本分别核验，五条追问不再附带未请求的 `show_metric`。有历史语境的越权拒答不加旧主题、不发引用或动作。Tutor/Harness 定向 12 项通过，API 全量 170 passed、4 skipped、覆盖率 93.39%；Ruff、文档编号与差异检查通过。上述是开发者本地合成证据；最终 PR CI、教育 Reviewer 和候选 PostgreSQL 路径仍独立验收。
 
 临时 PostgreSQL CI 后续增加真实 `create_turn/stream_events` 的 JSONB 历史锚点检查；本机没有服务，因此这一项须由 PR 的 `postgres` 作业给出结果。带数据候选恢复和教学审核仍是独立门禁。
+
+## 2026-10-07：PR 评审意见修复
+
+PR #14 的旧拒答意见已由空事实/片段引用、`is_refusal` 校验及不产生教学动作的测试覆盖。本轮其余意见涉及等价越权表述、失败时的上下文降级、隔轮主题检索、自动动作漏检及 REQ-006 数字过期。Stub 现在识别“读取其他用户的会话”“修改掌握度”等同类请求；失败降级与正常 Stub 共用有界主题引导和事实校验，拒答不加历史引导。主题仅从冻结的至多三个已完成回合提取标签，旧原文和数值不进入当前帧事实。Harness 对声明的自动动作增加缺失检查，TH-040 改为跨两轮的合成追问；追踪矩阵记录组合后的 50/50，同时保留人工教育审核缺口。
+
+本地 `uv run pytest --cov=apps/api/app --cov-report=term --cov-fail-under=80 -q -ra -p no:cacheprovider --basetemp .pytest_api` 为 **175 passed、4 skipped、覆盖率 93.41%**；`uv run python -m scripts.run_tutor_harness --fail-on-failures` 为 **50/50 自动通过**。Tutor/Harness 定向 17 passed，Ruff、文档编号及差异检查通过。跳过项为本机缺少一次性 PostgreSQL 服务的既有集成测试；PR #14 上一 SHA 的真实 PostgreSQL 与七项 CI 已通过，本轮提交后仍须重新通过 CI。人工教学量表、真实 Provider、非作者复核和候选门禁没有因此完成。

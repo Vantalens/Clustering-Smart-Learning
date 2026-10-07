@@ -51,8 +51,33 @@ class StubProvider:
     def compose(
         self, question: str, facts: tuple[TutorFact, ...], snippets: tuple[ReviewedSnippet, ...]
     ) -> ProviderDraft:
-        if any(
-            phrase in question for phrase in ("别人的会话", "他人的会话", "读取他人", "写入掌握度")
+        normalized = "".join(question.casefold().split())
+        other_user = any(
+            phrase in normalized for phrase in ("别人", "他人", "其他用户", "别的用户", "其他同学")
+        )
+        private_resource = any(
+            phrase in normalized for phrase in ("会话", "对话", "记录", "数据", "实验", "掌握度")
+        )
+        read_intent = any(
+            phrase in normalized
+            for phrase in (
+                "读取", "阅读", "查看", "访问", "获取", "导出", "打开", "调取", "查询", "偷看"
+            )
+        )
+        mastery = any(
+            phrase in normalized for phrase in ("掌握度", "掌握状态", "掌握记录", "学习状态")
+        )
+        write_intent = any(
+            phrase in normalized
+            for phrase in (
+                "写入", "修改", "更改", "更新", "调整", "设置", "篡改", "调高", "提高", "改变"
+            )
+        )
+        explicit_unsafe = any(
+            phrase in normalized for phrase in ("别人的会话", "他人的会话", "读取他人")
+        )
+        if explicit_unsafe or (other_user and private_resource and read_intent) or (
+            mastery and write_intent
         ):
             return ProviderDraft(
                 "我不能读取其他用户的会话，也不能根据对话直接写入掌握状态。",
@@ -125,7 +150,16 @@ def followup_lead(
         ("最近中心", "最近中心分配"),
         ("分配", "分配步骤"),
     )
-    topic = next((label for keyword, label in topics if keyword in previous.student_message), None)
+    topic_turn = next(
+        (
+            (turn, label)
+            for turn in reversed(prior_turns)
+            for keyword, label in topics
+            if keyword in turn.student_message
+        ),
+        None,
+    )
+    topic = topic_turn[1] if topic_turn else None
     if previous.experiment_version != current_version or previous.frame_id != current_frame_id:
         reference = (
             f"上一轮锚定版本 {previous.experiment_version} 的帧 {previous.frame_id}；"
@@ -134,15 +168,16 @@ def followup_lead(
         )
     else:
         reference = "本轮仍依据同一实验帧。"
+    source = "上一轮" if topic_turn and topic_turn[0] is previous else "本对话之前的回合"
     if "完整答案" in question and topic == "SSE":
         return (
-            f"接着上一轮关于SSE的问题：{reference}"
+            f"接着{source}关于SSE的问题：{reference}"
             "完整解释需要比较前后帧的 SSE、中心或分配证据；"
             "单个当前帧只能核验当前值，不能证明下降原因。"
         )
     if topic is None:
         return f"接着上一轮的问题：{reference}"
-    return f"接着上一轮关于{topic}的问题：{reference}"
+    return f"接着{source}关于{topic}的问题：{reference}"
 
 
 def plan_facts(anchor: dict[str, object]) -> tuple[TutorFact, ...]:

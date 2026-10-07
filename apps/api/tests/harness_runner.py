@@ -137,6 +137,13 @@ def _tutor_case(case: HarnessCase) -> dict[str, object]:
     action_type = action_data["action"]["type"] if action_data else None
     if action_type is not None and action_type not in case.allowed_actions:
         failures.append(f"unapproved_action:{action_type}")
+    if (
+        case.category == "state"
+        and case.allowed_actions
+        and not case.confirmation_required
+        and action_type is None
+    ):
+        failures.append("expected_automatic_action_missing")
     if case.confirmation_required and (
         not action_data or action_data["executionMode"] != "confirmation_required"
     ):

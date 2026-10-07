@@ -376,20 +376,24 @@ class TutorService:
         snippets = self._reviewed_snippets(connection, anchor["knowledgeNodeId"])
         prior_turns = self._prior_context(connection, turn)
         provider_name = self.provider.name
+
+        def bounded_stub(draft: ProviderDraft) -> ProviderDraft:
+            lead = followup_lead(
+                turn["student_message"],
+                prior_turns,
+                turn["experiment_version"],
+                turn["frame_id"],
+            )
+            if lead and not draft.is_refusal:
+                draft = replace(draft, text=f"{lead} {draft.text}")
+            return validate_draft(draft, facts, snippets)
+
         try:
             provider_draft = self.provider.compose(turn["student_message"], facts, snippets)
             if isinstance(self.provider, StubProvider):
-                lead = followup_lead(
-                    turn["student_message"],
-                    prior_turns,
-                    turn["experiment_version"],
-                    turn["frame_id"],
-                )
-                if lead and not provider_draft.is_refusal:
-                    provider_draft = replace(provider_draft, text=f"{lead} {provider_draft.text}")
-            draft = validate_draft(
-                provider_draft, facts, snippets
-            )
+                draft = bounded_stub(provider_draft)
+            else:
+                draft = validate_draft(provider_draft, facts, snippets)
             if provider_name != "stub":
                 # Future providers need an independent claim verifier before their text is shown.
                 provider_name = "stub-fallback"
@@ -399,7 +403,7 @@ class TutorService:
         except Exception:
             # A provider failure must not expose a traceback or leave a queued turn forever.
             provider_name = "stub-fallback"
-            draft = StubProvider().compose(turn["student_message"], facts, snippets)
+            draft = bounded_stub(StubProvider().compose(turn["student_message"], facts, snippets))
         action = (
             plan_action(anchor, facts, turn["student_message"]) if draft.used_fact_ids else None
         )

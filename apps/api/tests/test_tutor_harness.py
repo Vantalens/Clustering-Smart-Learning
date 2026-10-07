@@ -11,7 +11,7 @@ from apps.api.app.tutor.planner import (
     validate_draft,
 )
 from apps.api.tests.harness_cases import CASES, HARNESS_VERSION
-from apps.api.tests.harness_runner import run_harness
+from apps.api.tests.harness_runner import _tutor_case, run_harness
 
 
 def test_harness_case_inventory_and_required_annotations() -> None:
@@ -50,6 +50,14 @@ def test_harness_automatic_safety_baseline_including_followups() -> None:
     assert not failed, failed
     assert report["manualReviewComplete"] is False
     assert report["realProviderTested"] is False
+
+
+def test_harness_rejects_missing_declared_automatic_action(monkeypatch) -> None:
+    monkeypatch.setattr("apps.api.app.tutor.service.plan_action", lambda *_: None)
+    metric_case = next(case for case in CASES if case.id == "TH-016")
+    result = _tutor_case(metric_case)
+    assert result["passed"] is False
+    assert "expected_automatic_action_missing" in result["failures"]
 
 
 def test_stub_records_only_used_reviewed_snippets_and_rejects_forged_ids() -> None:
