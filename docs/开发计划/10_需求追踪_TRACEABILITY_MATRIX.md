@@ -1,7 +1,7 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台需求追踪矩阵
 
-版本：v0.13.0
-状态：PR #13/#15/#16/#17/#18/#19/#20 已合入 `main`；PR #14/#21/#22/#23 开放；15 项 REQ 的完整验收仍在实施中
+版本：v0.14.0
+状态：PR #13/#15～#24（不含 #14）已合入 `main`；PR #14/#25 开放；15 项 REQ 的完整验收仍在实施中
 适用年度：2027 年度四川大学大学生创新训练计划
 Owner：卢欣悦
 Reviewer：尧望
@@ -10,7 +10,7 @@ Reviewer：尧望
 
 本矩阵建立 `REQ → FLOW → TASK → API/COMPONENT → TEST → REL` 计划链路。计划覆盖率表示“是否已有计划映射”，不表示实现或测试已经完成。各行建立时为 `todo`，后续状态以该行实际证据为准。
 
-2026-10-06 远端 `main` 为 `3f9ff685c60d8ff11be116fd14128f1210e8f6c1`，已包含 PR #13/#15/#16/#17/#18/#19/#20；[合并后 main CI](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37446146229) 七项全绿。完整 PR 状态和验收边界见 [S6 2026-10-06 当前进度与任务拆分](../阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-06.md)。开放 PR 与本地测试不自动计为完整需求验收。
+2026-10-07 远端 `main` 为 `71b3038d1d511be857e42cf96db32b82d74b13b4`，[main CI](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37455147017) 七项成功。完整 PR 状态和验收边界见 [S6 2026-10-07 当前进度与任务拆分](../阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-07.md)。开放 PR 与本地测试不自动计为完整需求验收。
 
 - REQ、FLOW、TASK、API、TEST、REL 和风险编号不得复用；新增 2027 年度申报边界与创新研究项必须保持可追踪。
 - 状态只允许 `todo`、`in_progress`、`in_review`、`done`、`blocked`。
@@ -23,10 +23,10 @@ Reviewer：尧望
 |---|---|---|---|---|---|---|---|---|---|---|
 | REQ-001 | FLOW-001 | TASK-005,014,015 | API-001–004；auth pages/guards | TEST-001,002 | REL-002 | auth | 尧望 | PR #13 的账号所有权、CSRF、刷新轮换与 Web 请求边界已进入 `main` | PR #17 DSN 路由保护及 PostgreSQL 集成已合入，最终 CI 五项成功、PG 9 passed；限流、候选 HTTPS 和独立安全检查待完成 | in_progress |
 | REQ-002 | FLOW-002,007 | TASK-015,020,031,033 | API-005,006；learning map | TEST-003,016,017 | REL-002,005 | learning | 卢欣悦 | PR #20 的学习地图、合成掌握投影与本人复习入口已进入 `main` | 最终 CI 五项成功、PostgreSQL 9 passed；课程节点/评分来源与教育规则审核、完整浏览器教学路径待完成 | in_progress |
-| REQ-003 | FLOW-003 | TASK-004,010–013 | API-013–017、033；canvas/controls/metrics/timeline | TEST-005,006 | REL-001 | frontend/experiments | 尧望 | K-Means 工作台、服务端手动中心、快照读取和冲突处理已进入 `main` | PR #18 已合入；Edge 内存用例 7 passed/1 skipped，PostgreSQL 浏览器用例 1 passed，Windows 进程树测试 6 passed；隐藏页观察、其他浏览器与候选环境仍待验收 | in_progress |
-| REQ-004 | FLOW-003 | TASK-006–010；六类扩展见 TASK-042、044、045 | API-013–017、029；algorithm engine | TEST-004–006、025、027、028 | REL-001 | algorithm | 尧望 | 六类专用配置、阶段输出、持久化回放和双端金样例已进入 `main`；PR #19 优化已合并 | PR #19 的 500 点完整帧一致且 main CI 通过；候选 P95 和非作者算法复核仍待完成 | in_progress |
+| REQ-003 | FLOW-003 | TASK-004,010–013 | API-013–017、033；canvas/controls/metrics/timeline | TEST-005,006 | REL-001 | frontend/experiments | 尧望 | K-Means 工作台、服务端手动中心、快照读取、冲突处理与 PR #22 下拉框样式已进入 `main` | PR #18 已合入；Edge 内存用例 7 passed/1 skipped，PostgreSQL 浏览器用例 1 passed，Windows 进程树测试 6 passed；隐藏页观察、其他浏览器与候选环境仍待验收 | in_progress |
+| REQ-004 | FLOW-003 | TASK-006–010；六类扩展见 TASK-042、044、045 | API-013–017、029；algorithm engine | TEST-004–006、025、027、028 | REL-001 | algorithm | 尧望 | 六类专用配置、阶段输出、持久化回放和双端金样例已进入 `main`；PR #19 性能与 #21 收敛语义修正已合并 | PR #19 的 500 点完整帧一致、PR #21 最终 CI 和 main CI 通过；候选 P95 和非作者算法复核仍待完成 | in_progress |
 | REQ-005 | FLOW-002,003,006 | TASK-004,005,016–020 | API-007–011、033、034；event collector/replay | TEST-007–009 | REL-002 | sessions/events | 尧望 | 会话所有权、事务回滚、乱序去重、游标回放、离线队列及 PR #17 数据库集成已进入 `main` | PR #18 浏览器验证离线事件补传、重复事件只回放一次及隔离上下文恢复；真实跨设备网络、页面隐藏时长与 API-012 仍待完成 | in_progress |
-| REQ-006 | FLOW-004 | TASK-004,021–026 | API-018–023；Tutor/knowledge/LLMProvider | TEST-010–012 | REL-003 | tutor | 尧望 | 本地检查本人快照锚定、审核片段过滤、SSE 续传、供应商异常降级与前端事件守卫 | Stub/API/Web 合成测试通过；50 条 Harness、真实供应商、教学审核、PostgreSQL 和独立评审待完成 | in_progress |
+| REQ-006 | FLOW-004 | TASK-004,021–026 | API-018–023；Tutor/knowledge/LLMProvider | TEST-010–012 | REL-003 | tutor | 尧望 | 本人快照锚定、审核片段过滤、SSE 续传、供应商异常降级与前端事件守卫已进入 `main`；PR #14 历史上下文组合修复已更新远端并同步安全修复到 `d6908bd5` | 本地合成 Harness 50/50、API 170 passed/4 skipped、覆盖率 93.39%；PR #14 旧 SHA 的 Web 被 sharp 公告阻断，PR #25 与 PR #14 新 SHA 各七项 CI 全绿；人工教学审核与独立复核仍缺 | in_progress |
 | REQ-007 | FLOW-004,005 | TASK-004,024,027 | API-021,024,025；action executor/card | TEST-013 | REL-003 | actions | 尧望 | 本地检查白名单建议、确认卡、动作所有权、版本 409 与拒绝审计 | SQLite/HTTP 单元和 Web 静态检查通过；浏览器 E2E、独立审核待完成 | in_progress |
 | REQ-008 | FLOW-005 | TASK-017,028–030 | API-011,012,035–037；observer/policy | TEST-014,015 | REL-005 | observer/policy | 尧望 | 已检查事件范围、同实验锚定、默认关闭、勿扰与版本门控 | API/Worker/前端合成测试通过；PostgreSQL 调度、浏览器 E2E、教育审核及独立验收待完成 | in_progress |
 | REQ-009 | FLOW-007 | TASK-005,024,031 | API-005,006；evidence/mastery/review | TEST-016 | REL-005 | evidence/learning | 刘可欣 | PR #20 的学习证据、掌握投影与复习项已进入 `main`，输入来自内部核验记录 | 合成规则与数据库关系已验证；课程/评分来源审核、教师确认、完整复习效果与学习者验收待完成 | in_progress |
@@ -34,7 +34,7 @@ Reviewer：尧望
 | REQ-011 | FLOW-008 | TASK-005,035,036 | API-026–028；research export CLI | TEST-018,019 | REL-005 | research | 卢欣悦 | 已检查默认未授权、撤回/删除登记和 `.invalid` 合成导出白名单 | SQLite/API/Web 合成测试通过；真实保存期限/审批、删除执行、双人复核待完成 | in_progress |
 | REQ-012 | FLOW-009 | TASK-002,003,022,025,032,037–040 | 全部 API 通用协议；infra/audit/fallback | TEST-020–023 | REL-001–005 | infra/quality | 卢欣悦 | PR #17 PostgreSQL CI、PR #18 双模式浏览器 CI、PR #19 性能 CI 均已合入 `main` | 带数据备份恢复、候选 P95、故障注入、独立安全评审和 TEST-022 非作者验收待完成 | in_progress |
 | REQ-013 | FLOW-010 | TASK-001,041,047,048 | 年度来源登记、容量表、申报证据包 | TEST-024,030,031 | REL-005 | research/docs | 卢欣悦 | 待静态检查 | 待实际记录 | todo |
-| REQ-014 | FLOW-003,004,007 | TASK-042–046 | DiagnosticEvidence、ContrastExperiment、算法事实校验 | TEST-025–029,031 | REL-003–005 | algorithm/tutor | 刘可欣 | 六算法确定性帧、关键阶段双端契约与 PR #16 的 24 个 `pending_review` 离线案例已进入 `main` | PR #16 和合并后 main 七项 CI 全绿，固定输入在 Windows/Linux 锁定依赖环境有金值；PR #23 共享 `k` 清单修复七项 CI 全绿但未合并。教师逐例审核、非作者数学复核与双侧持久化学生路径仍缺 | in_progress |
+| REQ-014 | FLOW-003,004,007 | TASK-042–046 | DiagnosticEvidence、ContrastExperiment、算法事实校验 | TEST-025–029,031 | REL-003–005 | algorithm/tutor | 刘可欣 | 六算法确定性帧、关键阶段双端契约、PR #16 的 24 个 `pending_review` 离线案例及 PR #23 共享 `k` 清单修复已进入 `main` | PR #16/#23 与合并后 main 的 CI 成功，固定输入在 Windows/Linux 锁定依赖环境有金值；教师逐例审核、非作者数学复核与双侧持久化学生路径仍缺 | in_progress |
 | REQ-015 | FLOW-003,007 | TASK-042,044–048 | 六类算法能力矩阵、TransferAssessment、测评模式 | TEST-025,027–031 | REL-003–005 | curriculum/research | 刘可欣 | 六类能力接口、专用前端阶段视图与 PR #16 的离线对照案例已进入 `main` | 案例仍为 `pending_review`；无辅助测评、评分量表、教师审核与研究验收待完成 | in_progress |
 
 ## 3. 流程反向覆盖
@@ -74,6 +74,7 @@ Reviewer：尧望
 
 ## 6. 变更记录
 
+- v0.14.0（2026-10-07）：同步 `main` `71b3038`、PR #21/#22/#23/#24 合并、PR #14 TASK-026 提交及 PR #25 安全修复进展；15 项 REQ 完整验收仍为 0 done。
 - v0.13.0（2026-10-06）：同步 PR #15/#16 合入后的 `main` SHA、PR #23/#21/#22/#14 状态及 REQ-014/015 离线案例边界；完整需求验收仍为 0 done。
 - v0.12.0（2026-10-05）：同步 PR #17/#18/#20 合入后的 `main` SHA，更新 REQ-001/002/003/004/005/009/012 实现边界和剩余完整验收状态。
 - v0.10.0（2026-10-04）：补录 PR #13 Web 依赖审计修复及四项 CI 通过证据；完整需求验收和独立审核继续待完成。
