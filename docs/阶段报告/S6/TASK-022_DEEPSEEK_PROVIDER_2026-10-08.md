@@ -27,3 +27,7 @@
 - 本分支变更尚待关键代码提交确认、PR、CI、Owner 合并；本报告不预填远端验收结论。
 
 官方接口核对见 [ADR-015](../../开发计划/25_架构决策_ADR-015_DeepSeek提供方.md)。
+
+## 交付补录（2026-10-08）
+
+上述“尚待”记录保留为提交前快照。用户确认后，提交 `2dc9b46d20b4b849be6040b1333d4d63db348a46` 创建 [PR #28](https://github.com/Vantalens/Clustering-Smart-Learning/pull/28)；[分支 CI 37774865360](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37774865360) 的七项作业全部通过。Codex 代码评审完成且无未解决线程；Copilot 因配额未执行评审，不记作独立签署。Owner 授权合并后，PR #28 以 `97dfb7b36040729ea01f9727e79133cb9f4a9132` 进入 `main`；[合并后 main CI 37776026288](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37776026288) 七项全部通过。真实 DeepSeek、外部数据处理、跨进程预算、教学量表、候选环境和 REV-001/002、TEST-022 仍按上节保持开放。
