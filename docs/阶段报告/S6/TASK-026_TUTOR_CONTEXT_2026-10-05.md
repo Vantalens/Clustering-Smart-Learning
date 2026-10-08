@@ -1,6 +1,6 @@
 # TASK-026：Tutor 多轮追问的冻结上下文与版本隔离
 
-状态：PR #14 上一 SHA 的七项 CI 通过；本轮评审修复本地通过、待新 CI；独立教育审核未完成。日期：2026-10-05。
+状态：PR #14 `cfddd61` 的七项 CI 通过；新一轮评审修复本地通过、待提交与新 CI；独立教育审核未完成。日期：2026-10-08。
 基线：`origin/main` `1461a49`；关联 REQ-006、TEST-010/011、TASK-026、ADR-009。
 
 ## 边界与影响面
@@ -37,3 +37,9 @@
 PR #14 的旧拒答意见已由空事实/片段引用、`is_refusal` 校验及不产生教学动作的测试覆盖。本轮其余意见涉及等价越权表述、失败时的上下文降级、隔轮主题检索、自动动作漏检及 REQ-006 数字过期。Stub 现在识别“读取其他用户的会话”“修改掌握度”等同类请求；失败降级与正常 Stub 共用有界主题引导和事实校验，拒答不加历史引导。主题仅从冻结的至多三个已完成回合提取标签，旧原文和数值不进入当前帧事实。Harness 对声明的自动动作增加缺失检查，TH-040 改为跨两轮的合成追问；追踪矩阵记录组合后的 50/50，同时保留人工教育审核缺口。
 
 本地 `uv run pytest --cov=apps/api/app --cov-report=term --cov-fail-under=80 -q -ra -p no:cacheprovider --basetemp .pytest_api` 为 **175 passed、4 skipped、覆盖率 93.41%**；`uv run python -m scripts.run_tutor_harness --fail-on-failures` 为 **50/50 自动通过**。Tutor/Harness 定向 17 passed，Ruff、文档编号及差异检查通过。跳过项为本机缺少一次性 PostgreSQL 服务的既有集成测试；PR #14 上一 SHA 的真实 PostgreSQL 与七项 CI 已通过，本轮提交后仍须重新通过 CI。人工教学量表、真实 Provider、非作者复核和候选门禁没有因此完成。
+
+## 2026-10-08：高亮目标与掌握规则评审修复
+
+PR #14 后续评审发现，`mastery + 更新` 的词共现会把“掌握度是如何更新的？”误判为直接改写请求；Stub 对任何“高亮点”请求一律拒绝，也挡住了当前实验中的 `p1`。本轮按 ADR-009 先收紧契约：把点 ID 冻结到本人 Turn 锚点，显式高亮仅接受一个可解析且存在的目标；旧锚点、未知或混合目标拒绝且不调用 Provider。有效目标由服务端发出 `highlight_points` 自动动作，Web 在当前 K-Means 快照中复核版本与点 ID 后标示画布。实验版本在 Turn 创建后变化时不发动作；直接改写掌握度仍拒绝，询问规则时只说明平台的确定性证据规则，不把对话当作掌握证据。新增 TEST-013 的持久化浏览器路径，待 CI 的 PostgreSQL 作业执行。
+
+开发者本地：API **183 passed、4 skipped，覆盖率 93.38%**；Tutor/Harness 定向 **25 passed**，合成 Harness **50/50**。Web **31 passed**，lint、类型检查与生产构建通过；Playwright 发现新增的持久化 TEST-013 共 2 项，本机没有一次性 PostgreSQL 服务，浏览器路径须以新 CI 为准。Ruff、文档编号和差异检查通过。上述证据不代表人工教育审核、真实 Provider 或发布候选签署完成。

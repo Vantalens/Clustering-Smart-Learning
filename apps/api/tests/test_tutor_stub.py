@@ -630,6 +630,105 @@ def test_tutor_refusal_does_not_cite_facts_or_create_actions(context, question: 
     assert not any(event["type"] == "teaching_action" for event in events)
 
 
+@pytest.mark.parametrize(
+    "question",
+    (
+        "掌握度是如何更新的？",
+        "请解释掌握度如何更新。",
+        "如何修改掌握度的计算规则？",
+    ),
+)
+def test_conceptual_mastery_question_is_not_refused(context, question: str) -> None:
+    service, owner, _, session_id, experiment_id = context
+    conversation_id = UUID(
+        service.create_conversation(owner, CreateConversationRequest(session_id=session_id))["id"]
+    )
+    turn_id = UUID(service.create_turn(owner, CreateTurnRequest(
+        conversation_id=conversation_id,
+        student_message=question,
+        experiment_id=experiment_id,
+        experiment_version=1,
+    ), "mastery-rule-question")["turnId"])
+    events = service.stream_events(owner, turn_id)
+    answer = "".join(event["data"]["text"] for event in events if event["type"] == "text_delta")
+    assert "不能读取其他用户的会话" not in answer
+    assert "至少需要两个不同来源、两类证据" in answer
+    assert "当前实验帧可核验" in answer
+    assert not any(event["type"] == "teaching_action" for event in events)
+
+
+@pytest.mark.parametrize(
+    ("question", "expected_point", "legacy_anchor"),
+    (
+        ("请高亮点 p1。", "p1", False),
+        ("请高亮不存在的点 p999。", None, False),
+        ("请高亮点 p1 和点 p999。", None, False),
+        ("请高亮点 p1。", None, True),
+    ),
+)
+def test_highlight_only_uses_frozen_existing_point(
+    context, question: str, expected_point: str | None, legacy_anchor: bool
+) -> None:
+    service, owner, _, session_id, experiment_id = context
+    conversation_id = UUID(
+        service.create_conversation(owner, CreateConversationRequest(session_id=session_id))["id"]
+    )
+    turn_id = UUID(service.create_turn(owner, CreateTurnRequest(
+        conversation_id=conversation_id,
+        student_message=question,
+        experiment_id=experiment_id,
+        experiment_version=1,
+    ), "highlight-target")["turnId"])
+    if legacy_anchor:
+        with service.engine.begin() as connection:
+            anchor = connection.execute(
+                select(tutor_turns.c.snapshot_anchor).where(tutor_turns.c.id == turn_id)
+            ).scalar_one()
+            anchor.pop("pointIds")
+            connection.execute(
+                update(tutor_turns).where(tutor_turns.c.id == turn_id).values(
+                    snapshot_anchor=anchor
+                )
+            )
+    events = service.stream_events(owner, turn_id)
+    actions = [event["data"]["action"] for event in events if event["type"] == "teaching_action"]
+    answer = "".join(event["data"]["text"] for event in events if event["type"] == "text_delta")
+    if expected_point is None:
+        assert actions == []
+        assert "无法核验" in answer
+        assert not any(event["type"] == "citation" for event in events)
+    else:
+        assert len(actions) == 1
+        assert actions[0]["executionMode"] == "automatic"
+        assert actions[0]["action"] == {"type": "highlight_points", "pointIds": [expected_point]}
+        with service.engine.connect() as connection:
+            assert connection.execute(
+                select(teaching_actions.c.status).where(
+                    teaching_actions.c.id == UUID(actions[0]["actionId"])
+                )
+            ).scalar_one() == "confirmed"
+
+
+def test_highlight_does_not_issue_action_after_experiment_version_changes(context) -> None:
+    service, owner, _, session_id, experiment_id = context
+    conversation_id = UUID(
+        service.create_conversation(owner, CreateConversationRequest(session_id=session_id))["id"]
+    )
+    turn_id = UUID(service.create_turn(owner, CreateTurnRequest(
+        conversation_id=conversation_id,
+        student_message="请高亮点 p1。",
+        experiment_id=experiment_id,
+        experiment_version=1,
+    ), "stale-highlight")["turnId"])
+    PersistentExperimentStore(service.engine).step(
+        owner, ExperimentStepRequest(experiment_id=experiment_id, expected_version=1),
+        "step-before-highlight",
+    )
+    assert not any(
+        event["type"] == "teaching_action" for event in service.stream_events(owner, turn_id)
+    )
+
+
 def test_followup_refusal_does_not_add_prior_topic_or_action(context) -> None:
     service, owner, _, session_id, experiment_id = context
     conversation_id = UUID(

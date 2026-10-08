@@ -243,6 +243,8 @@ export function TutorPanel({ sessionId, activityBlocked, onActionConfirmed }: {
             [turn.id]: [...(current[turn.id] ?? []), event.data.title ?? event.data.sourceId],
           }));
         } else if (event.type === "teaching_action") {
+          if (event.data.action.executionMode === "automatic" &&
+              event.data.action.action.type === "highlight_points") onActionConfirmed(event.data.action);
           setActions((current) => current.some((item) => item.action.actionId === event.data.action.actionId)
             ? current : [...current, {
               action: event.data.action,
@@ -395,7 +397,9 @@ export function TutorPanel({ sessionId, activityBlocked, onActionConfirmed }: {
       <strong>{card.action.executionMode === "confirmation_required" ? "参数建议" : "辅助显示"}</strong>
       {card.action.action.type === "suggest_parameter" ?
         <p>建议将 {card.action.action.name} 设为 {String(card.action.action.value)}。{card.action.action.reason}</p> :
-        <p>显示当前帧指标：{card.action.action.type === "show_metric" ? card.action.action.metric : card.action.action.type}</p>}
+        card.action.action.type === "highlight_points" ?
+          <p>高亮目标：点 {card.action.action.pointIds.join("、")}（仅当前实验版本）。</p> :
+          <p>显示当前帧指标：{card.action.action.type === "show_metric" ? card.action.action.metric : card.action.action.type}</p>}
       {card.action.executionMode === "confirmation_required" && card.status === "pending" && <div>
         <button type="button" onClick={() => void decide(card, true)}>确认到参数草稿</button>
         <button type="button" onClick={() => void decide(card, false)}>暂不采用</button>

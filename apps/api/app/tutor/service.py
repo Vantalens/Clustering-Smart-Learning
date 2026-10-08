@@ -39,6 +39,7 @@ from .planner import (
     followup_lead,
     plan_action,
     plan_facts,
+    requested_highlight_point,
     validate_draft,
 )
 
@@ -193,6 +194,7 @@ class TutorService:
             "algorithm": row["algorithm"],
             "configuration": row["configuration"],
             "pointCount": len(row["dataset"]["points"]),
+            "pointIds": [point["id"] for point in row["dataset"]["points"]],
             "frameId": frame["frameId"],
             "payload": frame["payload"],
             "knowledgeNodeId": session.knowledge_node_id,
@@ -388,26 +390,55 @@ class TutorService:
                 draft = replace(draft, text=f"{lead} {draft.text}")
             return validate_draft(draft, facts, snippets)
 
-        try:
-            provider_draft = self.provider.compose(turn["student_message"], facts, snippets)
-            if isinstance(self.provider, StubProvider):
-                draft = bounded_stub(provider_draft)
-            else:
-                draft = validate_draft(provider_draft, facts, snippets)
-            if provider_name != "stub":
-                # Future providers need an independent claim verifier before their text is shown.
+        highlight_point = requested_highlight_point(turn["student_message"])
+        point_ids = anchor.get("pointIds")
+        invalid_highlight = highlight_point is not None and (
+            not highlight_point
+            or anchor.get("algorithm") != "kmeans"
+            or not isinstance(point_ids, list)
+            or highlight_point not in point_ids
+        )
+        if invalid_highlight:
+            provider_name = "stub"
+            draft = ProviderDraft(
+                "当前实验无法核验你指定的点，因此不能创建高亮动作。", (), is_refusal=True
+            )
+        else:
+            try:
+                provider_draft = self.provider.compose(turn["student_message"], facts, snippets)
+                if isinstance(self.provider, StubProvider):
+                    draft = bounded_stub(provider_draft)
+                else:
+                    draft = validate_draft(provider_draft, facts, snippets)
+                if provider_name != "stub":
+                    # Future providers need independent claim checks before display.
+                    provider_name = "stub-fallback"
+                    draft = ProviderDraft(
+                        "当前回答未通过事实核对。请先查看实验帧或继续运行后重试。", ()
+                    )
+            except Exception:
+                # A provider failure must not expose a traceback or leave a queued turn forever.
                 provider_name = "stub-fallback"
-                draft = ProviderDraft(
-                    "当前回答未通过事实核对。请先查看实验帧或继续运行后重试。", ()
+                draft = bounded_stub(
+                    StubProvider().compose(turn["student_message"], facts, snippets)
                 )
-        except Exception:
-            # A provider failure must not expose a traceback or leave a queued turn forever.
-            provider_name = "stub-fallback"
-            draft = bounded_stub(StubProvider().compose(turn["student_message"], facts, snippets))
         action = (
             plan_action(anchor, facts, turn["student_message"]) if draft.used_fact_ids else None
         )
+        if action is not None:
+            current_version = connection.execute(
+                select(experiments.c.current_version).where(
+                    and_(
+                        experiments.c.id == turn["experiment_id"],
+                        experiments.c.user_id == turn["user_id"],
+                    )
+                ).with_for_update()
+            ).scalar_one_or_none()
+            if current_version is not None and current_version != turn["experiment_version"]:
+                action = None
         assistant_text = draft.text
+        if action is not None and action.action.type == "highlight_points":
+            assistant_text += f" 已在当前实验数据集中核验点 {highlight_point}，画布将标示该点。"
         if action is not None and action.execution_mode == "confirmation_required":
             assistant_text += " 你可以确认建议，再决定是否把它应用到实验参数草稿。"
         emitted: list[dict[str, object]] = []
