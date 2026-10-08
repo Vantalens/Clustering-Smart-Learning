@@ -70,7 +70,7 @@
 - 前端和后端锁文件已生成并在本机执行冻结安装；历史审计结果不代表当前依赖状态。PR #25 修复 sharp 公告，PR #27 升级 Next.js 16.3.8 处理 [GHSA-cjq9-62q9-8jv4](https://github.com/advisories/GHSA-cjq9-62q9-8jv4)；PR #14 最终 Web CI 审计无已知漏洞。pytest 已按 Owner 确认升级至 9.0.3；后续新公告仍须按最终锁文件持续审计。
 - 当前项目采用 `main-only` 分支模型；K-Means 阶段通过 PR #8 合入（`06f6c28`），Owner 文档审计通过 PR #10 合入（`805bc17`），两条任务分支均已删除；PR #8 的实现提交为 `c6e26ca`，review 修复为 `7c05f6a`。
 - 浏览器真实路由、API 健康接口和 Worker 启动入口已在本机验证；隔离临时目录已连续复现两次，尚未执行真正独立机器复现。
-- 性能、覆盖率、可用性、RTO/RPO 和教学效果均为目标或待实测项，不是当前结果。
+- API 覆盖率已有最终分支 CI 的 93.43% 实测；候选 500 点 P95、可用性、RTO/RPO 和教学效果仍缺相应验收证据。
 - Docker Compose 配置可解析；已完成 API 镜像构建及真实容器 HTTP 验证（健康检查、成功闭环、422、404、409），验证后已关闭容器。
 - Vitest native config loader 和 FastAPI TestClient 产生现有弃用类警告，均为非阻断项；本任务不通过依赖或配置扩展顺带处理。
 
