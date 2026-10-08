@@ -32,12 +32,39 @@ from .research.router import router as research_router
 from .research.service import ResearchService
 from .sessions.router import router as sessions_router
 from .sessions.service import SessionService
+from .tutor.deepseek import DeepSeekAdapter
+from .tutor.planner import LLMProvider, StubProvider
 from .tutor.router import router as tutor_router
 from .tutor.service import TutorService
 
 
 def _persistence_mode() -> str:
     return os.environ.get("PERSISTENCE_MODE", "memory")
+
+
+def _tutor_provider(app_env: str) -> LLMProvider:
+    mode = os.environ.get("TUTOR_PROVIDER", "stub")
+    if mode == "stub":
+        return StubProvider()
+    if mode != "deepseek":
+        raise RuntimeError("TUTOR_PROVIDER must be stub or deepseek")
+    if app_env != "local" or os.environ.get("DEEPSEEK_SYNTHETIC_ONLY") != "1":
+        raise RuntimeError("DeepSeek is limited to local synthetic tests until privacy review")
+    try:
+        raw_user_ids = os.environ.get("DEEPSEEK_TEST_USER_IDS", "")
+        user_ids = [part.strip() for part in raw_user_ids.split(",") if part.strip()]
+        if not user_ids or len(user_ids) > 10 or len(user_ids) != len(set(user_ids)):
+            raise ValueError("DeepSeek test users must be an explicit small allowlist")
+        return DeepSeekAdapter(
+            os.environ.get("DEEPSEEK_API_KEY", ""),
+            model=os.environ.get("DEEPSEEK_MODEL", "deepseek-flash"),
+            timeout_seconds=float(os.environ.get("DEEPSEEK_TIMEOUT_SECONDS", "10")),
+            max_output_tokens=int(os.environ.get("DEEPSEEK_MAX_OUTPUT_TOKENS", "256")),
+            test_user_ids=frozenset(UUID(value) for value in user_ids),
+            test_call_limit=int(os.environ.get("DEEPSEEK_TEST_CALL_LIMIT", "1")),
+        )
+    except ValueError as error:
+        raise RuntimeError("Invalid DeepSeek configuration") from error
 
 
 @asynccontextmanager
@@ -79,7 +106,7 @@ async def lifespan(application: FastAPI):
             application.state.persistence_engine = engine
             application.state.persistent_experiments = PersistentExperimentStore(engine)
             application.state.session_service = SessionService(engine)
-            application.state.tutor_service = TutorService(engine)
+            application.state.tutor_service = TutorService(engine, _tutor_provider(app_env))
             application.state.research_service = ResearchService(
                 engine,
                 consent_enabled=(
@@ -187,7 +214,11 @@ async def api_metadata():
         "service": "clustering-smart-learning-api",
         "version": "0.1.0",
         "persistence_mode": _persistence_mode(),
-        "ai_tutor": "stub" if _persistence_mode() == "postgres" else "disabled",
+        "ai_tutor": (
+            os.environ.get("TUTOR_PROVIDER", "stub")
+            if _persistence_mode() == "postgres"
+            else "disabled"
+        ),
     }
 
 

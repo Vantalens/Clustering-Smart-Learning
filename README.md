@@ -1,13 +1,14 @@
 # 聚类智学
 
-认知驱动的聚类算法智能教学与可视化实验平台。`main` 已通过 [PR #13](https://github.com/Vantalens/Clustering-Smart-Learning/pull/13) 合入六算法、账号持久化、实验工作台和 Tutor Stub；发布候选验收尚未完成。
+认知驱动的聚类算法智能教学与可视化实验平台。`main` 已交付六算法、账号持久化、实验工作台和 Tutor Stub；发布候选验收尚未完成。
 
 ## 当前状态
 
 - 已验证的 K-Means 后端里程碑：PR #8 合并提交 `06f6c28`；Owner 文档审计已通过 PR #10 合入（`805bc17`），其后续记录更新通过 PR #11 合入（`a152a1a`）。当前工作基线以 `main` 最新提交为准。
-- 当前阶段：PR #13 已由 Owner 合入 `main`（`1461a49`），四项 PR CI 与合并后 `main` CI 通过。学习证据与复习投影正在独立短期分支开发；当前分工、证据与未通过门禁见[项目进度](docs/开发计划/progress.md)。
+- 当前基线：`main` 为 `f09bf26`，已合入进度与分工 [PR #26](https://github.com/Vantalens/Clustering-Smart-Learning/pull/26)；[合并后七项 CI](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37741490707) 成功。完整需求验收与独立签署仍开放；当前分工和证据见[项目进度](docs/开发计划/progress.md)。
 - 内存模式仅用于隔离测试与本地演示。候选模式要求 PostgreSQL、迁移版本、账号鉴权和 HTTPS 站点来源；当前没有 PostgreSQL 候选验收记录。
-- AI Tutor 当前仅有确定性 Stub；千帆开关关闭，实际教育内容与 50 条 Harness 尚未验收。
+- AI Tutor 默认使用确定性 Stub；外部提供方方向已改为 DeepSeek，真实账号、隐私与教学审核前保持关闭。50 条合成 Harness 已自动通过，人工教育审核尚未完成。
+- `TUTOR_PROVIDER=deepseek` 仅允许在 `APP_ENV=local`、`DEEPSEEK_SYNTHETIC_ONLY=1`、服务端密钥与明确的 `DEEPSEEK_TEST_USER_IDS` 白名单齐备时用于 `.invalid` 测试账号；单进程调用次数由 `DEEPSEEK_TEST_CALL_LIMIT` 限制，其余账号仍用 Stub。操作方须确认测试问题确为合成内容；当前不向真实学习者发送问题，详见[ADR-015](docs/开发计划/25_架构决策_ADR-015_DeepSeek提供方.md)。
 - 行为观察 Worker 默认由 `OBSERVER_ENABLED=false` 禁用；只有显式开启、持久化模式和用户本人开启提示后才可能生成候选。
 
 ## 目录

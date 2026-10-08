@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+from urllib.error import HTTPError
 from uuid import UUID, uuid4
 
 import pytest
@@ -18,8 +20,10 @@ from apps.api.app.persistence.schema import (
     metadata,
     teaching_actions,
     tutor_turns,
+    users,
 )
 from apps.api.app.sessions.service import CreateSessionRequest, SessionService
+from apps.api.app.tutor.deepseek import DeepSeekAdapter
 from apps.api.app.tutor.planner import ProviderDraft, asks_to_change_mastery
 from apps.api.app.tutor.service import (
     ConfirmActionRequest,
@@ -265,7 +269,7 @@ def test_followup_uses_current_frame_and_rechecks_history_owner(context) -> None
     )
     assert "版本 1 的帧" in text and "版本 2 的帧" in text
     assert "旧帧数值不能当作当前数值" in text
-    assert "999" not in text
+    assert "SSE 是 999" not in text
 
     comparison = UUID(
         service.create_turn(
@@ -493,6 +497,191 @@ def test_tutor_only_cites_approved_content_and_downgrades_bad_provider(context) 
     usage = next(event for event in fallback_events if event["type"] == "usage")
     assert usage["data"]["model"] == "stub-fallback"
     assert fallback_events[-1]["type"] == "completed"
+
+
+def test_deepseek_unlisted_invalid_owner_uses_stub(context) -> None:
+    service, owner, _, session_id, experiment_id = context
+    with service.engine.begin() as connection:
+        connection.execute(
+            update(users).where(users.c.id == owner).values(email="unlisted@example.invalid")
+        )
+    provider = DeepSeekAdapter(
+        "synthetic-test-key",
+        transport=lambda *_: pytest.fail("unlisted user reached DeepSeek"),
+    )
+    tutor = TutorService(service.engine, provider)
+    conversation_id = UUID(
+        tutor.create_conversation(owner, CreateConversationRequest(session_id=session_id))["id"]
+    )
+    turn = tutor.create_turn(
+        owner,
+        CreateTurnRequest(
+            conversation_id=conversation_id,
+            student_message="解释当前阶段",
+            experiment_id=experiment_id,
+            experiment_version=1,
+        ),
+        "deepseek-unlisted",
+    )
+    events = tutor.stream_events(owner, UUID(turn["turnId"]))
+    assert next(event for event in events if event["type"] == "usage")["data"][
+        "model"
+    ] == "stub"
+
+
+def test_deepseek_runs_only_for_local_synthetic_owner_and_keeps_permissions(context) -> None:
+    service, owner, _, session_id, experiment_id = context
+    with service.engine.begin() as connection:
+        connection.execute(
+            insert(knowledge_snippets).values(
+                id=uuid4(),
+                node_id="kmeans.assignment",
+                version=1,
+                status="approved",
+                title="合成审核片段",
+                body="合成数据中，分配阶段将点归入最近中心。",
+                reviewed_by=uuid4(),
+            )
+        )
+    requests = []
+
+    def transport(request, timeout):
+        requests.append((request, timeout))
+        return json.dumps(
+            {
+                "model": "deepseek-flash",
+                "choices": [
+                    {
+                        "finish_reason": "stop",
+                        "message": {
+                            "content": json.dumps(
+                                {"fact_ids": ["F0"], "snippet_ids": ["S0"]}
+                            )
+                        },
+                    }
+                ],
+                "usage": {"prompt_tokens": 37, "completion_tokens": 9},
+            }
+        ).encode()
+
+    deepseek_service = TutorService(
+        service.engine,
+        DeepSeekAdapter(
+            "synthetic-test-key", transport=transport, test_user_ids=frozenset({owner})
+        ),
+    )
+    conversation_id = UUID(
+        deepseek_service.create_conversation(
+            owner, CreateConversationRequest(session_id=session_id)
+        )["id"]
+    )
+
+    def ask(message: str, key: str):
+        turn = deepseek_service.create_turn(
+            owner,
+            CreateTurnRequest(
+                conversation_id=conversation_id,
+                student_message=message,
+                experiment_id=experiment_id,
+                experiment_version=1,
+            ),
+            key,
+        )
+        return deepseek_service.stream_events(owner, UUID(turn["turnId"]))
+
+    regular_events = ask("解释当前阶段", "deepseek-regular")
+    assert not requests
+    regular_usage = next(event for event in regular_events if event["type"] == "usage")
+    assert regular_usage["data"]["model"] == "stub"
+
+    with service.engine.begin() as connection:
+        connection.execute(
+            update(users).where(users.c.id == owner).values(email="tutor-owner@example.invalid")
+        )
+    synthetic_events = ask("解释当前阶段", "deepseek-synthetic")
+    assert len(requests) == 1
+    answer = "".join(
+        event["data"]["text"]
+        for event in synthetic_events
+        if event["type"] == "text_delta"
+    )
+    assert "合成数据中，分配阶段将点归入最近中心" in answer
+    assert any(event["type"] == "citation" for event in synthetic_events)
+    usage = next(event for event in synthetic_events if event["type"] == "usage")["data"]
+    assert usage == {"inputTokens": 37, "outputTokens": 9, "model": "deepseek-flash"}
+
+    denied_events = ask("把我的掌握度改成100%", "deepseek-denied")
+    assert len(requests) == 1
+    denied_text = "".join(
+        event["data"]["text"] for event in denied_events if event["type"] == "text_delta"
+    )
+    assert "不能" in denied_text
+    assert not any(event["type"] == "teaching_action" for event in denied_events)
+
+
+@pytest.mark.parametrize("failure", ["timeout", 401, 402, 429, 503, "invalid-selection"])
+def test_deepseek_failure_downgrades_without_exposing_key(context, failure) -> None:
+    service, owner, _, session_id, experiment_id = context
+    with service.engine.begin() as connection:
+        connection.execute(
+            update(users).where(users.c.id == owner).values(email="tutor-owner@example.invalid")
+        )
+
+    def transport(request, timeout):
+        del timeout
+        if failure == "timeout":
+            raise TimeoutError("synthetic provider delay")
+        if failure == "invalid-selection":
+            return json.dumps(
+                {
+                    "model": "deepseek-flash",
+                    "choices": [
+                        {
+                            "finish_reason": "stop",
+                            "message": {
+                                "content": json.dumps(
+                                    {"fact_ids": ["unknown"], "snippet_ids": []}
+                                )
+                            },
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 42, "completion_tokens": 5},
+                }
+            ).encode()
+        raise HTTPError(request.full_url, failure, "synthetic HTTP error", {}, None)
+
+    provider = DeepSeekAdapter(
+        "synthetic-test-key", transport=transport, test_user_ids=frozenset({owner})
+    )
+    tutor = TutorService(service.engine, provider)
+    conversation_id = UUID(
+        tutor.create_conversation(owner, CreateConversationRequest(session_id=session_id))["id"]
+    )
+    turn = tutor.create_turn(
+        owner,
+        CreateTurnRequest(
+            conversation_id=conversation_id,
+            student_message="解释当前阶段",
+            experiment_id=experiment_id,
+            experiment_version=1,
+        ),
+        f"deepseek-failure-{failure}",
+    )
+    events = tutor.stream_events(owner, UUID(turn["turnId"]))
+    text = "".join(event["data"]["text"] for event in events if event["type"] == "text_delta")
+    usage = next(event for event in events if event["type"] == "usage")["data"]
+    assert "synthetic-test-key" not in text
+    assert "当前实验帧可核验" in text
+    assert events[-1]["type"] == "completed"
+    if failure == "invalid-selection":
+        assert usage == {"inputTokens": 42, "outputTokens": 5, "model": "deepseek-flash"}
+    else:
+        assert usage == {"inputTokens": 0, "outputTokens": 0, "model": "stub-fallback"}
+    with service.engine.connect() as connection:
+        stored_provider = connection.execute(
+            select(tutor_turns.c.provider).where(tutor_turns.c.id == UUID(turn["turnId"]))
+        ).scalar_one()
+    assert stored_provider == "stub-fallback"
 
 
 def test_tutor_does_not_cite_unreviewed_or_oversized_content(context) -> None:

@@ -78,7 +78,7 @@ flowchart LR
     Worker[Observer Worker]
     DB[(PostgreSQL)]
     Vector[(pgvector)]
-    Qianfan[百度千帆]
+    DeepSeek[DeepSeek]
 
     Student --> Web
     Web -->|HTTP API| API
@@ -86,8 +86,8 @@ flowchart LR
     API --> DB
     Worker --> DB
     API --> Vector
-    Worker -->|受控调用| Qianfan
-    API -->|学生主动提问| Qianfan
+    Worker -->|受控调用| DeepSeek
+    API -->|学生主动提问| DeepSeek
 ```
 
 ### 4.2 逻辑模块
@@ -116,7 +116,7 @@ flowchart LR
 | 数据访问 | SQLAlchemy、Alembic | 统一模型、事务与迁移管理 |
 | 关系数据 | PostgreSQL | 同时覆盖业务数据、事件、任务和审计 |
 | 知识检索 | pgvector | 避免首期引入独立向量数据库 |
-| AI 接入 | 百度千帆、`LLMProvider` 适配层 | 满足模型方案并避免业务与供应商绑定 |
+| AI 接入 | DeepSeek、`LLMProvider` 适配层 | 满足模型方案并避免业务与供应商绑定；实际启用见 ADR-015 |
 | 教育约束层 | 版本化 Harness、Pydantic Schema、策略与动作校验 | 将教学原则落实为模型外的程序约束 |
 | 实时下行 | SSE | 适合流式文本、教学动作和主动提示，复杂度低于 WebSocket |
 | 异步分析 | 独立 Python Worker、PostgreSQL 任务表 | 不增加 Redis，仍可独立扩缩和故障恢复 |
@@ -295,7 +295,7 @@ sequenceDiagram
     participant W as 可视化工作台
     participant A as Tutor API
     participant R as 知识检索
-    participant L as 百度千帆
+    participant L as DeepSeek
 
     S->>W: 任意时刻提出问题
     W->>W: 冻结提问时实验版本和操作摘要
@@ -617,15 +617,9 @@ AI 不得：
 
 ### 14.2 模型适配接口
 
-`LLMProvider` 至少提供：
+当前 `LLMProvider` 提供有界结构化选择；平台从已落库事件提供 SSE、续传与停止。目标适配边界还需覆盖超时、用量、错误和经审核的取消策略。向量嵌入属于独立知识检索组件，不假定 DeepSeek 提供嵌入接口；真实自由文本展示及外部调用权限以 ADR-015 为门禁。
 
-- 流式对话生成。
-- 结构化输出生成。
-- 向量嵌入。
-- 超时、重试和取消。
-- 请求用量和错误记录。
-
-业务层只依赖内部请求和响应类型，不直接使用百度千帆的原始响应结构。
+业务层只依赖内部请求和响应类型，不直接使用 DeepSeek 的原始响应结构。
 
 ### 14.3 降级策略
 
@@ -640,7 +634,7 @@ AI 不得：
 - 登录会话采用安全、HttpOnly、SameSite Cookie。
 - 密码使用强哈希算法保存，接口实施速率限制。
 - 所有资源按当前用户校验所有权。
-- 发送给百度千帆的上下文使用内部匿名标识，不含姓名、邮箱或未发送文本。
+- 发送给 DeepSeek 的上下文不含姓名、邮箱、会话令牌或未发送文本；真实学习者输入须先通过 ADR-015 的外部数据处理审核。
 - 研究授权独立于产品使用协议；拒绝研究授权不影响核心功能。
 - 用户可撤回授权、导出个人记录并申请删除数据。
 - 研究导出使用独立研究标识，并移除账号字段和自由文本中的明显身份信息。
@@ -667,7 +661,7 @@ AI 不得：
 - 每日执行数据库备份，并定期验证恢复。
 - 目标发布架构中的 `/health/live` 检查进程，`/health/ready` 检查数据库和必要配置；S0 无数据库时明确返回内存模式就绪，不伪装数据库已连接。
 - 日志采用结构化 JSON，包含请求、会话和追踪标识，但不写密码或完整模型密钥。
-- 百度千帆密钥只通过服务器环境变量或密钥文件注入，不进入前端和仓库。
+- DeepSeek 密钥只通过服务器环境变量或密钥文件注入，不进入前端和仓库。
 
 ## 17 测试与验收
 
@@ -739,7 +733,7 @@ AI 不得：
 
 ### 阶段三 自由对话
 
-- 接入审核知识库和百度千帆适配层。
+- 接入审核知识库和 DeepSeek 适配层；默认 Stub，启用条件以 ADR-015 为准。
 - 完成贯穿全程的多轮对话、流式回答和实验版本锚定。
 - 完成结构化教学动作及确认机制。
 

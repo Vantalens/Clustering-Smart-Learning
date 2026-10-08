@@ -36,6 +36,9 @@ class ProviderDraft:
     used_fact_ids: tuple[str, ...]
     used_snippet_ids: tuple[UUID, ...] = ()
     is_refusal: bool = False
+    input_tokens: int = 0
+    output_tokens: int = 0
+    model: str | None = None
 
 
 class LLMProvider(Protocol):
@@ -166,16 +169,6 @@ class StubProvider:
             tuple(fact.id for fact in facts[:3]),
             (snippet.id,) if snippet else (),
         )
-
-
-class QianfanAdapter:
-    name = "qianfan"
-
-    def compose(
-        self, question: str, facts: tuple[TutorFact, ...], snippets: tuple[ReviewedSnippet, ...]
-    ) -> ProviderDraft:
-        del question, facts, snippets
-        raise RuntimeError("千帆适配器尚未通过账号、配额、成本和事实校验验收。")
 
 
 def followup_lead(

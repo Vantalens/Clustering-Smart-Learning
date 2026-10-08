@@ -1,6 +1,6 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台技术栈与架构
 
-版本：v0.3.0
+版本：v0.4.0
 状态：待评审
 适用年度：2027 年度四川大学大学生创新训练计划
 Owner：尧望
@@ -34,7 +34,7 @@ Reviewer：李子正
 | API | FastAPI 0.141.1、Pydantic 2.13.5 | 核心 | 已由 uv.lock 固定；Python 3.13.9 本地验证 | 异步 API、SSE 和结构化校验 |
 | 数据访问 | SQLAlchemy、Alembic | 核心 | 待锁定 | ORM、事务与迁移 |
 | 数据库 | PostgreSQL、pgvector | 核心 | 待镜像摘要固定 | 业务数据、任务、审计与审核知识检索 |
-| AI | 百度千帆 + 内部 `LLMProvider` | 后续可替换外部依赖 | S0 未启用；后续阶段再核验 API 版本 | 流式生成、结构化输出和嵌入 |
+| AI | DeepSeek + 内部 `LLMProvider` | 后续可替换外部依赖 | 默认 Stub；真实凭据、隐私和成本验收前不启用 | 受控结构化选择、SSE 回放和用量记录 |
 | 异步处理 | Python Worker + PostgreSQL 任务表 | 核心 | 随后端运行时固定 | 状态投影和行为分析 |
 | 测试 | Pytest 9.0.3、Vitest 5.0.1、RTL、Playwright | 开发 | Pytest/Vitest 已锁定；其余按任务引入 | 单元、组件、契约和端到端 |
 | 部署 | Docker Compose、Nginx | 核心 | 待镜像摘要固定 | 单机 Linux 部署与反向代理 |
@@ -53,7 +53,7 @@ flowchart LR
     Observe[Observer Worker]
     Data[(PostgreSQL and pgvector)]
     LLM[LLMProvider]
-    Qianfan[百度千帆]
+    DeepSeek[DeepSeek]
 
     Browser -->|versioned HTTP and SSE| API
     API --> Algo
@@ -61,7 +61,7 @@ flowchart LR
     API --> Data
     Observe --> Data
     Tutor -->|read only facts| Algo
-    Tutor --> LLM --> Qianfan
+    Tutor --> LLM --> DeepSeek
 ```
 
 模块依赖约束：
@@ -127,9 +127,9 @@ docs/                     计划 设计 证据
 
 ### ADR-005 可替换 LLMProvider
 
-- 背景：后续 Tutor 阶段可能接入百度千帆，但教学规则不能绑定供应商；S0 不调用外部模型。
+- 背景：后续 Tutor 阶段计划接入 DeepSeek，但教学规则不能绑定供应商；具体启用边界见 [ADR-015](./25_架构决策_ADR-015_DeepSeek提供方.md)。
 - 备选：业务直接调用供应商 SDK；统一适配层。
-- 决策：业务只依赖内部流式、结构化、嵌入、取消、用量和错误接口。
+- 决策：Tutor 业务只依赖内部受控生成端口；适配层处理结构化选择、超时、用量和错误，平台 SSE 由已落库事件回放。知识检索的向量嵌入单独选型，不假定 DeepSeek 提供嵌入接口。
 - 理由：供应商替换、测试桩和降级更清晰。
 - 后果：原始响应只保留在受控适配与审计层，不进入公共 API。
 - 回滚：若适配层无法覆盖特性，扩展内部契约并保留兼容测试，不允许旁路调用。
@@ -159,7 +159,7 @@ docs/                     计划 设计 证据
 
 配置优先级：安全密钥管理/宿主注入 > 环境专用配置 > 仓库默认配置。仓库只提交 `.env.example` 的变量名和无敏感默认值。
 
-首期环境变量至少包括：数据库连接、JWT/会话密钥、千帆凭据、模型/嵌入部署名、日志级别、公开站点地址、SSE 超时、Harness 策略/Prompt 版本、主动提示阈值和研究导出加密目标。最终名称在工程初始化 PR 中冻结。
+首期环境变量至少包括：数据库连接、会话密钥、DeepSeek 服务端凭据、模型名、Tutor 提供方开关与调用上限、日志级别、公开站点地址、SSE 超时、Harness 策略/Prompt 版本、主动提示阈值和研究导出加密目标。具体变量名以 `.env.example` 和实现为准。
 
 ## 6. 依赖和升级策略
 
@@ -180,6 +180,7 @@ docs/                     计划 设计 证据
 
 ## 8. 变更记录
 
+- v0.4.0（2026-10-08）：将 AI 提供方改为 DeepSeek，按 ADR-015 区分平台 SSE、受控生成和独立知识嵌入。
 - v0.3.0（2026-09-17）：固定实际 Web/API/测试版本，补充 S0 与目标架构边界及 main-only 交付决策。
 - v0.2.0（2026-09-12）：补充六类算法适配器、创新研究对象和 2027 年度申报边界。
 - v0.1.0（2026-09-11）：冻结首期技术路线和六项架构决策，精确版本等待工程初始化实证。

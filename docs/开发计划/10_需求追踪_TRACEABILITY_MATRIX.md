@@ -1,7 +1,7 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台需求追踪矩阵
 
-版本：v0.15.0
-状态：`main` 已含 PR #25/#27/#14；15 项 REQ 的完整验收仍在实施中
+版本：v0.15.1
+状态：`main` 已含 PR #25/#27/#14/#26；DeepSeek 方向变更在本分支验证中，15 项 REQ 的完整验收仍在实施中
 适用年度：2027 年度四川大学大学生创新训练计划
 Owner：卢欣悦
 Reviewer：尧望
@@ -10,7 +10,7 @@ Reviewer：尧望
 
 本矩阵建立 `REQ → FLOW → TASK → API/COMPONENT → TEST → REL` 计划链路。计划覆盖率表示“是否已有计划映射”，不表示实现或测试已经完成。各行建立时为 `todo`，后续状态以该行实际证据为准。
 
-2026-10-08 远端 `main` 为 `fc1d486b3641e997def9223a60462ce9815da49e`，已合入 PR #25/#27/#14；PR #14 [最终分支 CI](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37708714575) 七项成功。合并后主线 CI 须单独核验。完整 PR 状态和验收边界见 [S6 2026-10-08 当前进度与任务拆分](../阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-08.md)。合并及自动测试不自动计为完整需求验收。
+2026-10-08 远端 `main` 为 `f09bf261deda17cebb7fc83f72ed8bc0fbb8e6a8`，已合入 PR #25/#27/#14/#26；[main CI 37741490707](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37741490707) 七项成功。本分支将计划外部提供方从千帆改为 DeepSeek，仍以 Stub 为默认且未取得真实账号验收。完整需求及候选边界见 [S6 2026-10-08 当前进度与任务拆分](../阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-08.md)。合并及自动测试不自动计为完整需求验收。
 
 - REQ、FLOW、TASK、API、TEST、REL 和风险编号不得复用；新增 2027 年度申报边界与创新研究项必须保持可追踪。
 - 状态只允许 `todo`、`in_progress`、`in_review`、`done`、`blocked`。
@@ -26,7 +26,7 @@ Reviewer：尧望
 | REQ-003 | FLOW-003 | TASK-004,010–013 | API-013–017、033；canvas/controls/metrics/timeline | TEST-005,006 | REL-001 | frontend/experiments | 尧望 | K-Means 工作台、服务端手动中心、快照读取、冲突处理与 PR #22 下拉框样式已进入 `main` | PR #18 已合入；Edge 内存用例 7 passed/1 skipped，PostgreSQL 浏览器用例 1 passed，Windows 进程树测试 6 passed；隐藏页观察、其他浏览器与候选环境仍待验收 | in_progress |
 | REQ-004 | FLOW-003 | TASK-006–010；六类扩展见 TASK-042、044、045 | API-013–017、029；algorithm engine | TEST-004–006、025、027、028 | REL-001 | algorithm | 尧望 | 六类专用配置、阶段输出、持久化回放和双端金样例已进入 `main`；PR #19 性能与 #21 收敛语义修正已合并 | PR #19 的 500 点完整帧一致、PR #21 最终 CI 和 main CI 通过；候选 P95 和非作者算法复核仍待完成 | in_progress |
 | REQ-005 | FLOW-002,003,006 | TASK-004,005,016–020 | API-007–011、033、034；event collector/replay | TEST-007–009 | REL-002 | sessions/events | 尧望 | 会话所有权、事务回滚、乱序去重、游标回放、离线队列及 PR #17 数据库集成已进入 `main` | PR #18 浏览器验证离线事件补传、重复事件只回放一次及隔离上下文恢复；真实跨设备网络、页面隐藏时长与 API-012 仍待完成 | in_progress |
-| REQ-006 | FLOW-004 | TASK-004,021–026 | API-018–023；Tutor/knowledge/LLMProvider | TEST-010–012 | REL-003 | tutor | 尧望 | PR #14 的本人冻结帧与历史锚点、审核片段过滤、SSE 续传、失败降级、拒答和单点高亮约束已进入 `main` | 最终分支 CI 七项成功：API 198 passed/4 skipped、覆盖率 93.43%，PostgreSQL 10 passed；合成 Harness 50/50。人工教学量表、真实供应商、独立复核和候选环境仍缺 | in_progress |
+| REQ-006 | FLOW-004 | TASK-004,021–026 | API-018–023；Tutor/knowledge/LLMProvider | TEST-010–012 | REL-003 | tutor | 尧望 | PR #14 的本人冻结帧与历史锚点、审核片段过滤、SSE 续传、失败降级、拒答和单点高亮约束已进入 `main`；本分支按 ADR-015 将计划提供方改为 DeepSeek，并增加测试账号白名单和单进程调用限制 | 主线合成 Harness 50/50；本分支本地 API 218 passed/4 skipped、覆盖率 93.22%，DeepSeek 定向 20 passed；CI、人工教学量表、真实账号/总预算/隐私、独立复核和候选环境仍缺 | in_progress |
 | REQ-007 | FLOW-004,005 | TASK-004,024,027 | API-021,024,025；action executor/card | TEST-013 | REL-003 | actions | 尧望 | 白名单建议、确认卡、动作所有权、版本 409、拒绝审计及冻结单点高亮已进入 `main` | PR #14 最终分支 PostgreSQL 浏览器 2 项通过，其中 1 项覆盖 TEST-013 自动高亮；确认写入/重置、旧版本及超额动作仍缺完整浏览器验收，教育与权限独立审核待完成 | in_progress |
 | REQ-008 | FLOW-005 | TASK-017,028–030 | API-011,012,035–037；observer/policy | TEST-014,015 | REL-005 | observer/policy | 尧望 | 已检查事件范围、同实验锚定、默认关闭、勿扰与版本门控 | API/Worker/前端合成测试通过；PostgreSQL 调度、浏览器 E2E、教育审核及独立验收待完成 | in_progress |
 | REQ-009 | FLOW-007 | TASK-005,024,031 | API-005,006；evidence/mastery/review | TEST-016 | REL-005 | evidence/learning | 刘可欣 | PR #20 的学习证据、掌握投影与复习项已进入 `main`，输入来自内部核验记录 | 合成规则与数据库关系已验证；课程/评分来源审核、教师确认、完整复习效果与学习者验收待完成 | in_progress |
@@ -74,6 +74,7 @@ Reviewer：尧望
 
 ## 6. 变更记录
 
+- v0.15.1（2026-10-08）：核对 PR #26 合入 `main` `f09bf26` 与合并后七项 CI；REQ-006/TASK-022 的计划提供方改为 DeepSeek，真实调用与独立验收仍开放。
 - v0.15.0（2026-10-08）：同步 PR #27/#14 合入 `main` `fc1d486`、最终分支七项 CI、REQ-006/007/012 的实际证据及未完成门禁；完整需求验收仍为 0 done。
 - v0.14.1（2026-10-07）：将 PR #25 已合入 `main` `a2ca330` 和合并后七项 CI 同步到矩阵基线；PR #14 与完整需求验收仍开放。
 - v0.14.0（2026-10-07）：同步 `main` `71b3038`、PR #21/#22/#23/#24 合并、PR #14 TASK-026 提交及 PR #25 安全修复进展；15 项 REQ 完整验收仍为 0 done。

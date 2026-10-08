@@ -6,7 +6,7 @@ services:
     environment:
       APP_ENV: local
       PERSISTENCE_MODE: memory
-      AI_TUTOR_ENABLED: "false"
+      TUTOR_PROVIDER: stub
     ports:
       - "8000:8000"
   web:
