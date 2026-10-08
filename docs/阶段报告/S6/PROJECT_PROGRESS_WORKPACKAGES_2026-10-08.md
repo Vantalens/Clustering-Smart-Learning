@@ -12,7 +12,7 @@
 | 学习证据、对照与测评 | 本人掌握投影和复习列表；12 类误概念、24 个可程序核验的离线合成案例 | 案例全部仍为 `pending_review`；教师逐例审核、双侧持久化学生路径、挑战和无辅助测评 |
 | 观察与研究 | 语义事件观察和主动提示门控默认关闭；研究授权默认关闭，撤回、删除请求登记及 `.invalid` 合成账号伪名导出 | 保存期限和审批条件、删除执行与双人复核、真实导出授权及学习者研究 |
 
-[PR #14 最终分支 CI 37708714575](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37708714575) 七项成功：API **198 passed、4 skipped，覆盖率 93.43%**；一次性 PostgreSQL **10 passed**；持久化浏览器 **2 passed**；Web **31 passed**，依赖审计无已知漏洞；内存浏览器 **8 passed、1 skipped**。合成 Tutor Harness **50/50**，但 `manualReviewComplete=false`、`realProviderTested=false`。四项本地跳过的真实库测试由 CI 的 PostgreSQL 作业覆盖；CI 不替代候选环境或教学审核。
+[PR #14 最终分支 CI 37708714575](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37708714575) 七项成功：API **198 passed、4 skipped，覆盖率 93.43%**；一次性 PostgreSQL **10 passed**；持久化浏览器 **2 passed**，分别覆盖离线事件/回放与 TEST-013 的单点自动高亮，TEST-013 其余动作场景未因此完成；Web **31 passed**，依赖审计无已知漏洞；内存浏览器 **8 passed、1 skipped**。合成 Tutor Harness **50/50**，但 `manualReviewComplete=false`、`realProviderTested=false`。四项本地跳过的真实库测试由 CI 的 PostgreSQL 作业覆盖；CI 不替代候选环境或教学审核。
 
 按完整需求验收口径，15 项 REQ 仍为 **0 done、13 in_progress、2 todo**；REQ-010 挑战与 REQ-013 申报证据尚为 `todo`。31 项 TEST 已有计划映射，不代表 31 项候选验收完成。PR #26 是进度和门禁文档交付，不把开发合并追认为 REV-001/002、TEST-022 或 RC 签署。
 

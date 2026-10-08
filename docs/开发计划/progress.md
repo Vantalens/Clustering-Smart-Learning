@@ -36,7 +36,7 @@
 - PR #21/#23/#22 已于 2026-10-06 合入 `main`：分别修正算法收敛语义、跨算法共享 `k` 的审核清单和工作台下拉框样式。PR #24 合入当日进度快照。当时 `main` 为 `71b3038`，[main CI 37455147017](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37455147017) 七项成功；这些修复不替代算法、教学与候选环境的独立验收。
 - PR #25 已于 2026-10-07 合入 `main`（`a2ca330`）；[main CI 37568910276](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37568910276) 七项成功，修复 sharp 传递依赖公告。
 - PR #27 已于 2026-10-08 合入 `main`（`dfb11ac`），将 Next.js 限定升级至 16.3.8；[最终分支 CI 37707648810](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37707648810) 七项成功，Web 审计无已知漏洞。
-- PR #14 已于 2026-10-08 合入 `main`（`fc1d486`）；[最终分支 CI 37708714575](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37708714575) 七项成功，API 198 passed/4 skipped、覆盖率 93.43%，PostgreSQL 10 passed、持久化浏览器 2 passed、Web 31 passed。合成 Tutor Harness 50/50；教学审核、真实 Provider 与候选验收未完成。
+- PR #14 已于 2026-10-08 合入 `main`（`fc1d486`）；[最终分支 CI 37708714575](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37708714575) 七项成功，API 198 passed/4 skipped、覆盖率 93.43%，PostgreSQL 10 passed、持久化浏览器 2 passed（自动高亮 TEST-013 仅占其中 1 项）、Web 31 passed。合成 Tutor Harness 50/50；教学审核、真实 Provider 与候选验收未完成。
 
 ## In Progress
 
