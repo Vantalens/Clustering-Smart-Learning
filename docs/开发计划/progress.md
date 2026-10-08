@@ -1,9 +1,9 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台项目进度
 
-版本：v0.21.1
-状态：`main` 为 `a2ca330`，已包含 PR #25 安全修复；PR #14 开放，完整需求验收和独立 Reviewer 签署仍待完成
+版本：v0.22.0
+状态：`main` 为 `fc1d486`，已包含 PR #25/#27 安全修复及 PR #14 Tutor 组合；完整需求验收和独立 Reviewer 签署仍待完成
 适用年度：2027 年度四川大学大学生创新训练计划
-最后更新：2026-10-07
+最后更新：2026-10-08
 
 ## Done
 
@@ -34,14 +34,16 @@
 - PR #18 于 2026-10-05 合入 `main`，合并提交 `34b1d9d`；[CI 运行 37317011825](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37317011825) 七项全绿：内存 Edge 7 passed、1 skipped，PostgreSQL 浏览器 1 passed；dev 进程树 6 项测试通过。隐藏页时长、候选 HTTPS、带数据恢复和 P95 仍是独立门禁。
 - PR #15 已于 2026-10-05 合入 `main`，提交 `12ff28f`，记录当时的进度与任务映射。PR #16 于 2026-10-06 合入 `main`，合并提交 `3f9ff68`；[main CI 37446146229](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37446146229) 七项全绿。24 个合成案例目前只供离线程序核验，全部 `pending_review`，不代表教师审核或学生路径可用。
 - PR #21/#23/#22 已于 2026-10-06 合入 `main`：分别修正算法收敛语义、跨算法共享 `k` 的审核清单和工作台下拉框样式。PR #24 合入当日进度快照。当时 `main` 为 `71b3038`，[main CI 37455147017](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37455147017) 七项成功；这些修复不替代算法、教学与候选环境的独立验收。
-- PR #25 已于 2026-10-07 合入 `main`（`a2ca330`）；[main CI 37568910276](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37568910276) 七项成功，修复 sharp 传递依赖公告。PR #14 的最终开发分支 CI 也七项成功，但独立教学审核和 Owner 合并仍待完成。
+- PR #25 已于 2026-10-07 合入 `main`（`a2ca330`）；[main CI 37568910276](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37568910276) 七项成功，修复 sharp 传递依赖公告。
+- PR #27 已于 2026-10-08 合入 `main`（`dfb11ac`），将 Next.js 限定升级至 16.3.8；[最终分支 CI 37707648810](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37707648810) 七项成功，Web 审计无已知漏洞。
+- PR #14 已于 2026-10-08 合入 `main`（`fc1d486`）；[最终分支 CI 37708714575](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37708714575) 七项成功，API 198 passed/4 skipped、覆盖率 93.43%，PostgreSQL 10 passed、持久化浏览器 2 passed、Web 31 passed。合成 Tutor Harness 50/50；教学审核、真实 Provider 与候选验收未完成。
 
 ## In Progress
 
 - PR #13 已在 `main` 交付账号与 Cookie/CSRF、会话/事件/回放、Alembic 迁移、实验事务与六算法 API、K-Means 和五算法前端工作台、最近实验恢复以及离线语义事件队列。Tutor Stub 已增加会话、冻结帧、审核片段过滤、SSE 续传、停止/重生成、非 Stub 输出降级与受控动作确认卡；千帆仍关闭。研究模块新增默认关闭的授权、撤回、删除请求登记和仅限 `.invalid` 合成账号的伪名导出。Observer 新增同实验语义事件窗口、Worker 批处理、勿扰/版本/频率门控和默认关闭的 Web 提示。合并前 SQLite 隔离测试与内存模式下 API 114 项、Web 27 项通过，覆盖率 91.53%；迁移版本为 0004。这些是开发者本地证据，不代表 PostgreSQL 候选验收。
 - TASK-031 已随 PR #20 合入 `main`（`0e0d0d3`），提供本人学习证据与复习投影；当前规则限于内部核验数据，课程节点、评分来源和教育效果仍待独立审核。真实 PostgreSQL CI 已通过，但不替代带数据恢复或学习者验收。详见 [TASK-031 阶段报告](../阶段报告/S6/TASK-031_LEARNING_EVIDENCE_2026-10-04.md)。
 - `agent/task-011-kmeans-workbench`、`agent/task-044-density-hierarchy`、`agent/task-045-key-stage-algorithms` 仍保留独立源工作树供分模块审查。PR #13 的首个宽范围提交虽已合并，非作者模块审核及移除 Next 专用 lint 预设的覆盖影响仍需补录；不能追认作已签署。
-- 三种关键阶段算法的 Python 输出与 TypeScript 守卫使用冻结合成金样例；DBSCAN 和层次聚类有完整逐步帧。Tutor 目前只在持久化模式使用程序事实与 Stub；24 个离线案例虽已进入主线，教师审核与学生路径尚未完成。PR #14 的 TASK-026 组合修复已提交到远端，本地合成 Harness 50/50；首次 CI 六项通过，`web` 被主线传递依赖 sharp 公告阻断。已合入 `main` 的 PR #25 安全修复在合并前 [CI 37566937709](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37566937709) 七项全绿；PR #14 同步后 `d6908bd5` 的 [CI 37567275012](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37567275012) 也七项全绿。真实研究审批与无辅助测评尚未完成，故六算法教学闭环仍为在开发中。
+- 三种关键阶段算法的 Python 输出与 TypeScript 守卫使用冻结合成金样例；DBSCAN 和层次聚类有完整逐步帧。Tutor 在持久化模式使用当前帧事实、受限历史锚点、审核片段过滤与 Stub；24 个离线案例虽已进入主线，教师审核与学生路径尚未完成。PR #14 的合成 Harness 50/50 及最终七项 CI 已通过，人工教学量表、真实研究审批和无辅助测评仍未完成，故六算法教学闭环仍为在开发中。
 - REV-001 需求评审：Owner 草案 92/100，有条件通过；卢欣悦独立复核、正式签署和 2027 年度申报依据核验仍待补录。
 - REV-002 技术评审：Owner 草案 90/100，有条件通过；卢欣悦独立复核和正式签署仍待补录。
 - TASK-001 文档评审包、冲突清单和编号注册表已整理，状态为 `in_review`；见 [TASK-001 评审包](../阶段报告/S2/TASK-001_DOCUMENT_REVIEW_PACK.md)。正式独立评审签署仍待补录。S2 已完成隔离临时目录双次回归，但 TEST-022 要求的非作者、30 分钟内复现尚待卢欣悦验收。
@@ -49,23 +51,23 @@
 
 ## Next
 
-1. [PR #25](https://github.com/Vantalens/Clustering-Smart-Learning/pull/25) 已合入 `main`，合并后七项 CI 成功；PR #14 的最终开发分支 CI 也七项成功，待 Owner 审查 Tutor 实际差异并合入。人工教学量表另验。24 个离线案例继续待教师逐例审核，再推进双侧持久化、挑战与无辅助测评。
-2. 在可用 PostgreSQL 环境验证迁移、事务并发、备份恢复、500 点性能与跨设备 E2E；本地 SQLite 结果不能代替这些证据。
-3. 对 PR #13 的 118 文件宽范围 diff 补做并记录非作者模块审核，后续按短期 PR 交付；REV-001/REV-002 独立签署和 TEST-022 非作者计时复现继续保留。PR 状态与任务顺序见 [S6 2026-10-07 进度与任务拆分](../阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-07.md)。
+1. 核对 PR #14 合并后 `main` CI，完成 PR #26 的 Markdown 进度、追踪和发布门禁文档；人工教学量表独立验收。24 个离线案例继续待教师逐例审核，再推进双侧持久化、挑战与无辅助测评。
+2. 在隔离 PostgreSQL 环境验证带数据迁移、回滚、备份恢复、事务并发及跨设备 E2E，并记录候选 500 点 P95；本地 SQLite 和单次计时不能代替这些证据。
+3. 对 PR #13 的宽范围 diff 补做非作者模块审核；REV-001/REV-002 独立签署和 TEST-022 非作者计时复现继续保留。任务拆分与顺序见 [S6 2026-10-08 进度与任务拆分](../阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-08.md)。
 
 ## Blockers
 
-- 本机当前未连接可用 PostgreSQL/Docker 守护进程，候选模式的数据库锁、迁移回滚及备份恢复尚无实证。浏览器可视检查工具缺少本机运行组件，页面已有构建和静态检查，但未完成真实视觉验收。
+- CI 已在一次性 PostgreSQL 服务上验证迁移、事务与 Tutor JSONB，但候选模式的带数据回滚及备份恢复尚无实证；本机 Edge 自动化通过部分工作台路径，尚未完成跨浏览器视觉与真实网络验收。
 - PR #13 的 Web 依赖审计阻断已按获批的具体变更修复，四项 PR CI 与合并后 main CI 已通过。迁移代码已合入，但尚未在真实 PostgreSQL 候选环境执行或部署；移除 Next ESLint 预设带来的专用规则覆盖变化需独立复核。
 - Gate-1 已放行；TASK-006～010 的本周期扩展范围已记录，隔离目录双次回归和 Docker API 验证已有 S2 证据；REV-001/REV-002 正式签署和 TEST-022 非作者计时验收仍未补录，继续阻止后续发布门禁。
-- 本机 `gh` 凭据在当前环境查询返回 401；已连接的 GitHub 工具已提交 PR #14 更新与 PR #25，两个最终 SHA 各有七项 CI 全绿。PR #25 已合入 `main`，PR #14 的 Owner 合并仍待完成；本机认证故障不是代码质量结论。
+- PR #25/#27/#14 均已通过各自最终分支 CI 并合入；PR #26 的文档 CI 与 Owner 合并另行核验。CLI 查询失败不作为代码或远端状态结论，PR 状态以已连接 GitHub 工具为准。
 - 百度千帆测试账号、配额和成本预算尚无验证记录。
 - 研究保存期限、可招募样本数、导师研究支持和适用学校审批尚待试用前确认。
 - 四川大学 2027 年申报日期、项目类别、评审权重、答辩形式和结题要求尚待正式通知。
 
 ## Known Issues
 
-- 前端和后端锁文件已生成并在本机执行冻结安装；历史 npm/Python 审计结果不再代表当前依赖状态。PR #13 的 Web 审计曾通过；2026-10-07 新公告 [GHSA-wq5f-xc86-pv6w](https://github.com/advisories/GHSA-wq5f-xc86-pv6w) 导致 PR #14 旧 SHA 的 Web CI 失败。PR #25 将 sharp 更新到 0.35.5，已合入 `main` 且合并后七项 CI 成功；同步后的 PR #14 开发分支七项 CI 成功。pytest 已按 Owner 确认升级至 9.0.3。
+- 前端和后端锁文件已生成并在本机执行冻结安装；历史审计结果不代表当前依赖状态。PR #25 修复 sharp 公告，PR #27 升级 Next.js 16.3.8 处理 [GHSA-cjq9-62q9-8jv4](https://github.com/advisories/GHSA-cjq9-62q9-8jv4)；PR #14 最终 Web CI 审计无已知漏洞。pytest 已按 Owner 确认升级至 9.0.3；后续新公告仍须按最终锁文件持续审计。
 - 当前项目采用 `main-only` 分支模型；K-Means 阶段通过 PR #8 合入（`06f6c28`），Owner 文档审计通过 PR #10 合入（`805bc17`），两条任务分支均已删除；PR #8 的实现提交为 `c6e26ca`，review 修复为 `7c05f6a`。
 - 浏览器真实路由、API 健康接口和 Worker 启动入口已在本机验证；隔离临时目录已连续复现两次，尚未执行真正独立机器复现。
 - 性能、覆盖率、可用性、RTO/RPO 和教学效果均为目标或待实测项，不是当前结果。
@@ -88,9 +90,11 @@
 | S6 GitHub 合并计划 | `docs/阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-04.md` | 2026-10-05 历史快照；当时 PR #14/#16 尚开放 |
 | S6 当前进度与拆分 | `docs/阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-06.md` | PR #16 已合并、PR #23/#21/#22/#14 开放；独立验收与候选门禁待完成 |
 | S6 2026-10-07 进度与拆分 | `docs/阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-07.md` | `main` 已含 PR #25；PR #14 与独立验收仍开放 |
+| S6 2026-10-08 进度与拆分 | `docs/阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-08.md` | `main` 已含 PR #25/#27/#14；完整需求及独立验收仍开放 |
 
 ## 变更记录
 
+- v0.22.0（2026-10-08）：同步 PR #27/#14 合入 `main` `fc1d486`、最终分支七项 CI 与 Tutor 50/50 自动证据；新增当前任务拆分，保留教育、恢复、研究和 RC 门禁。
 - v0.21.1（2026-10-07）：同步 PR #25 合入 `main` `a2ca330` 和合并后七项 CI；PR #14 与独立验收仍开放。
 - v0.21.0（2026-10-07）：同步 `main` `71b3038`、PR #21/#22/#23/#24 合并、PR #14 TASK-026 提交及 PR #25 sharp 安全修复状态；完整需求验收仍为 0 done。
 - v0.20.0（2026-10-06）：同步 PR #15/#16 合入 `main` `3f9ff68`、PR #23/#21/#22/#14 当前状态与新 S6 任务拆分；15 项 REQ 完整验收状态不因 CI 通过而改为 done。
