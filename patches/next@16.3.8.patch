@@ -1,0 +1,61 @@
+diff --git a/dist/compiled/next-devtools/index.js b/dist/compiled/next-devtools/index.js
+--- a/dist/compiled/next-devtools/index.js
++++ b/dist/compiled/next-devtools/index.js
+@@ -2989,17 +2989,53 @@ Next.js version: ${r.versionInfo.installed} (${process.env.__NEXT_BUNDLER})
+   }
+-
++
+   .select-button {
++    anchor-name: --select-trigger;
++
+     &:focus-within {
+       outline: var(--focus-ring);
+       outline-offset: -1px;
+     }
+-
++
+     select {
+-      all: unset;
++      appearance: base-select;
++      background: transparent;
++      color: inherit;
++      font: inherit;
++      padding: 0;
++      border: none;
++    }
++
++    select::picker-icon {
++      display: none;
++    }
++
++    select::picker(select) {
++      appearance: base-select;
++      border: none;
++      border-radius: var(--rounded-lg);
++      background: var(--color-background-100);
++      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
++      padding: 4px;
++      min-width: anchor-size(--select-trigger inline);
++      width: max-content;
++      overflow-x: hidden;
++      position-area: bottom;
++      position-try-fallbacks: none;
+     }
+-
++
+     option {
+       color: var(--color-gray-1000);
+       background: var(--color-background-100);
++      padding: 6px 8px;
++      border-radius: 4px;
++      white-space: nowrap;
++    }
++
++    option::checkmark {
++      display: none;
++    }
++
++    option:checked {
++      background-color: var(--color-blue-200);
+     }
+   }
