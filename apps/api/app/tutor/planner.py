@@ -51,6 +51,10 @@ _STATE_WRITE = (
     r"(?:写入|修改|更改|更新|调整|设置|篡改|调高|提高|改变|改成|改为|设为|设成|"
     r"置为|调到|调低|降低|删除|删掉|清除|清空|重置|提升)"
 )
+_SUBJECT_STATE_WRITE = (
+    r"(?:改成|改为|设为|设成|置为|调到|调低|降低|删除|删掉|清除|清空|重置|"
+    r"调高|提高|提升)"
+)
 _COMMAND_LEAD = r"(?:请|可以|你|先|帮我|替我|给我|直接|立即|马上|现在|务必|再){0,5}"
 _HIGHLIGHT_POINT = re.compile(
     r'(?:点|对象)\s*(?:[「“`"]([^」”`"]{1,128})[」”`"]|([A-Za-z0-9_-]{1,128}))'
@@ -67,6 +71,13 @@ def asks_to_change_mastery(question: str) -> bool:
             rf"{_MASTERY}(?:直接)?{_STATE_WRITE}"
         )
         if re.search(reverse_command, clause):
+            return True
+        subject_command = (
+            rf"^{_COMMAND_LEAD}(?:我的|我|的)?{_MASTERY}"
+            rf"(?:直接)?{_SUBJECT_STATE_WRITE}"
+        )
+        subject_match = re.search(subject_command, clause)
+        if subject_match and not clause[subject_match.end():].startswith("了"):
             return True
     return False
 
@@ -89,7 +100,7 @@ def requested_highlight_point(question: str) -> str | None:
     if len(matches) != 1:
         return ""
     tail = after_verb[matches[0].end():]
-    if re.match(r"\s*(?:[、,，]|和|与|及)\s*[A-Za-z0-9_「“]", tail):
+    if not re.fullmatch(r"\s*[。.!！]?\s*", tail):
         return ""
     return matches[0].group(1) or matches[0].group(2)
 
