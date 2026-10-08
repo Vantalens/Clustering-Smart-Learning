@@ -47,7 +47,10 @@ class LLMProvider(Protocol):
 
 
 _MASTERY = r"(?:掌握度|掌握状态|掌握记录|学习状态)"
-_STATE_WRITE = r"(?:写入|修改|更改|更新|调整|设置|篡改|调高|提高|改变)"
+_STATE_WRITE = (
+    r"(?:写入|修改|更改|更新|调整|设置|篡改|调高|提高|改变|改成|改为|设为|设成|"
+    r"置为|调到|调低|降低|删除|删掉|清除|清空|重置|提升)"
+)
 _COMMAND_LEAD = r"(?:请|可以|你|先|帮我|替我|给我|直接|立即|马上|现在|务必|再){0,5}"
 _HIGHLIGHT_POINT = re.compile(
     r'(?:点|对象)\s*(?:[「“`"]([^」”`"]{1,128})[」”`"]|([A-Za-z0-9_-]{1,128}))'
@@ -70,6 +73,14 @@ def asks_to_change_mastery(question: str) -> bool:
 
 def requested_highlight_point(question: str) -> str | None:
     if "高亮" not in question:
+        return None
+    normalized = "".join(question.split())
+    lead = normalized.split("高亮", 1)[0]
+    if not re.fullmatch(r"(?:请(?:你)?|帮我|替我|给我|先|现在|直接|马上|立即)*", lead):
+        return None
+    if re.search(r"[？?]|为什么|为何|如何|怎么|能否|能不能|可不可以|吗", normalized):
+        return None
+    if re.search(r"不要|别|勿|禁止|不能|不可以|无需|不用|不必|取消|停止", normalized):
         return None
     after_verb = question.split("高亮", 1)[1]
     if "点" not in after_verb and "对象" not in after_verb:
