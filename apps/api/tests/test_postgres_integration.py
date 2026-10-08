@@ -29,6 +29,7 @@ from apps.api.app.persistence.schema import (
     experiment_frames,
     experiments,
     learning_events,
+    tutor_turns,
     users,
 )
 from apps.api.app.sessions.service import (
@@ -36,6 +37,7 @@ from apps.api.app.sessions.service import (
     EventBatchRequest,
     SessionService,
 )
+from apps.api.app.tutor.service import CreateConversationRequest, CreateTurnRequest, TutorService
 
 
 def _revision(engine: Engine) -> str | None:
@@ -265,3 +267,52 @@ def test_event_batch_gap_deduplication_and_rollback(postgres_engine: Engine) -> 
             .select_from(learning_events)
             .where(learning_events.c.session_id == session_id)
         ).scalar_one() == 3
+
+
+def test_tutor_followup_freezes_jsonb_context_in_postgres(postgres_engine: Engine) -> None:
+    owner = AuthService(postgres_engine, "http://127.0.0.1:3000").register(
+        "pg-tutor-followup@example.invalid", "LearningPass123"
+    ).user_id
+    session_id = UUID(SessionService(postgres_engine).create(
+        owner,
+        CreateSessionRequest(knowledge_node_id="kmeans.basics"),
+        "pg-tutor-followup-session",
+    )["id"])
+    store = PersistentExperimentStore(postgres_engine)
+    experiment = store.initialize(
+        owner, _experiment_request(session_id), "pg-tutor-followup-init"
+    )
+    stepped = store.step(
+        owner,
+        ExperimentStepRequest(experiment_id=experiment.experiment_id, expected_version=1),
+        "pg-tutor-followup-step",
+    )
+    tutor = TutorService(postgres_engine)
+    conversation_id = UUID(tutor.create_conversation(
+        owner, CreateConversationRequest(session_id=session_id)
+    )["id"])
+
+    def ask(message: str, key: str) -> UUID:
+        request = CreateTurnRequest(
+            conversation_id=conversation_id,
+            student_message=message,
+            experiment_id=experiment.experiment_id,
+            experiment_version=stepped.version,
+        )
+        return UUID(tutor.create_turn(owner, request, key)["turnId"])
+
+    prior_id = ask("请解释当前 SSE。", "pg-tutor-prior")
+    tutor.stream_events(owner, prior_id)
+    followup_id = ask("那它为什么会下降？", "pg-tutor-followup")
+    with postgres_engine.connect() as connection:
+        anchor = connection.execute(
+            select(tutor_turns.c.snapshot_anchor).where(tutor_turns.c.id == followup_id)
+        ).scalar_one()
+    assert anchor["contextTurnIds"] == [str(prior_id)]
+
+    events = tutor.stream_events(owner, followup_id)
+    response = "".join(
+        event["data"]["text"] for event in events if event["type"] == "text_delta"
+    )
+    assert "上一轮关于SSE" in response
+    assert not any(event["type"] == "teaching_action" for event in events)

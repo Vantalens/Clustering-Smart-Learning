@@ -113,6 +113,17 @@ export function KMeansWorkbench({ sessionId, registerActionHandler, onActivityCh
   useEffect(() => {
     registerActionHandler((action) => {
       const payload = action.action;
+      if (payload.type === "highlight_points") {
+        if (!snapshot || mode !== "history" || action.experimentVersion !== snapshot.version ||
+            payload.pointIds.length !== 1 ||
+            !snapshot.dataset.points.some((point) => point.id === payload.pointIds[0])) {
+          setSuggestionNote("高亮目标不属于当前实验快照，请刷新后重新提问。");
+          return;
+        }
+        setSelectedPointId(payload.pointIds[0]);
+        setSuggestionNote(`已在画布标示点 ${payload.pointIds[0]}。`);
+        return;
+      }
       if (payload.type !== "suggest_parameter" || payload.name !== "k" ||
           !Number.isInteger(payload.value) || typeof payload.value !== "number" || !snapshot) return;
       if (action.experimentVersion !== snapshot.version ||
@@ -129,7 +140,7 @@ export function KMeansWorkbench({ sessionId, registerActionHandler, onActivityCh
       setSuggestionNote(`已把 k=${payload.value} 放入新实验草稿；确认数据和参数后再初始化。`);
     });
     return () => registerActionHandler(null);
-  }, [registerActionHandler, snapshot]);
+  }, [registerActionHandler, snapshot, mode]);
 
   useEffect(() => {
     let active = true;
@@ -590,8 +601,10 @@ export function KMeansWorkbench({ sessionId, registerActionHandler, onActivityCh
             const cluster = assigned ? Number(assigned.slice(1)) - 1 : -1;
             return <circle key={point.id} cx={point.x} cy={point.y} r="1.8"
               fill={clusterColors[cluster] ?? "#64748b"}
-              stroke={selectedPointId === point.id ? "#111827" : "#fff"} strokeWidth=".55"
-              tabIndex={0} role="button" aria-label={`点 ${point.id}，坐标 ${point.x}, ${point.y}`}
+              stroke={selectedPointId === point.id ? "#111827" : "#fff"}
+              strokeWidth={selectedPointId === point.id ? "1.2" : ".55"}
+              tabIndex={0} role="button" aria-pressed={selectedPointId === point.id}
+              aria-label={`点 ${point.id}，坐标 ${point.x}, ${point.y}`}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();

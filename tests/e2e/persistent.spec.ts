@@ -93,3 +93,34 @@ test("持久化账号离线语义事件补传、回放去重与隔离浏览器�
     await firstContext.close();
   }
 });
+
+test("TEST-013 Tutor 仅对当前实验中的点执行自动高亮", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("/register");
+  await page.getByLabel("邮箱").fill(`highlight-${randomUUID()}@example.invalid`);
+  await page.getByLabel("密码").fill("SyntheticE2ePass2026!");
+  await page.getByRole("button", { name: "创建账号并进入" }).click();
+  await expect(page.getByRole("heading", { name: "继续探索聚类" })).toBeVisible();
+  await page.getByRole("button", { name: "开始新实验" }).click();
+  await expect(page.getByText("正在恢复会话与实验快照")).toBeHidden();
+  await page.getByRole("button", { name: "初始化新实验" }).click();
+  await expect(page.locator(".lab-badge")).toContainText("实验版本 1");
+
+  const question = page.getByLabel("围绕当前实验提问");
+  const send = page.getByRole("button", { name: "发送问题" });
+  await question.fill("请高亮点 p1。");
+  await expect(send).toBeEnabled();
+  await send.click();
+  await expect(page.getByText("高亮目标：点 p1（仅当前实验版本）。")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "已在画布标示点 p1。" })).toBeVisible();
+  await expect(page.locator('[aria-label="二维聚类实验画布"] circle[aria-label^="点 p1，"]'))
+    .toHaveAttribute("aria-pressed", "true");
+
+  await question.fill("请高亮不存在的点 p999。");
+  await expect(send).toBeEnabled();
+  await send.click();
+  await expect(page.getByText("当前实验无法核验你指定的点，因此不能创建高亮动作。"))
+    .toBeVisible();
+  await expect(page.getByText("高亮目标：点 p1（仅当前实验版本）。")).toHaveCount(1);
+  await expect(page.getByText("高亮目标：点 p999（仅当前实验版本）。")).toHaveCount(0);
+});
