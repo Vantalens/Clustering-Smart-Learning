@@ -1,6 +1,6 @@
 # TASK-038：PostgreSQL 合成数据恢复演练
 
-状态：已移植最新主线并通过本地回归，待真实 PostgreSQL CI；版本：v0.3.0；复核日期：2026-10-08。
+状态：PR 分支八项 CI 已通过，待代码评审与 Owner 合并；版本：v0.4.0；复核日期：2026-10-08。
 基线：`main` `aa2228b1130743490ea6b4a3c91a3d8efad3cb5f`；关联 REQ-012、FLOW-009、TASK-038、TEST-021。原草稿基线为 `71b3038`，其工作树未改动。
 
 ## 范围和安全边界
@@ -28,6 +28,10 @@
 - 使用原草稿已锁定的 Python 3.13.9 虚拟环境在最新主线代码上运行，未更改依赖或迁移。`test_postgres_recovery_drill.py` 的 **13 项**安全与失败审计测试通过；API 全量 **231 passed、4 skipped，覆盖率 93.22%**。四项跳过是本机无一次性 PostgreSQL 服务的既有集成测试。
 - Ruff 全范围、文档编号、Python 编译、CI YAML 解析和暂存差异检查通过。
 - 本机未执行真实 PostgreSQL 备份/恢复；因此本地结果不证明 `pg_dump`、迁移、`pg_restore` 或恢复耗时，该路径必须由新 CI 作业验证。
+
+## PR 分支 CI 补录
+
+提交 `320127f8c3517bab0b4a19f2caf8cfd1d7901bcf` 的 [CI 37778849407](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37778849407) 已完成，`recovery` 连同原七项作业均成功。`recovery` 作业在 GitHub 一次性 PostgreSQL 17 服务中执行备份、0004→0005→0004 迁移往返及空库恢复；日志报告核对 **19 张表**，备份 **0.139718 秒**，从恢复启动到摘要核验完成 **0.354931 秒**。[审计工件 11551117808](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37778849407/artifacts/11551117808) 已上传，仅含报告，不含备份档案。该 CI 时间只描述此合成小数据集和当次运行器。
 
 ## 验收边界
 
