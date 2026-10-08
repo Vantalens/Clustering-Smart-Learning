@@ -1,6 +1,6 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台发布与回滚计划
 
-版本：v0.3.0
+版本：v0.4.0
 状态：待评审
 适用年度：2027 年度四川大学大学生创新训练计划
 Owner：尧望
@@ -23,9 +23,9 @@ Reviewer：卢欣悦
 ```mermaid
 flowchart LR
     Work[feature fix refactor] -->|squash PR| Main[main]
-    Main -->|freeze selected SHA| RC[rc/vX.Y.Z Tag]
-    RC -->|test evidence| Verify[验收记录]
-    Verify -->|signed SemVer Tag| Prod[production]
+    Main -->|fixed SHA and evidence| Verify[候选验证与独立签署]
+    Verify -->|passed then tag same SHA| RC[rc/vX.Y.Z Tag]
+    RC -->|signed SemVer Tag| Prod[production]
 ```
 
 - `main` PR 执行构建、静态/类型检查、受影响单元、契约和集成测试。
@@ -34,9 +34,9 @@ flowchart LR
 
 ## 3. RC 冻结与验证
 
-发布负责人从明确的 `main` SHA 创建 `rc/v<version>` 发布候选 Tag，登记：包含的 REQ/TASK/PR/commit、排除项、迁移版本、配置、构建摘要和回滚基线。
+发布负责人先登记明确的 `main` SHA、包含的 REQ/TASK/PR/commit、排除项、迁移版本、配置、构建摘要和回滚基线。候选环境的测试、非作者复现和独立评审均须指向该固定 SHA；记录未齐或签署未完成时，只交付候选材料并保持门禁未通过，不创建 RC Tag。上述验收通过后，才创建指向同一 SHA 的 `rc/v<version>` Tag，并核对 Tag 与证据一致。
 
-测试发现缺陷时，从 `main` 创建修复分支并通过 PR 合回 `main`，再以新的提交 SHA 重新生成发布候选证据。若修复改变候选范围，旧候选标记 `blocked`，禁止绕过 `main` 检查直接发布。
+测试发现缺陷时，从 `main` 创建修复分支并通过 PR 合回 `main`，再以新的提交 SHA 重新生成受影响的候选证据。若修复改变候选范围，旧候选标记 `blocked`，禁止把旧 SHA 的证据归给新 SHA，也禁止绕过 `main` 检查直接发布。
 
 ## 4. 发布前检查
 
@@ -84,6 +84,7 @@ hotfix 从 `main` 创建，只包含恢复服务所需最小改动；必要测�
 
 ## 8. 变更记录
 
+- v0.4.0（2026-10-07）：按本轮获批的全量开发计划，将候选验证与独立签署绑定固定 `main` SHA，完成后再创建 RC Tag；未签署时只保留候选材料。
 - v0.3.0（2026-09-17）：统一为 main-only 发布候选 Tag、同 SHA 测试证据和回滚记录。
 - v0.2.0（2026-09-12）：明确内部 RC 节奏与 2027 年学校节点的年度边界。
 - v0.1.0（2026-09-11）：建立首期版本、环境晋级、回滚和 hotfix 基线。

@@ -1,7 +1,7 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台需求追踪矩阵
 
-版本：v0.14.0
-状态：PR #13/#15～#24（不含 #14）已合入 `main`；PR #14/#25 开放；15 项 REQ 的完整验收仍在实施中
+版本：v0.14.1
+状态：`main` 已含 PR #25；PR #14 开放；15 项 REQ 的完整验收仍在实施中
 适用年度：2027 年度四川大学大学生创新训练计划
 Owner：卢欣悦
 Reviewer：尧望
@@ -10,7 +10,7 @@ Reviewer：尧望
 
 本矩阵建立 `REQ → FLOW → TASK → API/COMPONENT → TEST → REL` 计划链路。计划覆盖率表示“是否已有计划映射”，不表示实现或测试已经完成。各行建立时为 `todo`，后续状态以该行实际证据为准。
 
-2026-10-07 远端 `main` 为 `71b3038d1d511be857e42cf96db32b82d74b13b4`，[main CI](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37455147017) 七项成功。完整 PR 状态和验收边界见 [S6 2026-10-07 当前进度与任务拆分](../阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-07.md)。开放 PR 与本地测试不自动计为完整需求验收。
+2026-10-07 远端 `main` 为 `a2ca330865e6a237b89ad0f53d99129aa3dcd87c`，已合入 PR #25；[合并后 main CI](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37568910276) 七项成功。完整 PR 状态和验收边界见 [S6 2026-10-07 当前进度与任务拆分](../阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-07.md)。开放 PR 与本地测试不自动计为完整需求验收。
 
 - REQ、FLOW、TASK、API、TEST、REL 和风险编号不得复用；新增 2027 年度申报边界与创新研究项必须保持可追踪。
 - 状态只允许 `todo`、`in_progress`、`in_review`、`done`、`blocked`。
@@ -74,6 +74,7 @@ Reviewer：尧望
 
 ## 6. 变更记录
 
+- v0.14.1（2026-10-07）：将 PR #25 已合入 `main` `a2ca330` 和合并后七项 CI 同步到矩阵基线；PR #14 与完整需求验收仍开放。
 - v0.14.0（2026-10-07）：同步 `main` `71b3038`、PR #21/#22/#23/#24 合并、PR #14 TASK-026 提交及 PR #25 安全修复进展；15 项 REQ 完整验收仍为 0 done。
 - v0.13.0（2026-10-06）：同步 PR #15/#16 合入后的 `main` SHA、PR #23/#21/#22/#14 状态及 REQ-014/015 离线案例边界；完整需求验收仍为 0 done。
 - v0.12.0（2026-10-05）：同步 PR #17/#18/#20 合入后的 `main` SHA，更新 REQ-001/002/003/004/005/009/012 实现边界和剩余完整验收状态。
