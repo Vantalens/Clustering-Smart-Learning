@@ -29,7 +29,9 @@ from ..persistence.schema import (
     teaching_actions,
     tutor_stream_events,
     tutor_turns,
+    users,
 )
+from .deepseek import DeepSeekAdapter, DeepSeekProviderError
 from .planner import (
     LLMProvider,
     PriorTurnContext,
@@ -378,6 +380,10 @@ class TutorService:
         snippets = self._reviewed_snippets(connection, anchor["knowledgeNodeId"])
         prior_turns = self._prior_context(connection, turn)
         provider_name = self.provider.name
+        usage_model = provider_name
+        input_tokens = 0
+        output_tokens = 0
+        stub_draft = StubProvider().compose(turn["student_message"], facts, snippets)
 
         def bounded_stub(draft: ProviderDraft) -> ProviderDraft:
             lead = followup_lead(
@@ -400,28 +406,66 @@ class TutorService:
         )
         if invalid_highlight:
             provider_name = "stub"
+            usage_model = "stub"
             draft = ProviderDraft(
                 "当前实验无法核验你指定的点，因此不能创建高亮动作。", (), is_refusal=True
             )
+        elif stub_draft.is_refusal:
+            provider_name = "stub"
+            usage_model = "stub"
+            draft = bounded_stub(stub_draft)
+        elif type(self.provider) is DeepSeekAdapter and not self.provider.allows_user(
+            turn["user_id"],
+            str(
+                connection.execute(
+                    select(users.c.email).where(users.c.id == turn["user_id"])
+                ).scalar_one()
+            ),
+        ):
+            # Only operator-allowlisted local test accounts may call the provider.
+            provider_name = "stub"
+            usage_model = "stub"
+            draft = bounded_stub(stub_draft)
         else:
             try:
                 provider_draft = self.provider.compose(turn["student_message"], facts, snippets)
-                if isinstance(self.provider, StubProvider):
+                if type(self.provider) is StubProvider:
                     draft = bounded_stub(provider_draft)
+                elif type(self.provider) is DeepSeekAdapter:
+                    if provider_draft.model is None:
+                        provider_name = "stub"
+                        usage_model = "stub"
+                        draft = bounded_stub(stub_draft)
+                    else:
+                        input_tokens = provider_draft.input_tokens
+                        output_tokens = provider_draft.output_tokens
+                        usage_model = provider_draft.model
+                        checked = validate_draft(provider_draft, facts, snippets)
+                        draft = bounded_stub(checked) if checked is provider_draft else checked
+                        if draft.model is None:
+                            provider_name = "stub-fallback"
                 else:
                     draft = validate_draft(provider_draft, facts, snippets)
-                if provider_name != "stub":
+                if type(self.provider) is not StubProvider and type(
+                    self.provider
+                ) is not DeepSeekAdapter:
                     # Future providers need independent claim checks before display.
                     provider_name = "stub-fallback"
+                    usage_model = provider_name
                     draft = ProviderDraft(
                         "当前回答未通过事实核对。请先查看实验帧或继续运行后重试。", ()
                     )
+            except DeepSeekProviderError as error:
+                provider_name = "stub-fallback"
+                input_tokens = error.input_tokens
+                output_tokens = error.output_tokens
+                usage_model = error.model or provider_name
+                draft = bounded_stub(stub_draft)
             except Exception:
                 # A provider failure must not expose a traceback or leave a queued turn forever.
                 provider_name = "stub-fallback"
-                draft = bounded_stub(
-                    StubProvider().compose(turn["student_message"], facts, snippets)
-                )
+                usage_model = provider_name
+                draft = bounded_stub(stub_draft)
         action = (
             plan_action(anchor, facts, turn["student_message"]) if draft.used_fact_ids else None
         )
@@ -496,7 +540,11 @@ class TutorService:
                 sequence=len(emitted) + 1,
                 experiment_version=version,
                 type="usage",
-                data={"inputTokens": 0, "outputTokens": 0, "model": provider_name},
+                data={
+                    "inputTokens": input_tokens,
+                    "outputTokens": output_tokens,
+                    "model": usage_model,
+                },
             )
         )
         add(
