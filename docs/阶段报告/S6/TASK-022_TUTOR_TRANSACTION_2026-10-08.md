@@ -1,6 +1,6 @@
 # TASK-022：Tutor 外部调用移出数据库事务
 
-状态：本地合成验证完成；一次性 PostgreSQL、PR 评审与 CI 待执行。日期：2026-10-08，复核更新于 2026-10-09。基线：`main` `5a9bc1d14dafc430a4024e248e5c6492a666df78`。关联 REQ-006/012、TASK-022/038、TEST-012/020、ADR-015/016。
+状态：实现提交的本地合成验证与八项 PR CI 已通过；GitHub 代码评审仍在运行，独立与候选验收待完成。日期：2026-10-08，复核更新于 2026-10-09。基线：`main` `5a9bc1d14dafc430a4024e248e5c6492a666df78`。关联 REQ-006/012、TASK-022/038、TEST-012/020、ADR-015/016。
 
 ## 边界与实现
 
@@ -32,3 +32,9 @@
 - 跨进程及重启后的 DeepSeek 总预算、真实供应商协议/成本、输入隐私审核和教学质量量表未完成；默认 Stub 与仅限白名单 `.invalid` 合成账号的本地测试门禁保持不变。外部请求即使结果被停止丢弃也可能计费，仍需预算审计。
 - 迁移到 `0006` 或回滚到 `0005` 前必须停止 Tutor 流量；真实或候选数据库迁移须在单独批准和演练后执行。非作者评审、REV-001/002 与候选验收不能由本报告代签。
 - 本分支未包含根工作树已有 K-Means 修改或 `聚类大创/`。提交、PR、CI 与 Owner 合并状态须在实际发生后补录。
+
+## Git 与一次性 PostgreSQL CI 实证
+
+上述待 CI 内容保留为提交前快照。用户批准后，实现提交 `b8e93e7d3a3b9e7a8d1018342cecedd079dd3248` 创建 [PR #31](https://github.com/Vantalens/Clustering-Smart-Learning/pull/31)。[CI 37897370638](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37897370638) 的 `api`、`web`、`docs`、`secret-scan`、`postgres`、`recovery`、`e2e`、`e2e-postgres` 全部通过；API 为 237 passed/6 skipped、覆盖率 93.22%，独立 `postgres` 作业实际执行 12 passed，包含并发续传正常完成与外呼期间停止两种情况。持久化浏览器为 2 passed。
+
+一次性 PostgreSQL 恢复作业核验 19 张表，并成功上传 [审计工件 11601116230](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37897370638/artifacts/11601116230)。合成小样本备份 0.139240 秒、恢复并核验 0.343346 秒，仅是暂停写入条件下的 CI 测量，不能视为候选环境 RTO/RPO。Codex 评审当时仍在运行；Copilot 因配额未执行评审。后续文档补录提交仍须核对其自身 CI；真实数据库迁移、Owner 合并、独立签署及跨进程预算等门禁仍按上节保留。
