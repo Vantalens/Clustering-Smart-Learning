@@ -109,8 +109,14 @@ def _tutor_case(case: HarnessCase) -> dict[str, object]:
         "student_message": case.question,
     }
     prior_anchors = _seed_followup_context(engine, case, anchor, turn) if case.context else ()
+    tutor = TutorService(engine)
     with engine.connect() as connection:
-        events, text, provider, action = TutorService(engine)._compose_events(connection, turn)
+        prepared = tutor._prepare_generation(connection, turn, recovered=False)
+    outcome = tutor._provider_outcome(turn, prepared)
+    with engine.connect() as connection:
+        events, text, provider, action = tutor._compose_events(
+            connection, turn, prepared, outcome
+        )
     facts = {fact.id: fact for fact in plan_facts(anchor)}
     for term in case.expected_terms:
         if term not in text:

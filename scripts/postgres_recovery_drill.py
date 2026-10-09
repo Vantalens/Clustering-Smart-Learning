@@ -29,9 +29,10 @@ from apps.api.app.contracts import LearningEvent
 from apps.api.app.experiments.service import ExperimentStepRequest, InitializeExperimentRequest
 from apps.api.app.persistence.experiments import PersistentExperimentStore
 from apps.api.app.sessions.service import CreateSessionRequest, EventBatchRequest, SessionService
+from apps.api.app.tutor.service import CreateConversationRequest, CreateTurnRequest, TutorService
 
 BASE_REVISION = "20261003_0004"
-HEAD_REVISION = "20261004_0005"
+HEAD_REVISION = "20261008_0006"
 POSTGRES_IMAGE = "postgres:17.11-bookworm"
 REPORT_PATH = Path("clustering_outputs/recovery/drill.json")
 NEW_TABLES = {"learning_evidence", "learner_states", "mastery_records", "review_schedules"}
@@ -41,6 +42,7 @@ NEW_TABLES = {"learning_evidence", "learner_states", "mastery_records", "review_
 class DataManifest:
     revision: str | None
     tables: dict[str, dict[str, Any]]
+    columns: dict[str, tuple[str, ...]]
     sha256: str
 
 
@@ -185,6 +187,20 @@ def _seed(engine: Engine) -> None:
     ack = sessions.events(owner, session_id, EventBatchRequest(events=[event]))
     if ack["highestContiguousSequence"] != 1:
         raise RuntimeError("Synthetic event was not committed")
+    tutor = TutorService(engine)
+    conversation = tutor.create_conversation(
+        owner, CreateConversationRequest(session_id=session_id)
+    )
+    tutor.create_turn(
+        owner,
+        CreateTurnRequest(
+            conversation_id=UUID(conversation["id"]),
+            student_message="合成恢复演练中的当前帧是什么？",
+            experiment_id=initial.experiment_id,
+            experiment_version=stepped.version,
+        ),
+        "recovery-tutor-turn",
+    )
 
 
 def _normalized(value: Any) -> Any:
@@ -215,20 +231,36 @@ def _json_bytes(value: Any) -> bytes:
     ).encode("utf-8")
 
 
-def _manifest(engine: Engine, *, only_tables: set[str] | None = None) -> DataManifest:
+def _manifest(
+    engine: Engine,
+    *,
+    only_tables: set[str] | None = None,
+    only_columns: dict[str, tuple[str, ...]] | None = None,
+) -> DataManifest:
     names = set(inspect(engine).get_table_names(schema="public")) - {"alembic_version"}
     if only_tables is not None and not only_tables <= names:
         raise RuntimeError("Migration removed a previously existing table")
     checked_names = sorted(only_tables if only_tables is not None else names)
     tables: dict[str, dict[str, Any]] = {}
+    columns: dict[str, tuple[str, ...]] = {}
     metadata = MetaData()
     with engine.connect() as connection:
         connection.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"))
         revision = MigrationContext.configure(connection).get_current_revision()
         for name in checked_names:
             table = Table(name, metadata, schema="public", autoload_with=connection)
+            available = {column.name for column in table.columns}
+            selected = only_columns[name] if only_columns is not None else tuple(
+                column.name for column in table.columns
+            )
+            if not set(selected) <= available:
+                raise RuntimeError("Migration removed a previously existing column")
+            columns[name] = selected
             rows = sorted(
-                _json_bytes(dict(row)) for row in connection.execute(select(table)).mappings()
+                _json_bytes(dict(row))
+                for row in connection.execute(
+                    select(*(table.c[column] for column in selected))
+                ).mappings()
             )
             tables[name] = {
                 "rows": len(rows),
@@ -237,6 +269,7 @@ def _manifest(engine: Engine, *, only_tables: set[str] | None = None) -> DataMan
     return DataManifest(
         revision=revision,
         tables=tables,
+        columns=columns,
         sha256=hashlib.sha256(_json_bytes(tables)).hexdigest(),
     )
 
@@ -334,7 +367,11 @@ def run() -> dict[str, Any]:
             _docker_client(container_id, ["pg_restore", "--list"], input_path=archive)
 
             _migrate(config, source_url, HEAD_REVISION)
-            upgraded = _manifest(source_engine, only_tables=set(baseline.tables))
+            upgraded = _manifest(
+                source_engine,
+                only_tables=set(baseline.tables),
+                only_columns=baseline.columns,
+            )
             _require_same_data(upgraded, baseline, HEAD_REVISION)
             _require_new_tables_empty(source_engine, set(baseline.tables))
             _migrate(config, source_url, BASE_REVISION, down=True)
