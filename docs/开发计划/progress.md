@@ -1,9 +1,9 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台项目进度
 
-版本：v0.24.0
-状态：`main` 为 `97dfb7b`，已包含 PR #28 的 DeepSeek 方向变更；完整需求验收和独立 Reviewer 签署仍待完成
+版本：v0.25.0
+状态：固定 `main` 为 `e1bf4ad`，已包含 PR #30 合成恢复与 PR #31 Tutor 事务修复，合并后八项 CI 成功；完整需求验收和独立 Reviewer 签署仍待完成
 适用年度：2027 年度四川大学大学生创新训练计划
-最后更新：2026-10-08
+最后更新：2026-10-09
 
 ## Done
 
@@ -39,10 +39,12 @@
 - PR #14 已于 2026-10-08 合入 `main`（`fc1d486`）；[最终分支 CI 37708714575](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37708714575) 七项成功，API 198 passed/4 skipped、覆盖率 93.43%，PostgreSQL 10 passed、持久化浏览器 2 passed（自动高亮 TEST-013 仅占其中 1 项）、Web 31 passed。合成 Tutor Harness 50/50；教学审核、真实 Provider 与候选验收未完成。
 - PR #26 已于 2026-10-08 合入 `main`（`f09bf26`）；[合并后 main CI 37741490707](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37741490707) 七项成功。
 - PR #28 已于 2026-10-08 合入 `main`（`97dfb7b`）；[最终分支 CI 37774865360](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37774865360) 与 [合并后 main CI 37776026288](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37776026288) 均七项成功。Codex 代码评审完成且无未解决线程；Copilot 因配额未执行评审。该 PR 只完成 DeepSeek 方向和本地合成适配，默认仍为 Stub，不代表真实供应商、隐私或教学验收。
+- PR #30 已合入 `main`（`5a9bc1d`）；[合并后 CI 37779892365](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37779892365) 八项成功。一次性 PostgreSQL 17 合成库完成带数据备份、迁移往返和恢复，核验 19 张表；TEST-021 的候选容量、RTO/RPO 与非作者验收仍开放。
+- PR #31 已于 2026-10-09 合入 `main`（`e1bf4ad5296a7081ff404890120ac5a16c4cce2d`）；[最终分支 CI 37897813196](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37897813196) 和 [合并后 main CI 37898169770](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37898169770) 均八项成功。Tutor 外呼移出数据库事务，新增认领/停止/过期恢复与 `0006` 迁移；API 237 passed/6 skipped、覆盖率 93.22%，独立 PostgreSQL 12 passed，内存浏览器 8 passed/1 skipped、持久化浏览器 2 passed，Web 31 passed。恢复核验 19 张表，主线审计工件已上传。Codex 完成实现提交评审且无未解决线程，独立签署仍开放。
 
 ## In Progress
 
-- TASK-022 已随 PR #28 进入 `main`，按 ADR-015 把唯一计划外部模型提供方改为 DeepSeek，默认 Stub；本地合成 API **218 passed、4 skipped，覆盖率 93.22%**，DeepSeek 定向 **20 passed**，分支与主线七项 CI 均通过。安全差异复核后补上操作方测试用户白名单与单进程调用次数限制；真实账号、隐私审查、跨进程总预算、候选环境与独立教学验收仍缺；见 [DeepSeek 阶段记录](../阶段报告/S6/TASK-022_DEEPSEEK_PROVIDER_2026-10-08.md)。
+- TASK-022 已随 PR #28/31 进入 `main`，唯一计划外部模型提供方为 DeepSeek，默认 Stub；事务外请求、数据库生成认领、停止与过期恢复已验证，迁移链为 `0006`。最新主线 API **237 passed、6 skipped，覆盖率 93.22%**，一次性 PostgreSQL **12 passed**，分支与主线八项 CI 成功。真实账号、外部数据处理审核、跨进程及重启后预算、停止后计费用量审计和独立教学验收仍缺；见 [事务阶段记录](../阶段报告/S6/TASK-022_TUTOR_TRANSACTION_2026-10-08.md)及 [当前进度与任务拆分](../阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-09.md)。
 - PR #13 已在 `main` 交付账号与 Cookie/CSRF、会话/事件/回放、Alembic 迁移、实验事务与六算法 API、K-Means 和五算法前端工作台、最近实验恢复以及离线语义事件队列。Tutor Stub 已增加会话、冻结帧、审核片段过滤、SSE 续传、停止/重生成、非 Stub 输出降级与受控动作确认卡；外部提供方现按 ADR-015 选择 DeepSeek，默认仍为 Stub，未接入真实账号。研究模块新增默认关闭的授权、撤回、删除请求登记和仅限 `.invalid` 合成账号的伪名导出。Observer 新增同实验语义事件窗口、Worker 批处理、勿扰/版本/频率门控和默认关闭的 Web 提示。合并前 SQLite 隔离测试与内存模式下 API 114 项、Web 27 项通过，覆盖率 91.53%；迁移版本为 0004。这些是开发者本地证据，不代表 PostgreSQL 候选验收。
 - TASK-031 已随 PR #20 合入 `main`（`0e0d0d3`），提供本人学习证据与复习投影；当前规则限于内部核验数据，课程节点、评分来源和教育效果仍待独立审核。真实 PostgreSQL CI 已通过，但不替代带数据恢复或学习者验收。详见 [TASK-031 阶段报告](../阶段报告/S6/TASK-031_LEARNING_EVIDENCE_2026-10-04.md)。
 - `agent/task-011-kmeans-workbench`、`agent/task-044-density-hierarchy`、`agent/task-045-key-stage-algorithms` 仍保留独立源工作树供分模块审查。PR #13 的首个宽范围提交虽已合并，非作者模块审核及移除 Next 专用 lint 预设的覆盖影响仍需补录；不能追认作已签署。
@@ -54,16 +56,17 @@
 
 ## Next
 
-1. 先完成 DeepSeek 的外部数据处理审查、跨进程总预算与事务外请求重构，再用经批准的测试账号做真实供应商协议/故障、成本与教学量表验证；候选环境继续 Stub。24 个离线案例继续待教师逐例审核，再推进双侧持久化、挑战与无辅助测评。
-2. 在隔离 PostgreSQL 环境验证带数据迁移、回滚、备份恢复、事务并发及跨设备 E2E，并记录候选 500 点 P95；本地 SQLite 和单次计时不能代替这些证据。
-3. 对 PR #13 的宽范围 diff 补做非作者模块审核；REV-001/REV-002 独立签署和 TEST-022 非作者计时复现继续保留。任务拆分与顺序见 [S6 DeepSeek 合并后进度与任务拆分](../阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-08_DEEPSEEK.md)。
+1. 先用 Stub/模拟 DeepSeek 完成跨进程及重启后共享测试预算、停止后外呼用量审计；外部数据处理与独立启用条件确认后，才使用批准的测试账号验证真实协议、成本和教学量表。事务外请求已随 PR #31 完成，候选环境继续 Stub。
+2. 在批准的候选环境补 HTTPS/同源代理、限流、断网并发和跨设备故障证据；在代表性合成容量下补带数据恢复、迁移回滚和 RTO/RPO，并测六算法及画布的 500 点 P95。一次性 PostgreSQL 合成 CI 子集已通过，完整候选验收仍开放。
+3. 安排 24 个案例逐例教育审核和非作者算法复核，推进已审核版本的双侧持久化学生路径，再开发挑战与无辅助测评；Observer 和研究删除闭环分别形成小 PR。具体边界、建议分工与完成条件见 [2026-10-09 进度与任务拆分](../阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-09.md)。
+4. 补 PR #13 宽范围变更的非作者模块审核，汇总同一候选 SHA 的 31 项 TEST、REV-001/002 和 TEST-022；正式签署与候选验收完成后再创建 RC Tag。
 
 ## Blockers
 
-- CI 已在一次性 PostgreSQL 服务上验证迁移、事务与 Tutor JSONB，但候选模式的带数据回滚及备份恢复尚无实证；本机 Edge 自动化通过部分工作台路径，尚未完成跨浏览器视觉与真实网络验收。
+- 一次性 PostgreSQL CI 已验证迁移、事务、Tutor 并发/停止与合成带数据备份恢复；候选容量下的备份回滚、RTO/RPO、保存与加密策略尚未验收。浏览器 CI 通过受测工作台路径，跨浏览器视觉与真实跨设备网络仍待验收。
 - PR #13 的 Web 依赖审计阻断已按获批的具体变更修复，四项 PR CI 与合并后 main CI 已通过。迁移代码已合入，但尚未在真实 PostgreSQL 候选环境执行或部署；移除 Next ESLint 预设带来的专用规则覆盖变化需独立复核。
 - Gate-1 已放行；TASK-006～010 的本周期扩展范围已记录，隔离目录双次回归和 Docker API 验证已有 S2 证据；REV-001/REV-002 正式签署和 TEST-022 非作者计时验收仍未补录，继续阻止后续发布门禁。
-- PR #25/#27/#14/#26/#28 已合入 `main`，#28 合并后七项 CI 成功；这些开发证据不代替 REV-001/002、TEST-022、候选环境和教育验收。
+- PR #25/#27/#14/#26/#28/#30/#31 已合入 `main`，#31 合并后八项 CI 成功；这些开发证据不代替 REV-001/002、TEST-022、候选环境和教育验收。
 - DeepSeek 测试账号、配额、成本预算和外部数据处理条件尚无验证记录；默认 Stub，真实调用继续关闭。
 - 研究保存期限、可招募样本数、导师研究支持和适用学校审批尚待试用前确认。
 - 四川大学 2027 年申报日期、项目类别、评审权重、答辩形式和结题要求尚待正式通知。
@@ -73,7 +76,7 @@
 - 前端和后端锁文件已生成并在本机执行冻结安装；历史审计结果不代表当前依赖状态。PR #25 修复 sharp 公告，PR #27 升级 Next.js 16.3.8 处理 [GHSA-cjq9-62q9-8jv4](https://github.com/advisories/GHSA-cjq9-62q9-8jv4)；PR #14 最终 Web CI 审计无已知漏洞。pytest 已按 Owner 确认升级至 9.0.3；后续新公告仍须按最终锁文件持续审计。
 - 当前项目采用 `main-only` 分支模型；K-Means 阶段通过 PR #8 合入（`06f6c28`），Owner 文档审计通过 PR #10 合入（`805bc17`），两条任务分支均已删除；PR #8 的实现提交为 `c6e26ca`，review 修复为 `7c05f6a`。
 - 浏览器真实路由、API 健康接口和 Worker 启动入口已在本机验证；隔离临时目录已连续复现两次，尚未执行真正独立机器复现。
-- API 覆盖率已有最终分支 CI 的 93.43% 实测；候选 500 点 P95、可用性、RTO/RPO 和教学效果仍缺相应验收证据。
+- API 覆盖率在固定 `main` `e1bf4ad` 的 CI 实测为 93.22%；候选 500 点 P95、可用性、RTO/RPO 和教学效果仍缺相应验收证据。
 - Docker Compose 配置可解析；已完成 API 镜像构建及真实容器 HTTP 验证（健康检查、成功闭环、422、404、409），验证后已关闭容器。
 - Vitest native config loader 和 FastAPI TestClient 产生现有弃用类警告，均为非阻断项；本任务不通过依赖或配置扩展顺带处理。
 
@@ -96,9 +99,13 @@
 | S6 2026-10-08 进度与拆分 | `docs/阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-08.md` | `main` 已含 PR #25/#27/#14；完整需求及独立验收仍开放 |
 | S6 TASK-022 DeepSeek | `docs/阶段报告/S6/TASK-022_DEEPSEEK_PROVIDER_2026-10-08.md` | 本地合成适配验证；真实供应商、候选与独立验收仍开放 |
 | S6 DeepSeek 合并后进度与拆分 | `docs/阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-08_DEEPSEEK.md` | PR #28 已合并，分支和主线七项 CI 成功；完整验收仍开放 |
+| S6 TASK-038 合成恢复 | `docs/阶段报告/S6/TASK-038_POSTGRES_RECOVERY_DRILL_2026-10-07.md` | PR #30 已合并；主线八项 CI 成功，候选 RTO/RPO 与独立复核待完成 |
+| S6 TASK-022 事务边界 | `docs/阶段报告/S6/TASK-022_TUTOR_TRANSACTION_2026-10-08.md` | PR #31 已合并；主线八项 CI、PostgreSQL 12 项与恢复 19 表通过，共享预算和独立验收待完成 |
+| S6 2026-10-09 进度与拆分 | `docs/阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-09.md` | 固定 `main` `e1bf4ad`；更新预算、候选质量和学生路径任务包，完整验收仍开放 |
 
 ## 变更记录
 
+- v0.25.0（2026-10-09）：同步 PR #30/#31 合入及固定主线八项 CI，记录合成恢复与 Tutor 事务外调用证据，更新共享预算、候选质量和学生路径任务拆分；完整需求与独立验收未追认。
 - v0.24.0（2026-10-08）：核对 PR #28 合入 `main` `97dfb7b`、分支与合并后主线七项 CI；更新 DeepSeek 后续门禁和任务拆分，完整需求与独立验收未追认。
 - v0.23.0（2026-10-08）：核对 PR #26 合入 `main` `f09bf26` 与七项主线 CI；将计划外部提供方改为 DeepSeek 并保持 Stub 默认，真实供应商与独立门禁不追认。
 - v0.22.0（2026-10-08）：同步 PR #27/#14 合入 `main` `fc1d486`、最终分支七项 CI 与 Tutor 50/50 自动证据；新增当前任务拆分，保留教育、恢复、研究和 RC 门禁。
