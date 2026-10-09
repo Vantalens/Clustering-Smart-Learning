@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timedelta, timezone
 from urllib.error import HTTPError
 from uuid import UUID, uuid4
 
@@ -617,6 +618,200 @@ def test_deepseek_runs_only_for_local_synthetic_owner_and_keeps_permissions(cont
     )
     assert "不能" in denied_text
     assert not any(event["type"] == "teaching_action" for event in denied_events)
+
+
+def test_deepseek_call_is_outside_transaction_and_stop_discards_late_result(context) -> None:
+    service, owner, _, session_id, experiment_id = context
+    with service.engine.begin() as connection:
+        connection.execute(
+            update(users).where(users.c.id == owner).values(email="tutor-owner@example.invalid")
+        )
+    active_turn = {}
+
+    def transport(request, timeout):
+        del request, timeout
+        with service.engine.connect() as connection:
+            status = connection.execute(
+                select(tutor_turns.c.status).where(tutor_turns.c.id == active_turn["id"])
+            ).scalar_one()
+        assert status == "processing"
+        assert tutor.stop(owner, active_turn["id"]) == {"status": "stopped"}
+        return json.dumps(
+            {
+                "model": "deepseek-flash",
+                "choices": [{
+                    "finish_reason": "stop",
+                    "message": {"content": '{"fact_ids":["F0"],"snippet_ids":[]}'},
+                }],
+                "usage": {"prompt_tokens": 12, "completion_tokens": 5},
+            }
+        ).encode()
+
+    tutor = TutorService(service.engine, DeepSeekAdapter(
+        "synthetic-test-key", transport=transport, test_user_ids=frozenset({owner})
+    ))
+    conversation_id = UUID(tutor.create_conversation(
+        owner, CreateConversationRequest(session_id=session_id)
+    )["id"])
+    turn = tutor.create_turn(owner, CreateTurnRequest(
+        conversation_id=conversation_id,
+        student_message="解释当前帧",
+        experiment_id=experiment_id,
+        experiment_version=1,
+    ), "deepseek-stop-during-call")
+    active_turn["id"] = UUID(turn["turnId"])
+
+    events = tutor.stream_events(owner, active_turn["id"])
+    assert [event["type"] for event in events] == ["completed"]
+    assert events[0]["data"]["finishReason"] == "cancelled"
+    with service.engine.connect() as connection:
+        row = connection.execute(
+            select(tutor_turns).where(tutor_turns.c.id == active_turn["id"])
+        ).mappings().one()
+    assert row["status"] == "stopped"
+    assert row["generation_token"] is None
+    assert row["assistant_text"] is None
+
+
+@pytest.mark.parametrize(
+    ("question", "expected_model", "refusal"),
+    [("解释当前帧", "stub-fallback", False), ("请高亮点 p999", "stub", True)],
+)
+def test_expired_generation_claim_uses_stub_without_second_provider_call(
+    context, question, expected_model, refusal
+) -> None:
+    service, owner, _, session_id, experiment_id = context
+    with service.engine.begin() as connection:
+        connection.execute(
+            update(users).where(users.c.id == owner).values(email="tutor-owner@example.invalid")
+        )
+    tutor = TutorService(service.engine, DeepSeekAdapter(
+        "synthetic-test-key",
+        transport=lambda *_: pytest.fail("expired claim sent another external request"),
+        test_user_ids=frozenset({owner}),
+    ))
+    conversation_id = UUID(tutor.create_conversation(
+        owner, CreateConversationRequest(session_id=session_id)
+    )["id"])
+    turn_id = UUID(tutor.create_turn(owner, CreateTurnRequest(
+        conversation_id=conversation_id,
+        student_message=question,
+        experiment_id=experiment_id,
+        experiment_version=1,
+    ), "deepseek-expired-claim")["turnId"])
+    with service.engine.begin() as connection:
+        connection.execute(
+            update(tutor_turns).where(tutor_turns.c.id == turn_id).values(
+                status="processing",
+                generation_token=uuid4(),
+                generation_started_at=datetime.now(timezone.utc) - timedelta(minutes=2),
+            )
+        )
+
+    events = tutor.stream_events(owner, turn_id)
+    assert events[-1]["type"] == "completed"
+    assert next(event for event in events if event["type"] == "usage")["data"][
+        "model"
+    ] == expected_model
+    if refusal:
+        text = "".join(
+            event["data"]["text"] for event in events if event["type"] == "text_delta"
+        )
+        assert "不能创建高亮动作" in text
+        assert not any(event["type"] == "teaching_action" for event in events)
+    with service.engine.connect() as connection:
+        row = connection.execute(
+            select(tutor_turns).where(tutor_turns.c.id == turn_id)
+        ).mappings().one()
+    assert row["status"] == "completed"
+    assert row["generation_token"] is None
+
+
+def test_active_generation_claim_returns_retryable_conflict_without_duplicate_call(
+    context, monkeypatch
+) -> None:
+    service, owner, _, session_id, experiment_id = context
+    conversation_id = UUID(service.create_conversation(
+        owner, CreateConversationRequest(session_id=session_id)
+    )["id"])
+    turn_id = UUID(service.create_turn(owner, CreateTurnRequest(
+        conversation_id=conversation_id,
+        student_message="解释当前帧",
+        experiment_id=experiment_id,
+        experiment_version=1,
+    ), "active-claim")["turnId"])
+    token = uuid4()
+    with service.engine.begin() as connection:
+        connection.execute(update(tutor_turns).where(tutor_turns.c.id == turn_id).values(
+            status="processing",
+            generation_token=token,
+            generation_started_at=datetime.now(timezone.utc),
+        ))
+    monkeypatch.setattr("apps.api.app.tutor.service._WAIT_TIMEOUT_SECONDS", 0)
+    with pytest.raises(ExperimentServiceError) as error:
+        service.stream_events(owner, turn_id)
+    assert (error.value.code, error.value.status_code) == ("TURN_IN_PROGRESS", 409)
+    with service.engine.connect() as connection:
+        row = connection.execute(
+            select(tutor_turns.c.status, tutor_turns.c.generation_token)
+            .where(tutor_turns.c.id == turn_id)
+        ).one()
+    assert row == ("processing", token)
+
+
+def test_revoked_snippet_is_not_persisted_after_provider_call(context) -> None:
+    service, owner, _, session_id, experiment_id = context
+    snippet_id = uuid4()
+    with service.engine.begin() as connection:
+        connection.execute(
+            update(users).where(users.c.id == owner).values(email="tutor-owner@example.invalid")
+        )
+        connection.execute(insert(knowledge_snippets).values(
+            id=snippet_id,
+            node_id="kmeans.assignment",
+            version=1,
+            status="approved",
+            title="合成已审核片段",
+            body="这段合成内容在请求期间被撤销。",
+            reviewed_by=uuid4(),
+        ))
+
+    def transport(request, timeout):
+        del request, timeout
+        with service.engine.begin() as connection:
+            connection.execute(
+                update(knowledge_snippets)
+                .where(knowledge_snippets.c.id == snippet_id)
+                .values(status="draft")
+            )
+        return json.dumps({
+            "model": "deepseek-flash",
+            "choices": [{
+                "finish_reason": "stop",
+                "message": {"content": '{"fact_ids":["F0"],"snippet_ids":["S0"]}'},
+            }],
+            "usage": {"prompt_tokens": 12, "completion_tokens": 5},
+        }).encode()
+
+    tutor = TutorService(service.engine, DeepSeekAdapter(
+        "synthetic-test-key", transport=transport, test_user_ids=frozenset({owner})
+    ))
+    conversation_id = UUID(tutor.create_conversation(
+        owner, CreateConversationRequest(session_id=session_id)
+    )["id"])
+    turn_id = UUID(tutor.create_turn(owner, CreateTurnRequest(
+        conversation_id=conversation_id,
+        student_message="解释当前帧",
+        experiment_id=experiment_id,
+        experiment_version=1,
+    ), "deepseek-revoked-snippet")["turnId"])
+    events = tutor.stream_events(owner, turn_id)
+    text = "".join(event["data"]["text"] for event in events if event["type"] == "text_delta")
+    assert "这段合成内容在请求期间被撤销" not in text
+    assert not any(event["type"] == "citation" for event in events)
+    assert next(event for event in events if event["type"] == "usage")["data"] == {
+        "inputTokens": 12, "outputTokens": 5, "model": "deepseek-flash",
+    }
 
 
 @pytest.mark.parametrize("failure", ["timeout", 401, 402, 429, 503, "invalid-selection"])

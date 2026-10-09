@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import replace
-from datetime import datetime, timezone
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta, timezone
+from time import monotonic, sleep
 from uuid import UUID, uuid4
 
 from pydantic import Field
-from sqlalchemy import Engine, and_, insert, or_, select, update
+from sqlalchemy import Engine, and_, func, insert, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
 from ..contracts.actions import TeachingAction
@@ -38,12 +39,31 @@ from .planner import (
     ProviderDraft,
     ReviewedSnippet,
     StubProvider,
+    TutorFact,
     followup_lead,
     plan_action,
     plan_facts,
     requested_highlight_point,
     validate_draft,
 )
+
+_CLAIM_TIMEOUT = timedelta(seconds=35)
+_WAIT_TIMEOUT_SECONDS = 37
+
+
+@dataclass(frozen=True)
+class _PreparedGeneration:
+    facts: tuple[TutorFact, ...]
+    snippets: tuple[ReviewedSnippet, ...]
+    prior_turns: tuple[PriorTurnContext, ...]
+    call_provider: bool
+    recovered: bool
+
+
+@dataclass(frozen=True)
+class _ProviderOutcome:
+    draft: ProviderDraft | None = None
+    error: Exception | None = None
 
 
 class CreateConversationRequest(ContractModel):
@@ -372,13 +392,56 @@ class TutorService:
             if turn_id in by_id
         )
 
-    def _compose_events(
-        self, connection, turn
-    ) -> tuple[list[dict[str, object]], str, str, TeachingAction | None]:
+    def _prepare_generation(self, connection, turn, *, recovered: bool) -> _PreparedGeneration:
         anchor = turn["snapshot_anchor"]
         facts = plan_facts(anchor)
         snippets = self._reviewed_snippets(connection, anchor["knowledgeNodeId"])
         prior_turns = self._prior_context(connection, turn)
+        stub_draft = StubProvider().compose(turn["student_message"], facts, snippets)
+        highlight_point = requested_highlight_point(turn["student_message"])
+        point_ids = anchor.get("pointIds")
+        invalid_highlight = highlight_point is not None and (
+            not highlight_point
+            or anchor.get("algorithm") != "kmeans"
+            or not isinstance(point_ids, list)
+            or highlight_point not in point_ids
+        )
+        allowed = True
+        if type(self.provider) is DeepSeekAdapter:
+            email = connection.execute(
+                select(users.c.email).where(users.c.id == turn["user_id"])
+            ).scalar_one()
+            allowed = self.provider.allows_user(turn["user_id"], str(email))
+        return _PreparedGeneration(
+            facts=facts,
+            snippets=snippets,
+            prior_turns=prior_turns,
+            call_provider=not (recovered or invalid_highlight or stub_draft.is_refusal)
+            and allowed,
+            recovered=recovered,
+        )
+
+    def _provider_outcome(self, turn, prepared: _PreparedGeneration) -> _ProviderOutcome:
+        if not prepared.call_provider:
+            return _ProviderOutcome()
+        try:
+            return _ProviderOutcome(
+                draft=self.provider.compose(
+                    turn["student_message"], prepared.facts, prepared.snippets
+                )
+            )
+        except Exception as error:
+            # Never persist or display the raw provider exception.
+            return _ProviderOutcome(error=error)
+
+    def _compose_events(
+        self, connection, turn, prepared: _PreparedGeneration, outcome: _ProviderOutcome
+    ) -> tuple[list[dict[str, object]], str, str, TeachingAction | None]:
+        anchor = turn["snapshot_anchor"]
+        facts = prepared.facts
+        snippets = self._reviewed_snippets(connection, anchor["knowledgeNodeId"])
+        prior_turns = prepared.prior_turns
+        evidence_changed = snippets != prepared.snippets
         provider_name = self.provider.name
         usage_model = provider_name
         input_tokens = 0
@@ -414,6 +477,10 @@ class TutorService:
             provider_name = "stub"
             usage_model = "stub"
             draft = bounded_stub(stub_draft)
+        elif prepared.recovered or evidence_changed:
+            provider_name = "stub-fallback"
+            usage_model = provider_name
+            draft = bounded_stub(stub_draft)
         elif type(self.provider) is DeepSeekAdapter and not self.provider.allows_user(
             turn["user_id"],
             str(
@@ -428,7 +495,11 @@ class TutorService:
             draft = bounded_stub(stub_draft)
         else:
             try:
-                provider_draft = self.provider.compose(turn["student_message"], facts, snippets)
+                if outcome.error is not None:
+                    raise outcome.error
+                if outcome.draft is None:
+                    raise RuntimeError("Provider result unavailable")
+                provider_draft = outcome.draft
                 if type(self.provider) is StubProvider:
                     draft = bounded_stub(provider_draft)
                 elif type(self.provider) is DeepSeekAdapter:
@@ -466,6 +537,15 @@ class TutorService:
                 provider_name = "stub-fallback"
                 usage_model = provider_name
                 draft = bounded_stub(stub_draft)
+        if type(self.provider) is DeepSeekAdapter:
+            metered = outcome.draft
+            if isinstance(outcome.error, DeepSeekProviderError):
+                metered = outcome.error
+            if metered is not None and metered.model is not None:
+                # Downgrading the answer does not erase usage already reported by the provider.
+                input_tokens = metered.input_tokens
+                output_tokens = metered.output_tokens
+                usage_model = metered.model
         action = (
             plan_action(anchor, facts, turn["student_message"]) if draft.used_fact_ids else None
         )
@@ -559,72 +639,130 @@ class TutorService:
         )
         return emitted, assistant_text, provider_name, action
 
+    @staticmethod
+    def _claim_expired(turn, now: datetime) -> bool:
+        started = turn["generation_started_at"]
+        if started is None:
+            return True
+        if started.tzinfo is None:
+            started = started.replace(tzinfo=timezone.utc)
+        if now.tzinfo is None:
+            now = now.replace(tzinfo=timezone.utc)
+        return now - started >= _CLAIM_TIMEOUT
+
+    @staticmethod
+    def _stream_rows(connection, turn_id: UUID, after_sequence: int) -> list[dict[str, object]]:
+        return list(
+            connection.execute(
+                select(tutor_stream_events.c.event)
+                .where(
+                    and_(
+                        tutor_stream_events.c.turn_id == turn_id,
+                        tutor_stream_events.c.sequence > after_sequence,
+                    )
+                )
+                .order_by(tutor_stream_events.c.sequence)
+            )
+            .scalars()
+            .all()
+        )
+
     def stream_events(
         self, user_id: UUID, turn_id: UUID, after_sequence: int = 0
     ) -> list[dict[str, object]]:
         if after_sequence < 0:
             raise ExperimentServiceError("LAST_EVENT_ID_INVALID", "续传序号无效。", 422)
-        with self.engine.begin() as connection:
-            turn = self._turn(connection, user_id, turn_id, lock=True)
-            if turn["status"] == "queued":
-                events, assistant_text, provider_name, action = self._compose_events(
-                    connection, turn
-                )
-                if action is not None:
+        deadline = monotonic() + _WAIT_TIMEOUT_SECONDS
+        while True:
+            claim_token = None
+            with self.engine.begin() as connection:
+                turn = self._turn(connection, user_id, turn_id, lock=True)
+                status = turn["status"]
+                database_now = connection.execute(select(func.now())).scalar_one()
+                if status == "queued" or (
+                    status == "processing" and self._claim_expired(turn, database_now)
+                ):
+                    recovered = status == "processing"
+                    prepared = self._prepare_generation(connection, turn, recovered=recovered)
+                    claimed_turn = dict(turn)
+                    claim_token = uuid4()
                     connection.execute(
-                        insert(teaching_actions).values(
-                            id=action.action_id,
-                            user_id=user_id,
-                            turn_id=turn_id,
-                            experiment_id=turn["experiment_id"],
-                            experiment_version=turn["experiment_version"],
-                            action=action.model_dump(mode="json", by_alias=True),
-                            status=(
-                                "pending"
-                                if action.execution_mode == "confirmation_required"
-                                else "confirmed"
-                            ),
-                            decided_at=(
-                                None
-                                if action.execution_mode == "confirmation_required"
-                                else datetime.now(timezone.utc)
-                            ),
+                        update(tutor_turns)
+                        .where(tutor_turns.c.id == turn_id)
+                        .values(
+                            status="processing",
+                            generation_token=claim_token,
+                            generation_started_at=database_now,
                         )
                     )
-                for event in events:
+                elif status != "processing":
+                    return self._stream_rows(connection, turn_id, after_sequence)
+            if claim_token is None:
+                if monotonic() >= deadline:
+                    raise ExperimentServiceError(
+                        "TURN_IN_PROGRESS", "回答仍在生成，请保留回合后重试。", 409
+                    )
+                sleep(0.05)
+                continue
+
+            # No database transaction or row lock is held during this call.
+            outcome = self._provider_outcome(claimed_turn, prepared)
+            with self.engine.begin() as connection:
+                turn = self._turn(connection, user_id, turn_id, lock=True)
+                if turn["status"] == "processing" and turn["generation_token"] == claim_token:
+                    events, assistant_text, provider_name, action = self._compose_events(
+                        connection, turn, prepared, outcome
+                    )
+                    if action is not None:
+                        connection.execute(
+                            insert(teaching_actions).values(
+                                id=action.action_id,
+                                user_id=user_id,
+                                turn_id=turn_id,
+                                experiment_id=turn["experiment_id"],
+                                experiment_version=turn["experiment_version"],
+                                action=action.model_dump(mode="json", by_alias=True),
+                                status=(
+                                    "pending"
+                                    if action.execution_mode == "confirmation_required"
+                                    else "confirmed"
+                                ),
+                                decided_at=(
+                                    None
+                                    if action.execution_mode == "confirmation_required"
+                                    else datetime.now(timezone.utc)
+                                ),
+                            )
+                        )
+                    for event in events:
+                        connection.execute(
+                            insert(tutor_stream_events).values(
+                                id=UUID(event["eventId"]),
+                                turn_id=turn_id,
+                                sequence=event["sequence"],
+                                event=event,
+                            )
+                        )
                     connection.execute(
-                        insert(tutor_stream_events).values(
-                            id=UUID(event["eventId"]),
-                            turn_id=turn_id,
-                            sequence=event["sequence"],
-                            event=event,
+                        update(tutor_turns)
+                        .where(tutor_turns.c.id == turn_id)
+                        .values(
+                            status="completed",
+                            generation_token=None,
+                            generation_started_at=None,
+                            assistant_text=assistant_text,
+                            provider=provider_name,
+                            completed_at=datetime.now(timezone.utc),
                         )
                     )
-                connection.execute(
-                    update(tutor_turns)
-                    .where(tutor_turns.c.id == turn_id)
-                    .values(
-                        status="completed",
-                        assistant_text=assistant_text,
-                        provider=provider_name,
-                        completed_at=datetime.now(timezone.utc),
-                    )
+                    return self._stream_rows(connection, turn_id, after_sequence)
+                if turn["status"] != "processing":
+                    # A stop or another completed claim wins over the late provider result.
+                    return self._stream_rows(connection, turn_id, after_sequence)
+            if monotonic() >= deadline:
+                raise ExperimentServiceError(
+                    "TURN_IN_PROGRESS", "回答仍在生成，请保留回合后重试。", 409
                 )
-            rows = (
-                connection.execute(
-                    select(tutor_stream_events.c.event)
-                    .where(
-                        and_(
-                            tutor_stream_events.c.turn_id == turn_id,
-                            tutor_stream_events.c.sequence > after_sequence,
-                        )
-                    )
-                    .order_by(tutor_stream_events.c.sequence)
-                )
-                .scalars()
-                .all()
-            )
-            return list(rows)
 
     def confirm_action(
         self, user_id: UUID, action_id: UUID, request: ConfirmActionRequest
@@ -722,7 +860,7 @@ class TutorService:
     def stop(self, user_id: UUID, turn_id: UUID) -> dict[str, str]:
         with self.engine.begin() as connection:
             turn = self._turn(connection, user_id, turn_id, lock=True)
-            if turn["status"] != "queued":
+            if turn["status"] not in ("queued", "processing"):
                 return {"status": turn["status"]}
             event = CompletedEvent(
                 event_id=uuid4(),
@@ -740,14 +878,19 @@ class TutorService:
             connection.execute(
                 update(tutor_turns)
                 .where(tutor_turns.c.id == turn_id)
-                .values(status="stopped", completed_at=datetime.now(timezone.utc))
+                .values(
+                    status="stopped",
+                    generation_token=None,
+                    generation_started_at=None,
+                    completed_at=datetime.now(timezone.utc),
+                )
             )
             return {"status": "stopped"}
 
     def regenerate(self, user_id: UUID, turn_id: UUID) -> dict[str, str]:
         with self.engine.begin() as connection:
             original = self._turn(connection, user_id, turn_id)
-            if original["status"] == "queued":
+            if original["status"] in ("queued", "processing"):
                 raise ExperimentServiceError("TURN_NOT_READY", "原回答仍在等待生成。", 409)
             new_id = uuid4()
             connection.execute(

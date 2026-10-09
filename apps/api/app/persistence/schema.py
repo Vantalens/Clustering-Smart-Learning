@@ -217,6 +217,8 @@ tutor_turns = Table(
     Column("student_message", Text, nullable=False),
     Column("assistant_text", Text),
     Column("status", String(24), nullable=False, server_default="queued"),
+    Column("generation_token", Uuid(as_uuid=True)),
+    Column("generation_started_at", DateTime(timezone=True)),
     Column("provider", String(64), nullable=False, server_default="stub"),
     Column("based_on_turn_id", Uuid(as_uuid=True), ForeignKey("tutor_turns.id")),
     Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
@@ -229,7 +231,15 @@ tutor_turns = Table(
     ),
     CheckConstraint("experiment_version >= 1", name="tutor_turns_version_positive"),
     CheckConstraint(
-        "status IN ('queued','completed','stopped','failed')", name="tutor_turns_status_valid"
+        "status IN ('queued','processing','completed','stopped','failed')",
+        name="tutor_turns_status_valid",
+    ),
+    CheckConstraint(
+        "(status = 'processing' AND generation_token IS NOT NULL "
+        "AND generation_started_at IS NOT NULL) OR "
+        "(status <> 'processing' AND generation_token IS NULL "
+        "AND generation_started_at IS NULL)",
+        name="tutor_turns_generation_claim_valid",
     ),
     Index("ix_tutor_turns_owner_conversation", "user_id", "conversation_id", "created_at"),
 )

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import os
 from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
+from threading import Barrier, Event, Lock
+from time import sleep
 from uuid import UUID, uuid4
 
 import pytest
@@ -37,6 +39,7 @@ from apps.api.app.sessions.service import (
     EventBatchRequest,
     SessionService,
 )
+from apps.api.app.tutor.deepseek import DeepSeekAdapter
 from apps.api.app.tutor.service import CreateConversationRequest, CreateTurnRequest, TutorService
 
 
@@ -316,3 +319,75 @@ def test_tutor_followup_freezes_jsonb_context_in_postgres(postgres_engine: Engin
     )
     assert "上一轮关于SSE" in response
     assert not any(event["type"] == "teaching_action" for event in events)
+
+
+@pytest.mark.parametrize("stop_during_call", [False, True])
+def test_concurrent_tutor_streams_share_one_out_of_transaction_call(
+    postgres_engine: Engine, stop_during_call: bool,
+) -> None:
+    owner = AuthService(postgres_engine, "http://127.0.0.1:3000").register(
+        f"pg-tutor-claim-{int(stop_during_call)}@example.invalid", "LearningPass123"
+    ).user_id
+    session_id = UUID(SessionService(postgres_engine).create(
+        owner, CreateSessionRequest(knowledge_node_id="kmeans.basics"), "pg-claim-session"
+    )["id"])
+    experiment = PersistentExperimentStore(postgres_engine).initialize(
+        owner, _experiment_request(session_id), "pg-claim-init"
+    )
+    entered, release = Event(), Event()
+    counter_lock = Lock()
+    calls = []
+
+    def transport(request, timeout):
+        del request, timeout
+        with counter_lock:
+            calls.append(1)
+        entered.set()
+        assert release.wait(10), "synthetic provider was not released"
+        return json.dumps({
+            "model": "deepseek-flash",
+            "choices": [{
+                "finish_reason": "stop",
+                "message": {"content": '{"fact_ids":["F0"],"snippet_ids":[]}'},
+            }],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+        }).encode()
+
+    tutor = TutorService(postgres_engine, DeepSeekAdapter(
+        "synthetic-test-key", transport=transport,
+        test_user_ids=frozenset({owner}), test_call_limit=2,
+    ))
+    conversation_id = UUID(tutor.create_conversation(
+        owner, CreateConversationRequest(session_id=session_id)
+    )["id"])
+    turn_id = UUID(tutor.create_turn(owner, CreateTurnRequest(
+        conversation_id=conversation_id,
+        student_message="解释当前帧",
+        experiment_id=experiment.experiment_id,
+        experiment_version=1,
+    ), "pg-claim-turn")["turnId"])
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        first = pool.submit(tutor.stream_events, owner, turn_id)
+        try:
+            assert entered.wait(5), "provider did not start"
+            with postgres_engine.connect() as connection:
+                status = connection.execute(
+                    select(tutor_turns.c.status).where(tutor_turns.c.id == turn_id)
+                ).scalar_one()
+            assert status == "processing"
+            second = pool.submit(tutor.stream_events, owner, turn_id)
+            sleep(0.15)
+            if stop_during_call:
+                stopped = pool.submit(tutor.stop, owner, turn_id)
+                assert stopped.result(timeout=2) == {"status": "stopped"}
+        finally:
+            release.set()
+        first_events = first.result(timeout=10)
+        second_events = second.result(timeout=10)
+    assert len(calls) == 1
+    assert first_events == second_events
+    assert first_events[-1]["type"] == "completed"
+    if stop_during_call:
+        assert [event["type"] for event in first_events] == ["completed"]
+        assert first_events[0]["data"]["finishReason"] == "cancelled"

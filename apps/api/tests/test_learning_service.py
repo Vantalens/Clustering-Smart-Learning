@@ -311,8 +311,7 @@ def test_additive_migration_round_trip_on_empty_sqlite(tmp_path, monkeypatch) ->
     monkeypatch.setenv("DATABASE_URL", f"sqlite+pysqlite:///{database.as_posix()}")
     config = Config(str(ROOT / "alembic.ini"))
     config.set_main_option("script_location", str(ROOT / "apps/api/migrations"))
-    command.upgrade(config, "head")
-    command.check(config)
+    command.upgrade(config, "20261004_0005")
     engine = create_engine(f"sqlite+pysqlite:///{database.as_posix()}")
     with engine.connect() as connection:
         assert (

@@ -100,7 +100,7 @@ async def lifespan(application: FastAPI):
                 revision = connection.execute(
                     text("SELECT version_num FROM alembic_version")
                 ).scalar_one()
-            if revision != "20261004_0005":
+            if revision != "20261008_0006":
                 raise RuntimeError("Database migration is not at the required revision")
             application.state.auth_service = AuthService(engine, site_url)
             application.state.persistence_engine = engine
