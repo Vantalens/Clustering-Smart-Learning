@@ -16,14 +16,24 @@ export interface ChallengeAttempt {
     explanationReview: string; scoringScope: string } | null;
 }
 
-export async function getChallenges(): Promise<ChallengeItem[]> {
-  const result = await request<{ items: ChallengeItem[] }>("/challenges");
+export interface ActiveAssessment {
+  attemptId: string; caseId: string; status: "predicted" | "running";
+}
+export interface ChallengeCatalog {
+  items: ChallengeItem[]; activeAssessment: ActiveAssessment | null;
+}
+
+export async function getChallenges(): Promise<ChallengeCatalog> {
+  const result = await request<ChallengeCatalog>("/challenges");
   if (!Array.isArray(result.items) || result.items.some((item) =>
     typeof item.caseId !== "string" || !["approved", "synthetic"].includes(item.contentStatus) ||
-    typeof item.predictionPrompt !== "string" || !Array.isArray(item.rubric))) {
+    typeof item.predictionPrompt !== "string" || !Array.isArray(item.rubric)) ||
+    (result.activeAssessment !== null && (!result.activeAssessment ||
+      !isUuid(result.activeAssessment.attemptId) || typeof result.activeAssessment.caseId !== "string" ||
+      !["predicted", "running"].includes(result.activeAssessment.status)))) {
     throw new ApiError("INVALID_RESPONSE", "任务目录格式错误。", 200);
   }
-  return result.items;
+  return result;
 }
 
 function checked(value: ChallengeAttempt): ChallengeAttempt {

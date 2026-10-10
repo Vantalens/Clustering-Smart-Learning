@@ -127,7 +127,7 @@ Reviewer：尧望
 | API-035 | GET /proactive-settings | 是 | — | `{"enabled":false}` | 本人设置，默认关闭 |
 | API-036 | PUT /proactive-settings | 是 | `{"enabled":true}` | `{"enabled":true}` | Origin/CSRF；关闭时取消待处理候选，包括已送达但未响应的提示 |
 | API-037 | POST /sessions/{id}/interventions/{id}/respond | 是 | `{"response":"dismissed"}` | `{"status":"dismissed"}` | 本人响应；接受/忽略/关闭幂等，异种重复 409 |
-| API-038 | GET /challenges | 是 | — | 可见版本、问题与评分量规目录 | 只显示 approved；显式本地合成账号例外 |
+| API-038 | GET /challenges | 是 | — | 可见版本、问题与评分量规目录、本人 activeAssessment 最小标识 | 只显示摘要仍有效的 approved；显式本地合成账号例外；未完成测评可恢复/放弃 |
 | API-039 | POST /challenges/attempts | 是 | sessionId、releaseId、caseId、mode、prediction | 不可变原预测与 attemptId | Origin/CSRF、Idempotency-Key；测评开始取消未完成 Tutor 回合 |
 | API-040 | GET /challenges/attempts/{id} | 是 | — | 原题、量规、双侧快照、答案与核验状态 | 仅本人；未完成测评隐藏程序真值 |
 | API-041 | POST /challenges/attempts/{id}/run | 是 | — | 两个实验版本与帧、核验器版本 | attempt 状态锁实现可重试幂等；内容撤回阻断写入 |

@@ -163,7 +163,9 @@ def test_existing_release_rejects_deployed_case_or_checker_drift(engine, monkeyp
         ))
     assert error.value.code == "CONTENT_CHANGED"
     with engine.connect() as connection:
-        assert connection.execute(select(func.count()).select_from(learning_evidence)).scalar_one() == 0
+        assert connection.execute(
+            select(func.count()).select_from(learning_evidence)
+        ).scalar_one() == 0
 
 
 @pytest.mark.parametrize("case_id", [case.case_id for case in CASES])
@@ -302,6 +304,31 @@ def test_entering_assessment_persists_cancellation_for_a_pending_tutor(engine):
     assert event["type"] == "completed" and event["data"]["finishReason"] == "cancelled"
     svc.abandon(owner, exam_id)
     assert tutor.stream_events(owner, turn_id) == [event]
+
+
+def test_catalog_recovers_orphaned_assessment_only_for_owner_even_after_retirement(engine):
+    from apps.api.app.challenges.service import require_tutor_allowed
+
+    owner, pack = owner_and_package(engine)
+    exam_id, _, _ = start(engine, owner, pack, mode="assessment")
+    other = AuthService(engine, "http://127.0.0.1:3000").register(
+        "other-recovery@example.invalid", "LearningPass123"
+    ).user_id
+    recovered = ChallengeService(engine).catalog(owner)["activeAssessment"]
+    assert recovered == {"attemptId": str(exam_id), "caseId": "MC-01-A", "status": "predicted"}
+    assert ChallengeService(engine).catalog(other)["activeAssessment"] is None
+    with engine.begin() as connection:
+        with pytest.raises(ExperimentServiceError, match="关闭"):
+            require_tutor_allowed(connection, owner)
+    ContentService(engine).retire(pack.release_id, actor="fixture", reason="withdraw")
+    assert ChallengeService(engine).catalog(owner)["activeAssessment"] == recovered
+    with pytest.raises(ExperimentServiceError) as error:
+        ChallengeService(engine).abandon(other, exam_id)
+    assert error.value.code == "RESOURCE_NOT_FOUND"
+    ChallengeService(engine).abandon(owner, exam_id)
+    assert ChallengeService(engine).catalog(owner)["activeAssessment"] is None
+    with engine.begin() as connection:
+        require_tutor_allowed(connection, owner)
 
 
 def test_content_retirement_and_frame_forgery_block_learning_writes(engine):

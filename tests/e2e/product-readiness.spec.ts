@@ -47,7 +47,16 @@ test("Tutor visible-frame questions and persistent paired practice with server-e
   await page.getByLabel("选择对照任务").selectOption("1");
   await page.getByLabel("任务模式").selectOption("assessment");
   await page.getByLabel("运行前的预测").selectOption("no");
+  // Lose the response after the server saved the assessment; its UUID never reaches the UI.
+  await page.route("**/api/v1/challenges/attempts", async (route) => {
+    const response = await route.fetch();
+    expect(response.status()).toBe(200);
+    await route.abort();
+  }, { times: 1 });
   await page.getByRole("button", { name: "保存预测并进入任务" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.reload();
+  await page.getByRole("link", { name: "继续未完成测评" }).click();
   await expect(page.getByRole("status")).toContainText("服务端已关闭此账号的 Tutor");
   await page.getByRole("button", { name: "运行两侧实验" }).click();
   await page.getByLabel("观察后的结论").selectOption("no");

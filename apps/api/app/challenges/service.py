@@ -112,8 +112,23 @@ class ChallengeService:
                             "rubric": item["rubric"],
                         }
                     )
+            active = connection.execute(
+                select(challenge_attempts.c.id, challenge_attempts.c.case_id,
+                       challenge_attempts.c.status)
+                .where(
+                    challenge_attempts.c.user_id == user_id,
+                    challenge_attempts.c.mode == "assessment",
+                    challenge_attempts.c.status.in_(("predicted", "running")),
+                )
+                .order_by(challenge_attempts.c.created_at.desc())
+                .limit(1)
+            ).mappings().first()
         return {
             "items": items,
+            "activeAssessment": {
+                "attemptId": str(active["id"]), "caseId": active["case_id"],
+                "status": active["status"],
+            } if active is not None else None,
             "educationReviewComplete": bool(items)
             and all(item["contentStatus"] == "approved" for item in items),
         }

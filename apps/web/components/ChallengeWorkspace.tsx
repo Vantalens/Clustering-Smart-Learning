@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ExperimentSnapshotExport } from "@clustering/contracts";
 import { createSession } from "@/lib/account";
 import { abandonChallenge, getAttempt, getChallenges, runChallenge, startChallenge, submitChallenge,
-  type ChallengeAttempt, type ChallengeItem } from "@/lib/challenges";
+  type ActiveAssessment, type ChallengeAttempt, type ChallengeItem } from "@/lib/challenges";
 import styles from "./challenge.module.css";
 
 const answers = [{ value: "yes", label: "是" }, { value: "no", label: "否" },
@@ -48,6 +48,7 @@ export function ChallengeWorkspace({ attemptId }: { attemptId?: string }) {
   const router = useRouter();
   const [items, setItems] = useState<ChallengeItem[] | null>(null);
   const [attempt, setAttempt] = useState<ChallengeAttempt | null>(null);
+  const [activeAssessment, setActiveAssessment] = useState<ActiveAssessment | null>(null);
   const [choice, setChoice] = useState(0);
   const [prediction, setPrediction] = useState<Answer>("insufficient");
   const [mode, setMode] = useState<"practice" | "assessment">("practice");
@@ -60,7 +61,9 @@ export function ChallengeWorkspace({ attemptId }: { attemptId?: string }) {
   useEffect(() => {
     let active = true;
     const load = attemptId ? getAttempt(attemptId).then((value) => { if (active) setAttempt(value); }) :
-      getChallenges().then((value) => { if (active) setItems(value); });
+      getChallenges().then((value) => { if (active) {
+        setItems(value.items); setActiveAssessment(value.activeAssessment);
+      } });
     void load.catch((failure) => { if (active) setError(String(failure.message)); });
     return () => { active = false; };
   }, [attemptId]);
@@ -79,12 +82,22 @@ export function ChallengeWorkspace({ attemptId }: { attemptId?: string }) {
     <h1>预测、对照与再测</h1>
     <p>先保存判断，再观察两侧实验并用帧证据解释。程序只核验结构化结论；文字解释保留给实际审核人评分。</p>
     {error && <p role="alert" className={styles.error}>{error}</p>}
+    {!attemptId && activeAssessment && <section className={styles.card} aria-label="未完成测评">
+      <h2>你有一个未完成测评</h2>
+      <p>{activeAssessment.caseId} · Tutor 将在完成或放弃测评后恢复。</p>
+      <Link href={`/challenges/${activeAssessment.attemptId}`}>继续未完成测评</Link>
+      <button type="button" disabled={busy} onClick={() => void perform(async () => {
+        await abandonChallenge(activeAssessment.attemptId);
+        const catalog = await getChallenges();
+        setItems(catalog.items); setActiveAssessment(catalog.activeAssessment);
+      })}>放弃未完成测评并恢复 Tutor</button>
+    </section>}
     {!attemptId && items === null && !error && <p role="status">正在读取任务…</p>}
-    {!attemptId && items?.length === 0 && <section className={styles.card}>
+    {!attemptId && !activeAssessment && items?.length === 0 && <section className={styles.card}>
       <h2>等待教学内容审核</h2><p>真实审核资料导入后，课程任务会在这里开放。实验与基于帧事实的 Tutor 仍可使用。</p>
       <Link href="/learn">开始实验</Link>
     </section>}
-    {!attemptId && task && <section className={styles.card}>
+    {!attemptId && !activeAssessment && task && <section className={styles.card}>
       {task.contentStatus === "synthetic" && <p className={styles.notice}>合成审核演练 · 尚未通过教师审核，不代表正式测评或学习效果。</p>}
       <label>选择对照任务<select value={choice} onChange={(event) => setChoice(Number(event.target.value))}>
         {items?.map((item, index) => <option key={`${item.releaseId}:${item.caseId}`} value={index}>{item.caseId} · {item.title}</option>)}
