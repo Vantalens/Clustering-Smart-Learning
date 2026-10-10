@@ -1,0 +1,496 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from uuid import UUID, uuid4
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import create_engine, func, insert, select, text, update
+from sqlalchemy.pool import StaticPool
+
+from apps.api.app.auth.service import AuthService
+from apps.api.app.challenges.service import ChallengeService, StartChallenge, SubmitChallenge
+from apps.api.app.content.service import ContentService, ReviewRecord, digest
+from apps.api.app.contrast.cases import CASES
+from apps.api.app.experiments.service import ExperimentServiceError
+from apps.api.app.learning.service import LearningService
+from apps.api.app.operations import OperationalMetrics, RateLimiter
+from apps.api.app.persistence.revision import REQUIRED_REVISION
+from apps.api.app.persistence.schema import (
+    content_releases,
+    deletion_receipts,
+    learning_evidence,
+    learning_sessions,
+    metadata,
+    provider_budgets,
+    provider_call_audit,
+    research_exports,
+    tutor_stream_events,
+    users,
+)
+from apps.api.app.research.deletion import SyntheticDeletionExecutor
+from apps.api.app.research.service import DataDeletionRequest, ResearchService
+from apps.api.app.sessions.service import CreateSessionRequest, SessionService
+from apps.api.app.tutor.budget import RESERVED_TOKENS, ProviderBudget
+from apps.api.app.tutor.planner import ProviderDraft
+from apps.api.app.tutor.service import (
+    ConfirmActionRequest,
+    CreateConversationRequest,
+    CreateTurnRequest,
+    TutorService,
+    _ProviderOutcome,
+)
+from scripts.teaching_content import review_pack
+
+
+@pytest.fixture
+def engine(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "local")
+    monkeypatch.setenv("CONTENT_SYNTHETIC_PREVIEW", "1")
+    value = create_engine(
+        "sqlite:///:memory:", poolclass=StaticPool, connect_args={"check_same_thread": False}
+    )
+    metadata.create_all(value)
+    yield value
+    value.dispose()
+
+
+def owner_and_package(engine, email="fixture@example.invalid"):
+    owner = AuthService(engine, "http://127.0.0.1:3000").register(email, "LearningPass123").user_id
+    package = review_pack().model_copy(update={"release_id": "synthetic-v1", "status": "synthetic"})
+    ContentService(engine).import_package(package, actor="synthetic-test", synthetic=True)
+    return owner, package
+
+
+def start(engine, owner, package, case_id="MC-01-A", mode="practice"):
+    task = next(item for item in package.cases if item.case_id == case_id)
+    session_id = UUID(
+        SessionService(engine).create(
+            owner, CreateSessionRequest(knowledge_node_id=task.node_id), f"session:{uuid4()}"
+        )["id"]
+    )
+    payload = StartChallenge(
+        session_id=session_id,
+        release_id=package.release_id,
+        case_id=case_id,
+        mode=mode,
+        prediction="no",
+    )
+    response = ChallengeService(engine).start(owner, payload, f"start:{uuid4()}")
+    return UUID(response["attemptId"]), session_id, payload
+
+
+def test_content_requires_human_receipts_and_immutable_hashes(engine, monkeypatch):
+    service = ContentService(engine)
+    pack = review_pack()
+    with pytest.raises(ValueError, match="Pending"):
+        service.import_package(pack, actor="operator")
+    approved = pack.model_copy(update={"status": "approved"})
+    with pytest.raises(ValueError, match="receipt"):
+        service.import_package(approved, actor="operator")
+    # An explicit fixture receipt tests the import path; never ships as an actual review record.
+    for item in approved.snippets:
+        item.review = ReviewRecord(
+            reviewer_id=uuid4(),
+            reviewer_name="synthetic-review-fixture",
+            reviewed_at=datetime.now(timezone.utc),
+            reason="fixture",
+            content_hash=item.content_hash(),
+        )
+    for item in approved.cases:
+        item.review = ReviewRecord(
+            reviewer_id=uuid4(),
+            reviewer_name="synthetic-review-fixture",
+            reviewed_at=datetime.now(timezone.utc),
+            reason="fixture",
+            content_hash=item.reviewed_hash(),
+        )
+    result = service.import_package(approved, actor="fixture-test-only")
+    assert service.import_package(approved, actor="fixture-test-only")["replayed"]
+    assert result["digest"] == digest(approved.model_dump(mode="json", by_alias=True))
+    changed = approved.model_copy(deep=True)
+    changed.snippets[0].body += "tampered"
+    with pytest.raises(ValueError, match="receipt"):
+        service.import_package(changed, actor="fixture-test-only")
+    service.retire(approved.release_id, actor="fixture-test-only", reason="revoke")
+    with pytest.raises(ValueError, match="retired"):
+        service.import_package(approved, actor="fixture-test-only")
+    monkeypatch.setenv("APP_ENV", "rc")
+    with pytest.raises(ValueError, match="local"):
+        service.import_package(
+            pack.model_copy(update={"status": "synthetic"}),
+            actor="fixture-test-only",
+            synthetic=True,
+        )
+
+
+def test_drafts_and_synthetic_reviews_never_open_to_real_accounts(engine):
+    owner, pack = owner_and_package(engine, email="learner@example.edu")
+    assert ChallengeService(engine).catalog(owner)["items"] == []
+    with pytest.raises(ExperimentServiceError, match="审核"):
+        start(engine, owner, pack)
+
+
+@pytest.mark.parametrize("case_id", [case.case_id for case in CASES])
+def test_six_algorithm_persisted_pairs_and_immutable_answer(engine, case_id):
+    owner, pack = owner_and_package(engine)
+    svc = ChallengeService(engine)
+    attempt_id, session_id, _ = start(engine, owner, pack, case_id)
+    ran = svc.run(owner, attempt_id)
+    assert svc.run(owner, attempt_id) == ran
+    frames = [ran["result"][side]["frames"][-1]["frameId"] for side in ("left", "right")]
+    submission = SubmitChallenge(
+        conclusion="no", explanation="两侧固定条件与完成帧可核验。", evidence_frame_ids=frames
+    )
+    answered = svc.submit(owner, attempt_id, submission)
+    assert answered["status"] == "completed"
+    assert answered["submission"]["explanationReview"] == "pending_human_review"
+    assert answered["contentStatus"] == "synthetic"
+    assert answered["predictionPrompt"]
+    assert svc.submit(owner, attempt_id, submission) == answered
+    with pytest.raises(ExperimentServiceError, match="不可改写"):
+        svc.submit(owner, attempt_id, submission.model_copy(update={"conclusion": "yes"}))
+    with engine.connect() as connection:
+        assert (
+            connection.execute(select(func.count()).select_from(learning_evidence)).scalar_one()
+            == 2
+        )
+        assert (
+            connection.execute(
+                select(learning_sessions.c.id).where(learning_sessions.c.id == session_id)
+            ).scalar_one()
+            == session_id
+        )
+
+
+def test_assessment_enforces_tutor_block_on_all_server_paths_and_reassesses(engine):
+    owner, pack = owner_and_package(engine)
+    svc = ChallengeService(engine)
+    practice_id, _, _ = start(engine, owner, pack)
+    practice = svc.run(owner, practice_id)
+    svc.submit(
+        owner,
+        practice_id,
+        SubmitChallenge(
+            conclusion="no",
+            explanation="同数据同 K 比较 SSE。",
+            evidence_frame_ids=[
+                practice["result"][side]["frames"][-1]["frameId"] for side in ("left", "right")
+            ],
+        ),
+    )
+
+    assessment_id, session_id, _ = start(engine, owner, pack, case_id="MC-01-B", mode="assessment")
+    assessment = svc.run(owner, assessment_id)
+    assert "programTruth" not in assessment["result"]
+    tutor = TutorService(engine)
+    conversation = UUID(
+        tutor.create_conversation(owner, CreateConversationRequest(session_id=session_id))["id"]
+    )
+    experiment = assessment["result"]["right"]
+    with pytest.raises(ExperimentServiceError) as error:
+        tutor.create_turn(
+            owner,
+            CreateTurnRequest(
+                conversation_id=conversation,
+                student_message="提示",
+                experiment_id=experiment["experimentId"],
+                experiment_version=experiment["version"],
+            ),
+            "exam-turn",
+        )
+    assert error.value.code == "ASSESSMENT_TUTOR_DISABLED"
+    with pytest.raises(ExperimentServiceError, match="关闭"):
+        tutor.messages(owner, conversation)
+    with pytest.raises(ExperimentServiceError, match="关闭"):
+        tutor.regenerate(owner, uuid4())
+    with pytest.raises(ExperimentServiceError, match="关闭"):
+        tutor.confirm_action(owner, uuid4(), ConfirmActionRequest(expected_experiment_version=1))
+    with pytest.raises(ExperimentServiceError, match="关闭"):
+        tutor.stream_events(owner, uuid4())
+    done = svc.submit(
+        owner,
+        assessment_id,
+        SubmitChallenge(
+            conclusion="no",
+            explanation="初始化不同导致不同局部终止。",
+            evidence_frame_ids=[
+                assessment["result"][side]["frames"][-1]["frameId"] for side in ("left", "right")
+            ],
+        ),
+    )
+    assert done["submission"]["programScores"]["transfer"] == 1
+    assert LearningService(engine).learning_map(owner).nodes[2].mastery is not None
+    assert (
+        tutor.create_turn(
+            owner,
+            CreateTurnRequest(
+                conversation_id=conversation,
+                student_message="当前阶段",
+                experiment_id=experiment["experimentId"],
+                experiment_version=experiment["version"],
+            ),
+            "after-exam",
+        )["status"]
+        == "queued"
+    )
+
+
+def test_entering_assessment_persists_cancellation_for_a_pending_tutor(engine):
+    owner, pack = owner_and_package(engine)
+    svc = ChallengeService(engine)
+    attempt_id, session_id, _ = start(engine, owner, pack)
+    experiment = svc.run(owner, attempt_id)["result"]["left"]
+    tutor = TutorService(engine)
+    conversation = UUID(
+        tutor.create_conversation(owner, CreateConversationRequest(session_id=session_id))["id"]
+    )
+    turn_id = UUID(
+        tutor.create_turn(
+            owner,
+            CreateTurnRequest(
+                conversation_id=conversation,
+                student_message="当前帧",
+                experiment_id=experiment["experimentId"],
+                experiment_version=experiment["version"],
+            ),
+            "queued-before-exam",
+        )["turnId"]
+    )
+    exam_id, _, _ = start(engine, owner, pack, case_id="MC-01-B", mode="assessment")
+    with engine.connect() as connection:
+        event = connection.execute(
+            select(tutor_stream_events.c.event).where(
+                tutor_stream_events.c.turn_id == turn_id,
+            )
+        ).scalar_one()
+    assert event["type"] == "completed" and event["data"]["finishReason"] == "cancelled"
+    svc.abandon(owner, exam_id)
+    assert tutor.stream_events(owner, turn_id) == [event]
+
+
+def test_content_retirement_and_frame_forgery_block_learning_writes(engine):
+    owner, pack = owner_and_package(engine)
+    svc = ChallengeService(engine)
+    attempt_id, _, _ = start(engine, owner, pack)
+    svc.run(owner, attempt_id)
+    with pytest.raises(ExperimentServiceError, match="完成帧"):
+        svc.submit(
+            owner,
+            attempt_id,
+            SubmitChallenge(
+                conclusion="no", explanation="guess", evidence_frame_ids=[uuid4(), uuid4()]
+            ),
+        )
+    ContentService(engine).retire(pack.release_id, actor="fixture", reason="revoke")
+    with pytest.raises(ExperimentServiceError, match="撤回"):
+        svc.run(owner, attempt_id)
+    with engine.connect() as connection:
+        assert (
+            connection.execute(select(func.count()).select_from(learning_evidence)).scalar_one()
+            == 0
+        )
+
+
+def test_retirement_invalidates_existing_scores_without_erasing_original_answers(engine):
+    owner, pack = owner_and_package(engine)
+    svc = ChallengeService(engine)
+    attempt_id, _, _ = start(engine, owner, pack)
+    ran = svc.run(owner, attempt_id)
+    svc.submit(
+        owner,
+        attempt_id,
+        SubmitChallenge(
+            conclusion="no",
+            explanation="引用两侧帧。",
+            evidence_frame_ids=[
+                ran["result"][side]["frames"][-1]["frameId"] for side in ("left", "right")
+            ],
+        ),
+    )
+    content = ContentService(engine)
+    content.retire(pack.release_id, actor="fixture", reason="withdraw")
+    content.retire(pack.release_id, actor="fixture", reason="retry")
+    with engine.connect() as connection:
+        assert set(connection.execute(select(learning_evidence.c.status)).scalars()) == {
+            "invalidated"
+        }
+    historical = svc.get(owner, attempt_id)
+    assert historical["contentStatus"] == "retired" and historical["submission"] is not None
+
+
+def test_shared_budget_survives_restart_and_keeps_late_and_unknown_usage(engine):
+    first = ProviderBudget(engine, call_limit=2, token_limit=2 * RESERVED_TOKENS)
+    turn_id, claim = uuid4(), uuid4()
+    assert first.reserve(turn_id, claim, "deepseek-flash")
+    second = ProviderBudget(engine, call_limit=2, token_limit=2 * RESERVED_TOKENS)
+    assert not second.reserve(turn_id, uuid4(), "deepseek-flash")
+    first.settle(turn_id, claim, None, disposition="stopped")
+    second.settle(
+        turn_id,
+        claim,
+        _ProviderOutcome(
+            draft=ProviderDraft("ok", (), input_tokens=20, output_tokens=7, model="deepseek-flash")
+        ),
+        disposition="stopped",
+    )
+    third_id, third_claim = uuid4(), uuid4()
+    assert second.reserve(third_id, third_claim, "deepseek-flash")
+    second.settle(
+        third_id, third_claim, _ProviderOutcome(error=TimeoutError()), disposition="timeout"
+    )
+    assert not second.reserve(uuid4(), uuid4(), "deepseek-flash")
+    second.settle(
+        turn_id,
+        claim,
+        _ProviderOutcome(
+            draft=ProviderDraft("ok", (), input_tokens=20, output_tokens=7, model="deepseek-flash")
+        ),
+        disposition="stopped",
+    )
+    with engine.connect() as connection:
+        rows = connection.execute(select(provider_call_audit)).mappings().all()
+        assert {row["status"] for row in rows} == {"known", "unknown"}
+        assert (
+            connection.execute(select(provider_budgets.c.tokens_reserved)).scalar_one()
+            == RESERVED_TOKENS + 27
+        )
+
+
+def test_atomic_budget_competing_instances(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'quota.sqlite'}")
+    metadata.create_all(engine)
+    try:
+
+        def reserve(_):
+            return ProviderBudget(engine, call_limit=1, token_limit=RESERVED_TOKENS).reserve(
+                uuid4(), uuid4(), "model"
+            )
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            assert sum(pool.map(reserve, range(8))) == 1
+    finally:
+        engine.dispose()
+
+
+def test_deletion_is_atomic_retryable_and_invalidates_exports_without_deleting_other_user(engine):
+    owner, pack = owner_and_package(engine)
+    start(engine, owner, pack)
+    keeper = (
+        AuthService(engine, "http://127.0.0.1:3000")
+        .register("keep@example.invalid", "LearningPass123")
+        .user_id
+    )
+    executor = SyntheticDeletionExecutor(
+        engine, salt=b"test-private-salt" * 3, allowed_users=frozenset({owner})
+    )
+    export_id = executor.register_export({owner}, "a" * 64)
+    request = ResearchService(engine).request_deletion(
+        owner,
+        DataDeletionRequest(scope="account_and_learning_data", confirm=True),
+        "delete-fixture",
+    )
+    result = executor.execute(UUID(request["requestId"]))
+    assert executor.execute(UUID(request["requestId"])) == result
+    assert result["status"] == "fulfilled" and result["invalidatedExportDigests"] == ["a" * 64]
+    with engine.connect() as connection:
+        assert connection.execute(select(users.c.id)).scalars().all() == [keeper]
+        assert (
+            connection.execute(select(func.count()).select_from(deletion_receipts)).scalar_one()
+            == 1
+        )
+        assert (
+            connection.execute(
+                select(research_exports.c.status).where(research_exports.c.id == export_id)
+            ).scalar_one()
+            == "invalidated"
+        )
+
+
+def test_real_account_and_foreign_deletion_request_are_rejected(engine):
+    owner, _ = owner_and_package(engine, "real@example.edu")
+    executor = SyntheticDeletionExecutor(
+        engine, salt=b"test-private-salt" * 3, allowed_users=frozenset({owner})
+    )
+    request = ResearchService(engine).request_deletion(
+        owner, DataDeletionRequest(scope="account_and_learning_data", confirm=True), "delete-real"
+    )
+    with pytest.raises(ValueError, match="Real"):
+        executor.execute(UUID(request["requestId"]))
+    with pytest.raises(ValueError, match="allowlisted"):
+        executor.execute(uuid4())
+
+
+def test_synthetic_retention_and_restore_exclusions_preserve_nonmatching_accounts(engine):
+    expired, _ = owner_and_package(engine, "expired@example.invalid")
+    keeper = (
+        AuthService(engine, "http://127.0.0.1:3000")
+        .register("keeper@example.invalid", "LearningPass123")
+        .user_id
+    )
+    with engine.begin() as connection:
+        connection.execute(
+            update(users)
+            .where(users.c.id == expired)
+            .values(created_at=datetime.now(timezone.utc) - timedelta(days=31))
+        )
+    executor = SyntheticDeletionExecutor(
+        engine, salt=b"test-private-salt" * 3, allowed_users=frozenset({expired, keeper})
+    )
+    proofs = executor.purge_expired(retention_days=30)
+    assert len(proofs) == 1 and proofs[0]["status"] == "fulfilled"
+    assert executor.purge_expired(retention_days=30) == []
+    assert executor.exclude_restored({executor.subject_digest(expired)}) == []
+    with engine.begin() as connection:
+        # Simulated stale backup resurrects an old synthetic identity; this is not a live backup.
+        connection.execute(
+            insert(users).values(
+                id=expired, email="expired@example.invalid", password_hash="synthetic-placeholder"
+            )
+        )
+    assert len(executor.exclude_restored({executor.subject_digest(expired)})) == 1
+    with engine.connect() as connection:
+        assert connection.execute(select(users.c.id)).scalars().all() == [keeper]
+
+
+def test_shared_rate_limit_reset_and_metrics_alerts(engine):
+    first, second = RateLimiter(engine), RateLimiter(engine)
+    assert first.consume("login", "fixture", 2, 60, now=1)
+    assert second.consume("login", "fixture", 2, 60, now=1)
+    assert not first.consume("login", "fixture", 2, 60, now=1)
+    assert second.consume("login", "fixture", 2, 60, now=61)
+    metrics = OperationalMetrics()
+    for _ in range(20):
+        metrics.record("/api/v1/experiments/run", 503, 600)
+    assert {alert["code"] for alert in metrics.snapshot(engine)["alerts"]} == {
+        "API_P95_HIGH",
+        "API_ERROR_RATE",
+    }
+
+
+def test_new_migration_roundtrip_and_data_bearing_rollback_guard(tmp_path, monkeypatch):
+    url = f"sqlite:///{tmp_path / 'migration.sqlite'}"
+    monkeypatch.setenv("DATABASE_URL", url)
+    config = Config("alembic.ini")
+    command.upgrade(config, "head")
+    engine = create_engine(url)
+    try:
+        with engine.connect() as connection:
+            assert (
+                connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+                == REQUIRED_REVISION
+            )
+        command.downgrade(config, "20261008_0006")
+        command.upgrade(config, "head")
+        with engine.begin() as connection:
+            connection.execute(
+                insert(content_releases).values(
+                    id="receipt", digest="0" * 64, manifest={}, status="synthetic"
+                )
+            )
+        with pytest.raises(RuntimeError, match="Archive"):
+            command.downgrade(config, "20261008_0006")
+        with engine.connect() as connection:
+            assert connection.execute(select(content_releases.c.id)).scalar_one() == "receipt"
+    finally:
+        engine.dispose()

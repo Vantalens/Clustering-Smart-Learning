@@ -469,3 +469,95 @@ review_schedules = Table(
     ),
     Index("ix_review_schedules_owner_due", "user_id", "status", "due_at", "id"),
 )
+
+content_releases = Table(
+    "content_releases", metadata,
+    Column("id", String(96), primary_key=True),
+    Column("digest", String(64), nullable=False),
+    Column("manifest", json_type, nullable=False),
+    Column("status", String(24), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    CheckConstraint("status IN ('approved','synthetic','retired')", name="content_status_valid"),
+)
+content_release_audit = Table(
+    "content_release_audit", metadata,
+    Column("id", Uuid(as_uuid=True), primary_key=True),
+    Column("release_id", String(96), ForeignKey("content_releases.id"), nullable=False),
+    Column("operation", String(24), nullable=False),
+    Column("actor", String(128), nullable=False),
+    Column("reason", String(512), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+)
+challenge_attempts = Table(
+    "challenge_attempts", metadata,
+    Column("id", Uuid(as_uuid=True), primary_key=True),
+    Column("user_id", Uuid(as_uuid=True), ForeignKey("users.id"), nullable=False),
+    Column("session_id", Uuid(as_uuid=True), ForeignKey("learning_sessions.id"), nullable=False),
+    Column("release_id", String(96), ForeignKey("content_releases.id"), nullable=False),
+    Column("case_id", String(32), nullable=False),
+    Column("mode", String(24), nullable=False),
+    Column("status", String(24), nullable=False, server_default="predicted"),
+    Column("prediction", String(24), nullable=False),
+    Column("result", json_type),
+    Column("submission", json_type),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("completed_at", DateTime(timezone=True)),
+    CheckConstraint("mode IN ('practice','assessment')", name="challenge_mode_valid"),
+    CheckConstraint("status IN ('predicted','running','completed','abandoned')",
+                    name="challenge_status_valid"),
+    Index("ix_challenge_owner_session", "user_id", "session_id", "status"),
+)
+provider_budgets = Table(
+    "provider_budgets", metadata,
+    Column("id", String(96), primary_key=True),
+    Column("call_limit", Integer, nullable=False),
+    Column("token_limit", Integer, nullable=False),
+    Column("calls_reserved", Integer, nullable=False, server_default="0"),
+    Column("tokens_reserved", Integer, nullable=False, server_default="0"),
+    CheckConstraint("calls_reserved >= 0 AND calls_reserved <= call_limit",
+                    name="budget_calls_valid"),
+    CheckConstraint("tokens_reserved >= 0 AND tokens_reserved <= token_limit",
+                    name="budget_tokens_valid"),
+)
+provider_call_audit = Table(
+    "provider_call_audit", metadata,
+    Column("id", Uuid(as_uuid=True), primary_key=True),
+    Column("budget_id", String(96), ForeignKey("provider_budgets.id"), nullable=False),
+    # Deliberately no learner FK: retain a minimal cost receipt after account deletion.
+    Column("turn_id", Uuid(as_uuid=True), nullable=False, unique=True),
+    Column("claim_token", Uuid(as_uuid=True), nullable=False),
+    Column("reserved_tokens", Integer, nullable=False),
+    Column("status", String(32), nullable=False, server_default="reserved"),
+    Column("input_tokens", Integer),
+    Column("output_tokens", Integer),
+    Column("model", String(64), nullable=False),
+    Column("disposition", String(32)),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("settled_at", DateTime(timezone=True)),
+    CheckConstraint("status IN ('reserved','known','unknown')", name="call_usage_status_valid"),
+)
+deletion_receipts = Table(
+    "deletion_receipts", metadata,
+    Column("id", Uuid(as_uuid=True), primary_key=True),
+    Column("request_id", Uuid(as_uuid=True), nullable=False, unique=True),
+    Column("subject_digest", String(64), nullable=False),
+    Column("policy_version", String(64), nullable=False),
+    Column("proof", json_type, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+)
+research_exports = Table(
+    "research_exports", metadata,
+    Column("id", Uuid(as_uuid=True), primary_key=True),
+    Column("file_digest", String(64), nullable=False),
+    Column("subject_digests", json_type, nullable=False),
+    Column("status", String(24), nullable=False, server_default="active"),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("invalidated_at", DateTime(timezone=True)),
+    CheckConstraint("status IN ('active','invalidated')", name="export_status_valid"),
+)
+rate_limit_buckets = Table(
+    "rate_limit_buckets", metadata,
+    Column("id", String(96), primary_key=True),
+    Column("window_start", BigInteger, nullable=False),
+    Column("count", Integer, nullable=False),
+)

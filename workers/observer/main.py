@@ -7,14 +7,13 @@ from uuid import uuid4
 from sqlalchemy import Engine, and_, create_engine, exists, func, select, text
 
 from apps.api.app.observer.service import ObserverService
+from apps.api.app.persistence.revision import REQUIRED_REVISION
 from apps.api.app.persistence.schema import (
     learning_events,
     learning_sessions,
     observer_offsets,
     proactive_settings,
 )
-
-REQUIRED_REVISION = "20261003_0004"
 
 
 def run_batch(

@@ -23,3 +23,9 @@ CATALOG = (
     CatalogNode("fcm.membership", "模糊隶属度", ("kmeans.update",)),
 )
 CATALOG_IDS = frozenset(node.id for node in CATALOG)
+
+ALGORITHM_NODES = {
+    "kmeans": "kmeans.assignment", "dbscan": "dbscan.neighborhood",
+    "agglomerative": "agglomerative.linkage", "gmm": "gmm.responsibility",
+    "spectral": "spectral.graph", "fuzzy_cmeans": "fcm.membership",
+}

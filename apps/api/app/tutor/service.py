@@ -9,6 +9,7 @@ from pydantic import Field
 from sqlalchemy import Engine, and_, func, insert, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
+from ..challenges.service import require_tutor_allowed
 from ..contracts.actions import TeachingAction
 from ..contracts.common import ContractModel
 from ..contracts.tutor import (
@@ -19,6 +20,7 @@ from ..contracts.tutor import (
     UsageEvent,
 )
 from ..experiments.service import ExperimentServiceError, ExperimentStore
+from ..learning.catalog import ALGORITHM_NODES
 from ..persistence.schema import (
     conversations,
     experiment_frames,
@@ -32,6 +34,7 @@ from ..persistence.schema import (
     tutor_turns,
     users,
 )
+from .budget import RESERVED_TOKENS, ProviderBudget
 from .deepseek import DeepSeekAdapter, DeepSeekProviderError
 from .planner import (
     LLMProvider,
@@ -75,6 +78,7 @@ class CreateTurnRequest(ContractModel):
     student_message: str = Field(min_length=1, max_length=2000)
     experiment_id: UUID | None = None
     experiment_version: int = Field(ge=1)
+    frame_id: UUID | None = None
 
 
 class ConfirmActionRequest(ContractModel):
@@ -87,8 +91,22 @@ class DismissActionRequest(ContractModel):
 
 class TutorService:
     def __init__(self, engine: Engine, provider: LLMProvider | None = None) -> None:
+        import os
+
         self.engine = engine
         self.provider = provider or StubProvider()
+        self.budget = None
+        if type(self.provider) is DeepSeekAdapter:
+            call_limit = int(os.environ.get("DEEPSEEK_TEST_CALL_LIMIT", "1"))
+            self.budget = ProviderBudget(
+                engine,
+                call_limit=call_limit,
+                token_limit=int(
+                    os.environ.get(
+                        "DEEPSEEK_MONTHLY_TOKEN_LIMIT", str(call_limit * RESERVED_TOKENS)
+                    )
+                ),
+            )
 
     @staticmethod
     def _conversation(connection, user_id: UUID, conversation_id: UUID):
@@ -189,9 +207,13 @@ class TutorService:
                 409,
                 {"currentVersion": row["current_version"]},
             )
+        frame_query = select(experiment_frames.c.frame)
+        if request.frame_id is not None:
+            frame_query = frame_query.where(
+                experiment_frames.c.frame["frameId"].as_string() == str(request.frame_id)
+            )
         frame = connection.execute(
-            select(experiment_frames.c.frame)
-            .where(
+            frame_query.where(
                 and_(
                     experiment_frames.c.experiment_id == row["id"],
                     experiment_frames.c.experiment_version <= request.experiment_version,
@@ -204,7 +226,7 @@ class TutorService:
             .limit(1)
         ).scalar_one_or_none()
         if frame is None:
-            raise ExperimentServiceError("STATE_CORRUPT", "实验缺少快照帧。", 500)
+            raise ExperimentServiceError("FRAME_NOT_FOUND", "可见帧不属于当前本人实验版本。", 409)
         session = connection.execute(
             select(learning_sessions.c.knowledge_node_id).where(
                 learning_sessions.c.id == session_id
@@ -219,7 +241,13 @@ class TutorService:
             "pointIds": [point["id"] for point in row["dataset"]["points"]],
             "frameId": frame["frameId"],
             "payload": frame["payload"],
-            "knowledgeNodeId": session.knowledge_node_id,
+            "knowledgeNodeId": (
+                session.knowledge_node_id
+                if session.knowledge_node_id.startswith(
+                    ALGORITHM_NODES[row["algorithm"]].split(".")[0] + "."
+                )
+                else ALGORITHM_NODES[row["algorithm"]]
+            ),
         }
 
     def create_turn(
@@ -232,6 +260,7 @@ class TutorService:
         digest = bytes.fromhex(ExperimentStore._fingerprint("tutor.turn", request))
         try:
             with self.engine.begin() as connection:
+                require_tutor_allowed(connection, user_id)
                 cached = connection.execute(
                     select(
                         idempotency_records.c.request_hash, idempotency_records.c.response
@@ -416,14 +445,19 @@ class TutorService:
             facts=facts,
             snippets=snippets,
             prior_turns=prior_turns,
-            call_provider=not (recovered or invalid_highlight or stub_draft.is_refusal)
-            and allowed,
+            call_provider=not (recovered or invalid_highlight or stub_draft.is_refusal) and allowed,
             recovered=recovered,
         )
 
     def _provider_outcome(self, turn, prepared: _PreparedGeneration) -> _ProviderOutcome:
         if not prepared.call_provider:
             return _ProviderOutcome()
+        if self.budget is not None and not self.budget.reserve(
+            turn["id"],
+            turn["generation_token"],
+            self.provider.model,
+        ):
+            return _ProviderOutcome(error=DeepSeekProviderError("Shared Tutor budget exhausted"))
         try:
             return _ProviderOutcome(
                 draft=self.provider.compose(
@@ -517,9 +551,10 @@ class TutorService:
                             provider_name = "stub-fallback"
                 else:
                     draft = validate_draft(provider_draft, facts, snippets)
-                if type(self.provider) is not StubProvider and type(
-                    self.provider
-                ) is not DeepSeekAdapter:
+                if (
+                    type(self.provider) is not StubProvider
+                    and type(self.provider) is not DeepSeekAdapter
+                ):
                     # Future providers need independent claim checks before display.
                     provider_name = "stub-fallback"
                     usage_model = provider_name
@@ -550,13 +585,21 @@ class TutorService:
             plan_action(anchor, facts, turn["student_message"]) if draft.used_fact_ids else None
         )
         if action is not None:
+            action = action.model_copy(
+                update={
+                    "experiment_id": turn["experiment_id"],
+                    "frame_id": turn["frame_id"],
+                }
+            )
             current_version = connection.execute(
-                select(experiments.c.current_version).where(
+                select(experiments.c.current_version)
+                .where(
                     and_(
                         experiments.c.id == turn["experiment_id"],
                         experiments.c.user_id == turn["user_id"],
                     )
-                ).with_for_update()
+                )
+                .with_for_update()
             ).scalar_one_or_none()
             if current_version is not None and current_version != turn["experiment_version"]:
                 action = None
@@ -676,6 +719,7 @@ class TutorService:
         while True:
             claim_token = None
             with self.engine.begin() as connection:
+                require_tutor_allowed(connection, user_id)
                 turn = self._turn(connection, user_id, turn_id, lock=True)
                 status = turn["status"]
                 database_now = connection.execute(select(func.now())).scalar_one()
@@ -683,9 +727,21 @@ class TutorService:
                     status == "processing" and self._claim_expired(turn, database_now)
                 ):
                     recovered = status == "processing"
+                    if recovered and self.budget is not None:
+                        from ..persistence.schema import provider_call_audit
+
+                        connection.execute(
+                            update(provider_call_audit)
+                            .where(
+                                provider_call_audit.c.turn_id == turn_id,
+                                provider_call_audit.c.status == "reserved",
+                            )
+                            .values(status="unknown", disposition="expired_claim")
+                        )
                     prepared = self._prepare_generation(connection, turn, recovered=recovered)
                     claimed_turn = dict(turn)
                     claim_token = uuid4()
+                    claimed_turn["generation_token"] = claim_token
                     connection.execute(
                         update(tutor_turns)
                         .where(tutor_turns.c.id == turn_id)
@@ -707,7 +763,27 @@ class TutorService:
 
             # No database transaction or row lock is held during this call.
             outcome = self._provider_outcome(claimed_turn, prepared)
+            if self.budget is not None:
+                # Receipt survives a stopped turn, an expired claim and a lost response race.
+                with self.engine.connect() as connection:
+                    latest = self._turn(connection, user_id, turn_id)
+                    disposition = (
+                        "completed"
+                        if latest["generation_token"] == claim_token
+                        else "stopped"
+                        if latest["status"] == "stopped"
+                        else "late_claim"
+                    )
+                self.budget.settle(turn_id, claim_token, outcome, disposition=disposition)
             with self.engine.begin() as connection:
+                # Assessment entry uses the same owner lock and has already revoked the claim.
+                connection.execute(
+                    select(users.c.id)
+                    .where(
+                        users.c.id == user_id,
+                    )
+                    .with_for_update()
+                ).first()
                 turn = self._turn(connection, user_id, turn_id, lock=True)
                 if turn["status"] == "processing" and turn["generation_token"] == claim_token:
                     events, assistant_text, provider_name, action = self._compose_events(
@@ -768,6 +844,7 @@ class TutorService:
         self, user_id: UUID, action_id: UUID, request: ConfirmActionRequest
     ) -> dict[str, object]:
         with self.engine.begin() as connection:
+            require_tutor_allowed(connection, user_id)
             row = (
                 connection.execute(
                     select(teaching_actions)
@@ -889,6 +966,7 @@ class TutorService:
 
     def regenerate(self, user_id: UUID, turn_id: UUID) -> dict[str, str]:
         with self.engine.begin() as connection:
+            require_tutor_allowed(connection, user_id)
             original = self._turn(connection, user_id, turn_id)
             if original["status"] in ("queued", "processing"):
                 raise ExperimentServiceError("TURN_NOT_READY", "原回答仍在等待生成。", 409)
@@ -914,7 +992,8 @@ class TutorService:
     ) -> dict[str, object]:
         if not 1 <= limit <= 50:
             raise ExperimentServiceError("LIMIT_INVALID", "limit 必须位于 1 到 50。", 422)
-        with self.engine.connect() as connection:
+        with self.engine.begin() as connection:
+            require_tutor_allowed(connection, user_id)
             self._conversation(connection, user_id, conversation_id)
             query = select(tutor_turns).where(
                 and_(
