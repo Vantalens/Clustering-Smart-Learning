@@ -1,0 +1,25 @@
+{
+  "kind": "local-synthetic-review-regression",
+  "gitHead": "ec0c35deb5a1d86c54476c011a68bdad9f167963",
+  "workingTreeDirty": true,
+  "notes": "Local tests include preserved original workspace files; fixed PR CI is separately linked in PR 34. No teacher or candidate acceptance.",
+  "api": {
+    "passed": 293,
+    "skipped": 8,
+    "coveragePercent": 92.39766081871345,
+    "workerCoveragePercent": 97.95918367346938
+  },
+  "readinessRegression": {
+    "passed": 43
+  },
+  "web": {
+    "typecheck": "passed",
+    "eslint": "passed",
+    "vitestPassed": 32
+  },
+  "candidateSmoke": {
+    "passed": 12,
+    "allPassed": true,
+    "rcEligible": false
+  }
+}

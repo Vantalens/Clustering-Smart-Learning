@@ -44,6 +44,20 @@
 
 ## 审核和证据边界
 
+PR 自动代码评审返回以下问题，修复范围限于现有用户路径和一致性；实施前冻结为本 PR 阻断项。代码修复和本地回归已完成，最新 CI 与线程状态以 PR Checks 和实际评审线程为准。
+
+| 跟踪项 | 严重级别/类型/模块/阶段 | 修复与验收范围 | 提交 |
+|---|---|---|---|
+| PR34-R1 | P1 / security / content-challenge / review | 访问目录、创建、运行和提交时核对被审核案例摘要与核验器版本；变更案例不能借旧批准版本执行或评分 | `0f2779a`；案例、核验器、缺失案例三类回归通过 |
+| PR34-R2 | P1 / ux / challenge / review | API-038 返回本人未完成测评的最小标识；目录可继续或放弃，响应丢失/刷新后仍能恢复，其他账号不得获取该标识 | `cbb6c94`；跨账号/内容撤回回归通过，E2E 模拟保存后丢失响应 |
+| PR34-R3 | P1 / bug / candidate-web / review | 镜像构建时冻结 API_PROXY_TARGET，运行环境不能改写已生成路由；实际构建并从 Web 服务内部验证代理 | `6918c76`；重建镜像，直接通过 Web 读取六算法目录成功 |
+| PR34-R4 | P2 / robustness / tutor-budget / review | 用量结算与认领胜负判断使用同一账号/回合锁和事务，停止/测评并发不能留下 completed 的错账 | `63f0ab6`；最终认领锁前停止的确定性竞态回归通过 |
+| PR34-R5 | P2 / bug / learning-review / review | 保留已取消复习任务的生命周期；新提交只可能完成先前 pending 项，旧 cancelled 不改写为 completed | `ec0c35d`；练习、测评、再次测评后的旧取消历史回归通过 |
+
+R4/R5 影响可审计账本和学习记录一致性，按项目规范在当前 PR 修复。上表是 PR 等价问题跟踪，不代表人工独立审核已通过。
+
+修复后本地全量 API/Worker 为 293 passed、8 skipped，覆盖率 92.40%、Worker 97.96%；其中产品准备度回归 43 项通过。Web TypeScript、ESLint 和 32 项 Vitest 通过。重建的 HTTPS 合成候选 12 项通过，包含新增 `builtWebApiProxy`，该检查直接经过已构建 Next 路由，未把 Nginx 直接转发到 API 误当作 Web 代理证据。[本地回归说明](./evidence/PR34_2026-10-11/review-local-summary.json)、[原始 API 记录](./evidence/PR34_2026-10-11/pr34-api.txt)与[候选原始记录](./evidence/PR34_2026-10-11/pr34-candidate-https.json)保留工作树 dirty 和本地合成边界，不替代固定 PR/main CI。
+
 代码自审覆盖所有权、来源/CSRF、可见帧/旧动作、测评锁、内容撤回、共享预算、迟到用量、删除重试及证据排除。Copilot 自动评审报告请求方额度不足，未执行代码评审；没有独立 reviewer 通过结论。真实教师、REV-001/002、研究实测、非作者复现、正式固定 main 候选和 Owner 放行继续开放。
 
 [本地交付记录](./GAP_008_015_DELIVERY_2026-10-11.md)和 [不可覆盖归档清单](./evidence/GAP_2026-10-11/manifest.json)保留提交前分支、dirty、相关源码快照和合成证据。其 sourceTreeDigest 不能代替本 PR 提交身份；没有为 PR 改写旧归档、追认人工签署或把候选门禁标记为合格。完整 REQ 验收仍为 0 done，本 PR 未创建候选 Tag、合并或生产发布。
