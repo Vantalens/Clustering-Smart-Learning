@@ -1,0 +1,11 @@
+# Exact historical findings verified during PR #34; no path or rule exclusions.
+# The smoke script uses a fixed invalid login fixture at this location.
+8c482909f48ae424391adbd688fbb52a15c27890:scripts/candidate_synthetic_smoke.py:generic-api-key:195
+# These seven values are independently recomputed SHA-256 source digests.
+fed186e77d636d87ab9ff61c4d5548df6762ad7e:docs/阶段报告/S6/evidence/GAP_2026-10-11/manifest.json:generic-api-key:20
+fed186e77d636d87ab9ff61c4d5548df6762ad7e:docs/阶段报告/S6/evidence/GAP_2026-10-11/manifest.json:generic-api-key:81
+fed186e77d636d87ab9ff61c4d5548df6762ad7e:docs/阶段报告/S6/evidence/GAP_2026-10-11/manifest.json:generic-api-key:82
+fed186e77d636d87ab9ff61c4d5548df6762ad7e:docs/阶段报告/S6/evidence/GAP_2026-10-11/manifest.json:generic-api-key:83
+fed186e77d636d87ab9ff61c4d5548df6762ad7e:docs/阶段报告/S6/evidence/GAP_2026-10-11/manifest.json:generic-api-key:88
+fed186e77d636d87ab9ff61c4d5548df6762ad7e:docs/阶段报告/S6/evidence/GAP_2026-10-11/manifest.json:generic-api-key:92
+fed186e77d636d87ab9ff61c4d5548df6762ad7e:docs/阶段报告/S6/evidence/GAP_2026-10-11/manifest.json:generic-api-key:175
