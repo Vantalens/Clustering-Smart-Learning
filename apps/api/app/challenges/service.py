@@ -9,11 +9,11 @@ from uuid import UUID, uuid4
 from pydantic import Field
 from sqlalchemy import Engine, insert, select, update
 
-from ..content.service import ContentService, ReleaseCase, digest
+from ..content.service import ContentService, ReleaseCase, digest, reviewed_case
 from ..contracts.common import ContractModel
 from ..contracts.learning import VerifiedEvidence
 from ..contracts.tutor import CompletedEvent
-from ..contrast.cases import CASES, CaseArm
+from ..contrast.cases import CaseArm
 from ..contrast.verify import CHECKER_VERSION, frame_digest, verify_case
 from ..experiments.service import (
     CONFIGURATION_TYPES,
@@ -95,7 +95,12 @@ class ChallengeService:
             ).mappings()
             for row in rows:
                 for item in row["manifest"]["cases"]:
-                    case = next(case for case in CASES if case.case_id == item["caseId"])
+                    try:
+                        case = reviewed_case(ReleaseCase.model_validate(item))
+                    except ExperimentServiceError as error:
+                        if error.code != "CONTENT_CHANGED":
+                            raise
+                        continue
                     items.append(
                         {
                             "releaseId": row["id"],
@@ -167,6 +172,7 @@ class ChallengeService:
         task = next((item for item in package.cases if item.case_id == case_id), None)
         if task is None:
             raise ExperimentServiceError("RESOURCE_NOT_FOUND", "案例不在审核版本中。", 404)
+        reviewed_case(task)
         return task
 
     def start(self, user_id: UUID, payload: StartChallenge, key: str):
@@ -294,12 +300,12 @@ class ChallengeService:
         with self.engine.begin() as connection:
             self._owner(connection, user_id)
             attempt = self._attempt(connection, user_id, attempt_id)
-            self._task(connection, user_id, attempt["release_id"], attempt["case_id"])
+            task = self._task(connection, user_id, attempt["release_id"], attempt["case_id"])
             if attempt["result"] is not None:
                 return self._present(attempt)
             if attempt["status"] == "abandoned":
                 raise ExperimentServiceError("TASK_CLOSED", "任务已结束。", 409)
-        case = next(case for case in CASES if case.case_id == attempt["case_id"])
+            case = reviewed_case(task)
         verification = verify_case(case)
         sides = {}
         for side, arm in (("left", case.left), ("right", case.right)):

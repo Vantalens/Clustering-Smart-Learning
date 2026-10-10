@@ -70,6 +70,19 @@ class ReleaseCase(ContractModel):
         return digest(self.model_dump(mode="json", by_alias=True, exclude={"review"}))
 
 
+def reviewed_case(item: ReleaseCase):
+    """Reject stale approval before exposing or executing changed in-code material."""
+    try:
+        current = case_digest(item.case_id)
+    except ValueError:
+        current = None
+    if current != item.content_hash:
+        raise ExperimentServiceError(
+            "CONTENT_CHANGED", "审核案例或核验器已变更，请等待重新审核。", 409
+        )
+    return next(case for case in CASES if case.case_id == item.case_id)
+
+
 class ContentPackage(ContractModel):
     schema_version: Literal["teaching-release-v1"]
     release_id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")

@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
@@ -129,6 +130,40 @@ def test_drafts_and_synthetic_reviews_never_open_to_real_accounts(engine):
     assert ChallengeService(engine).catalog(owner)["items"] == []
     with pytest.raises(ExperimentServiceError, match="审核"):
         start(engine, owner, pack)
+
+
+@pytest.mark.parametrize("change", ["case", "checker", "missing"])
+def test_existing_release_rejects_deployed_case_or_checker_drift(engine, monkeypatch, change):
+    import apps.api.app.content.service as content
+
+    owner, pack = owner_and_package(engine)
+    svc = ChallengeService(engine)
+    predicted, _, _ = start(engine, owner, pack)
+    running, _, _ = start(engine, owner, pack)
+    ran = svc.run(owner, running)
+    original = content.CASES[0]
+    if change == "case":
+        monkeypatch.setattr(content, "CASES", (replace(original, title="changed"), *CASES[1:]))
+    elif change == "checker":
+        monkeypatch.setattr(content, "CHECKER_VERSION", "unreviewed-checker")
+    else:
+        monkeypatch.setattr(content, "CASES", CASES[1:])
+    assert not any(item["caseId"] == original.case_id for item in svc.catalog(owner)["items"])
+    with pytest.raises(ExperimentServiceError) as error:
+        start(engine, owner, pack)
+    assert error.value.code == "CONTENT_CHANGED"
+    with pytest.raises(ExperimentServiceError) as error:
+        svc.run(owner, predicted)
+    assert error.value.code == "CONTENT_CHANGED"
+    with pytest.raises(ExperimentServiceError) as error:
+        svc.submit(owner, running, SubmitChallenge(
+            conclusion="no", explanation="冻结旧帧。",
+            evidence_frame_ids=[ran["result"][side]["frames"][-1]["frameId"]
+                                for side in ("left", "right")],
+        ))
+    assert error.value.code == "CONTENT_CHANGED"
+    with engine.connect() as connection:
+        assert connection.execute(select(func.count()).select_from(learning_evidence)).scalar_one() == 0
 
 
 @pytest.mark.parametrize("case_id", [case.case_id for case in CASES])
