@@ -1,0 +1,434 @@
+{
+  "schemaVersion": "teaching-release-v1",
+  "releaseId": "course-2026-10-draft-1",
+  "status": "pending_review",
+  "catalogVersion": "draft-1",
+  "snippets": [
+    {
+      "id": "02d12af3-909c-5fda-90b6-b42e4acf8b24",
+      "nodeId": "distance.basics",
+      "version": 1,
+      "title": "距离与相似性",
+      "body": "欧氏距离度量坐标间距离；相似度还取决于表示和定义。比较算法时要先固定数据、预处理和任务目标。",
+      "review": null
+    },
+    {
+      "id": "683f4490-5b87-5889-84af-e45fcb9035f0",
+      "nodeId": "kmeans.assignment",
+      "version": 1,
+      "title": "K-Means 分配",
+      "body": "给定中心时，每个样本分配给平方欧氏距离最小的中心。K-Means++ 是初始化方法，不改变基于中心距离的分配目标。",
+      "review": null
+    },
+    {
+      "id": "e710842f-4929-5da0-9b56-3cab06d8325f",
+      "nodeId": "kmeans.update",
+      "version": 1,
+      "title": "K-Means 更新与收敛",
+      "body": "给定分配时，非空簇中心更新为成员坐标均值。迭代终止不保证得到全局最优；比较 SSE 要固定数据与 K。",
+      "review": null
+    },
+    {
+      "id": "6d7a92fa-a0db-5d3d-b1fc-8cf238074565",
+      "nodeId": "dbscan.neighborhood",
+      "version": 1,
+      "title": "DBSCAN 邻域",
+      "body": "eps 和 min_samples 共同定义密度条件。本实现的邻域包含样本自身；达到最小样本数的点是核心点。",
+      "review": null
+    },
+    {
+      "id": "f8b5355c-9428-5dbf-b1fa-496c780f4430",
+      "nodeId": "dbscan.expansion",
+      "version": 1,
+      "title": "密度可达与噪声",
+      "body": "核心点通过邻域扩展连接簇，边界点可属于簇但不能继续扩展。未访问点不能提前视为最终噪声；噪声标签也不是数据质量结论。",
+      "review": null
+    },
+    {
+      "id": "64b20f5a-fa65-517b-9f1e-17647a8a553f",
+      "nodeId": "agglomerative.linkage",
+      "version": 1,
+      "title": "层次合并与切割",
+      "body": "连接准则决定簇间距离。完整合并树可在不同层次切割得到不同簇数；合并距离与 K-Means 的平方误差和不是同一指标。",
+      "review": null
+    },
+    {
+      "id": "8f742f77-29a0-5ae2-a981-21d61581585c",
+      "nodeId": "gmm.responsibility",
+      "version": 1,
+      "title": "GMM 概率归属",
+      "body": "GMM 的责任度表示模型下样本对各分量的软归属，各分量责任度之和为 1。均值、协方差和混合权重都会影响责任度。",
+      "review": null
+    },
+    {
+      "id": "26e1f7ed-bf3f-5c7d-8944-dec4ace2a19a",
+      "nodeId": "spectral.graph",
+      "version": 1,
+      "title": "谱聚类相似图",
+      "body": "相似图由距离、邻居数量与核函数共同构建。点坐标不变也可以得到不同的图；谱嵌入的单个向量方向不是唯一的。",
+      "review": null
+    },
+    {
+      "id": "fb76230b-e726-5cff-a0d9-d0ae93de0a2b",
+      "nodeId": "fcm.membership",
+      "version": 1,
+      "title": "模糊隶属度",
+      "body": "模糊 C-Means 允许样本同时对多个簇有隶属度，并要求隶属度归一化。模糊系数改变软分配程度；隶属度不是误差或程序故障的概率。",
+      "review": null
+    }
+  ],
+  "cases": [
+    {
+      "caseId": "MC-01-A",
+      "contentHash": "2a982d64c1d7b706f5bcf94b351105a89156074cccbf1e53b8be7dc080237590",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "引用两侧收敛帧",
+        "比较同一数据和 K 下的 SSE"
+      ],
+      "nodeId": "kmeans.update",
+      "predictionPrompt": "两个运行都收敛时，SSE 一定相同吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-01-B",
+      "contentHash": "34af491463adf8a37cb0c2d22814fba00a278293d72a1f42d5f0a75981879725",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "引用两侧收敛帧",
+        "比较同一数据和 K 下的 SSE"
+      ],
+      "nodeId": "kmeans.update",
+      "predictionPrompt": "两个运行都收敛时，SSE 一定相同吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-02-A",
+      "contentHash": "41297d5369bdc1278136bd4f1717666515a6b55f3e1fca8cf2166b4b867cc457",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "使用同一数据和外部分组真值",
+        "说明中心距离与密度连通的不同"
+      ],
+      "nodeId": "kmeans.assignment",
+      "predictionPrompt": "K-Means++ 初始化能按两个环恢复真实分组吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-02-B",
+      "contentHash": "02f43e200ffabff0c1232c267bdd939f06e06dc0fe832ccb53a63559531af367",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "使用同一数据和外部分组真值",
+        "说明中心距离与密度连通的不同"
+      ],
+      "nodeId": "kmeans.assignment",
+      "predictionPrompt": "K-Means++ 初始化能按两个环恢复真实分组吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-03-A",
+      "contentHash": "dfb1bf57886f18ad15ab1703ddee8074cbb3d61dfffb3526defd091c7700c09e",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "指出改变的参数",
+        "引用逐点核心或噪声状态"
+      ],
+      "nodeId": "dbscan.neighborhood",
+      "predictionPrompt": "只改变一个参数，核心点和噪声判定会一样吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-03-B",
+      "contentHash": "9894b1128c50df5f0dcf331fb606060a80c9e71d77f6f16d28b7bfa74d177f6d",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "指出改变的参数",
+        "引用逐点核心或噪声状态"
+      ],
+      "nodeId": "dbscan.neighborhood",
+      "predictionPrompt": "只改变一个参数，核心点和噪声判定会一样吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-04-A",
+      "contentHash": "97c77730846c1dc505464f5864811188ae19313478c5b15398e6aa5d74db364d",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "区分算法标签与数据质量判断",
+        "指出保留点时其他簇是否改变"
+      ],
+      "nodeId": "dbscan.expansion",
+      "predictionPrompt": "被判为噪声的点必须从原始数据删除吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-04-B",
+      "contentHash": "56b6e844480fd96231f0793950f3f83338b96e733e2a612add819cf3684977b3",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "区分算法标签与数据质量判断",
+        "指出保留点时其他簇是否改变"
+      ],
+      "nodeId": "dbscan.expansion",
+      "predictionPrompt": "被判为噪声的点必须从原始数据删除吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-05-A",
+      "contentHash": "8e90f58d0e5ffc8f06ddd4974283630e952b0ef38d395ce7b415a87651213e3e",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "指出完整合并树相同",
+        "比较 k=2 和 k=3 的切割"
+      ],
+      "nodeId": "agglomerative.linkage",
+      "predictionPrompt": "同一棵树只能得到一个正确簇数吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-05-B",
+      "contentHash": "2546440279d7bdfeaa82b93b03d7fc1dfc804cd29a1cfa7924b27392d22e5aaf",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "指出完整合并树相同",
+        "比较 k=2 和 k=3 的切割"
+      ],
+      "nodeId": "agglomerative.linkage",
+      "predictionPrompt": "同一棵树只能得到一个正确簇数吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-06-A",
+      "contentHash": "c1176d2bbbf7e262c92699e2b2a3ad8919312d6e299f8525d907f4b21614e868",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "分别重算欧氏合并距离与平方误差和",
+        "不跨指标排名"
+      ],
+      "nodeId": "agglomerative.linkage",
+      "predictionPrompt": "合并距离和 SSE 是同一个可直接排名的数字吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-06-B",
+      "contentHash": "47932d74ce733fc0fdb5207f3a3e5aa1cf8ece0276b5345a73ebde539644e822",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "分别重算欧氏合并距离与平方误差和",
+        "不跨指标排名"
+      ],
+      "nodeId": "agglomerative.linkage",
+      "predictionPrompt": "合并距离和 SSE 是同一个可直接排名的数字吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-07-A",
+      "contentHash": "5497609308052367b7ad9f09a950aa82a685ab2a530fea6801b32a9a62324b55",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "检查责任度和为 1",
+        "引用非二值归属与参数变化"
+      ],
+      "nodeId": "gmm.responsibility",
+      "predictionPrompt": "边界样本的归属只能是 0 或 1 吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-07-B",
+      "contentHash": "00334f3cd60b68887e528c0560c20eaf1708181a73bea06eea082d9b11f951a7",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "检查责任度和为 1",
+        "引用非二值归属与参数变化"
+      ],
+      "nodeId": "gmm.responsibility",
+      "predictionPrompt": "边界样本的归属只能是 0 或 1 吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-08-A",
+      "contentHash": "339781efc93a958806aeba8a1e9484c657b8e16c7b0f133315265ce92770d377",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "核对初始均值相同",
+        "比较协方差与责任度"
+      ],
+      "nodeId": "gmm.responsibility",
+      "predictionPrompt": "均值不变时协方差会影响 E 步吗？",
+      "expectedConclusion": "yes",
+      "review": null
+    },
+    {
+      "caseId": "MC-08-B",
+      "contentHash": "e8acc0bd893fb7584730614b93f1995cf257b5cd90da231c8f58531fa5f7f11b",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "核对初始均值相同",
+        "比较协方差与责任度"
+      ],
+      "nodeId": "gmm.responsibility",
+      "predictionPrompt": "均值不变时协方差会影响 E 步吗？",
+      "expectedConclusion": "yes",
+      "review": null
+    },
+    {
+      "caseId": "MC-09-A",
+      "contentHash": "6c59f58301f8af56633c7d9939c393edac58ac2eb6d5d35dcf6641f85a9c8b5c",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "重算点间欧氏距离",
+        "解释邻域边或权重的变化"
+      ],
+      "nodeId": "spectral.graph",
+      "predictionPrompt": "原始点不变，相似图也必须不变吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-09-B",
+      "contentHash": "a4780cb3e3dc672a09ea8fb3b8d228e6a3beb17dcd345b8d8a5f73e8e77cdcc7",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "重算点间欧氏距离",
+        "解释邻域边或权重的变化"
+      ],
+      "nodeId": "spectral.graph",
+      "predictionPrompt": "原始点不变，相似图也必须不变吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-10-A",
+      "contentHash": "5bf3dc176d248eb0ed8f5b4e8295e7f921230d03810dc470366b6649e5d2b378",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "只用外部任务真值比较分组",
+        "说明凸形与非凸边界"
+      ],
+      "nodeId": "spectral.graph",
+      "predictionPrompt": "凸形双簇中，谱聚类必然优于 K-Means 吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-10-B",
+      "contentHash": "eca92d1c76a924417578df8b77dc20768a1bd04016a55dcc8afb64c3ef15d85b",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "只用外部任务真值比较分组",
+        "说明凸形与非凸边界"
+      ],
+      "nodeId": "spectral.graph",
+      "predictionPrompt": "本例非凸双环中，谱聚类更符合两个环的外部分组吗？",
+      "expectedConclusion": "yes",
+      "review": null
+    },
+    {
+      "caseId": "MC-11-A",
+      "contentHash": "d68c8c9bd415abad4d1c058d11a8ab16105a68e08642f903e71a001fd7df43d3",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "检查隶属度归一化",
+        "区分模糊分配和程序错误"
+      ],
+      "nodeId": "fcm.membership",
+      "predictionPrompt": "边界点对两个簇都有隶属度是错误吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-11-B",
+      "contentHash": "cec4c892a6952c11548a2e3d916881587802c1d24bfe6266dd996925e1a3cc15",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "检查隶属度归一化",
+        "区分模糊分配和程序错误"
+      ],
+      "nodeId": "fcm.membership",
+      "predictionPrompt": "边界点对两个簇都有隶属度是错误吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-12-A",
+      "contentHash": "07bbb4cd3e581a076a556770ab81e47ecbcc26b4eb3080417ae8040b42e4e6f8",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "标出 DBSCAN 噪声与评价样本范围",
+        "不同算法的指标不直接混排"
+      ],
+      "nodeId": "distance.basics",
+      "predictionPrompt": "能直接用 K-Means SSE 给含噪声的 DBSCAN 排名吗？",
+      "expectedConclusion": "no",
+      "review": null
+    },
+    {
+      "caseId": "MC-12-B",
+      "contentHash": "b74bf28136c5617a4c55251dc96bae5d5497ea857f1096584365d4dc853ac20b",
+      "rubricVersion": "program-answer-v1",
+      "rubric": [
+        "标出 DBSCAN 噪声与评价样本范围",
+        "不同算法的指标不直接混排"
+      ],
+      "nodeId": "distance.basics",
+      "predictionPrompt": "能直接用 K-Means SSE 给含噪声的 DBSCAN 排名吗？",
+      "expectedConclusion": "no",
+      "review": null
+    }
+  ],
+  "reviewInstructions": {
+    "snippetHashes": {
+      "02d12af3-909c-5fda-90b6-b42e4acf8b24": "1f75814a615debdce6c75a421834d173ad730f620b8250c16f1178a78b615a95",
+      "683f4490-5b87-5889-84af-e45fcb9035f0": "dd70227111aec7d6396e72e465ff483f0e67ca1b5d764110a7cef881b6052468",
+      "e710842f-4929-5da0-9b56-3cab06d8325f": "64bbf297fbad1da15d9c80828973d34570d5314fb7c2571c6fac9750da126a4d",
+      "6d7a92fa-a0db-5d3d-b1fc-8cf238074565": "5706aac92b39594b74c76db963bf98f47c125ba9c3e316dcf4ad29fd9a5b1163",
+      "f8b5355c-9428-5dbf-b1fa-496c780f4430": "98bca3ea4e1b4cfd02cc66d000b5c094ab0b273be615b900845869d6d4d67a9d",
+      "64b20f5a-fa65-517b-9f1e-17647a8a553f": "f63b32468d3902584b2de37106ca8c427af07eeae05b1939fd1208af33601856",
+      "8f742f77-29a0-5ae2-a981-21d61581585c": "e1b76745c9b1b251eda1b780d736b80ee185f08401e1f266903cd3673ccbc911",
+      "26e1f7ed-bf3f-5c7d-8944-dec4ace2a19a": "31b2a5a626714ea20a660e98ebd8ed1b783177046e95b5b72f263f39dcfffdf8",
+      "fb76230b-e726-5cff-a0d9-d0ae93de0a2b": "3a26216034246e9d965c26fb5d47dbec07910d77d16fe2ca0f588f5e85979ee9"
+    },
+    "caseAndRubricHashes": {
+      "MC-01-A": "1b54ac6701c08964cca86a22a16e2e991944d844ddbf2e3a5bcfc8393f65c110",
+      "MC-01-B": "e8e25e2db989a20173ecb6efd6409967559cec3051332409e474a4e721d5f554",
+      "MC-02-A": "5dcc2a4814498baa9bb8562e8e5e1da4fb2384d6e0ade17f4b0a503441133964",
+      "MC-02-B": "470cef5845435d56fa471ebd4bb207dc9d5b32dd57978fc555165fc2e1fd91fa",
+      "MC-03-A": "95bd3c21c5a06f7edf6743d65bcd631224f1bfc766bd9e2a03aed60221793adc",
+      "MC-03-B": "66f1a72400a71551dcb13cd7acf8b6822d8d6db53b99e9d212218f426231d514",
+      "MC-04-A": "5b7df2f47b396be46ae82ca75df723f5beade785ea58fbb232ad474de34c5ae0",
+      "MC-04-B": "a1edbe7f0e96359b82654f202914441d5e0368b9971514b913db36777b61219c",
+      "MC-05-A": "a85e78efb858239c9cf3d7ce90047c92962ae148904fafd523f53eed5cc9305b",
+      "MC-05-B": "a9f14d86b713bf5b11bc535803d156164ccb81ad215adef6fb5cdaba054859d7",
+      "MC-06-A": "bee13419e814611261de768461020cfe585a94526b9fa814b5d8d2f2f8bff238",
+      "MC-06-B": "6e2dc45c186fd6f5c6522e0961a50ec6a8ff381c80f2eb6c7456bfc3a02865bd",
+      "MC-07-A": "9facd173b425d9fb62aeed94ff6a6ab30ba91edfb61305adfbbac9e497dd76c2",
+      "MC-07-B": "eee3b39c0ef4083406f7302e7e4d73494125a005cac2d70a28a05b335664c46d",
+      "MC-08-A": "96e86c06c04b54299840aa329b6abac220344abc80959ad11f79c3452bf1dbf5",
+      "MC-08-B": "3cf781bcdaf3a35950308e0e9c6bb76ce5a5189b0857d1f64616c2fa5a062a33",
+      "MC-09-A": "d97bb6cbaab381c6d6a7509116cbb4d26a877a4718f472ec822a67e2058b95fe",
+      "MC-09-B": "3064c7522310c732606eee9fd5514a1943523ed107cdf5bf465d760915f0c195",
+      "MC-10-A": "922d1ae3d9b42f695f83f1ba2908683ca5315882c8a771aa2f4132d2afa83e78",
+      "MC-10-B": "3ca83254a8515748e76b7dda62897c894005ef59a3c43728bd05a9bfcbaa37fb",
+      "MC-11-A": "76263b5147b496b52dc63d172211f18886d229a14e0d15aa616b03131f020268",
+      "MC-11-B": "36eb648ecc1e1bccf16dac5a8ca62f519157da5538ae26b63604e4ca452c3fcf",
+      "MC-12-A": "06dcb7df77ab17b2d711ab8796dc84cd17cf1670d71c3375a1e045f788e76957",
+      "MC-12-B": "f67f2b1ce683c6d51fadd6e21ed73ba5b0a01483a008d5b332b264f757532d30"
+    },
+    "instruction": "审核后移除此说明字段；逐项填写真实 review，status=approved，使用新的 releaseId。"
+  }
+}
