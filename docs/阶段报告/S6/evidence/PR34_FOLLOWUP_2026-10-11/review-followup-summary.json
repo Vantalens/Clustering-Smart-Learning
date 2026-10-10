@@ -1,0 +1,69 @@
+{
+  "recordedAtUtc": "2026-10-10T18:43:26.129566+00:00",
+  "codeHead": "080cef77d7cf6c017cf3105b5b507c47f3b0542a",
+  "workingTreeDirty": true,
+  "scope": "Local synthetic evidence; original user work is retained outside the PR; CI is separate",
+  "sourceFileSha256": [
+    {
+      "file": "apps/api/app/challenges/service.py",
+      "sha256": "213a5727329069afc429286679f70666c78acb8000cf6df616bb8e7a44e3d62f"
+    },
+    {
+      "file": "apps/api/app/observer/service.py",
+      "sha256": "bf1a1be42fb1173189b0629eb82b9882f33d8a3bb34905d84a5ca9a85ccc2456"
+    },
+    {
+      "file": "apps/api/app/main.py",
+      "sha256": "8331fd872d20d798ba00d51f67bb98d42f832567e5b4c5260a0f4f96d9affb0e"
+    },
+    {
+      "file": "apps/api/app/operations.py",
+      "sha256": "c9ea77f77743ee73e3f9e8f9f404ae7ab48755b73300ab5d5e58003322bb0a67"
+    },
+    {
+      "file": "apps/api/app/research/deletion.py",
+      "sha256": "268cef555debab6321a6e8d5e5986e73a9e83c2d2d0f3cda0777768e95913e5c"
+    },
+    {
+      "file": "apps/api/tests/test_product_readiness.py",
+      "sha256": "2e2dd3d03cfd9e3f0d378a90fae9126757cd0037b6cac7784e1583b80c0958b6"
+    },
+    {
+      "file": "apps/web/components/TutorPanel.tsx",
+      "sha256": "c53cd6aae5b26592c430c17dae6d5e154d676d353271290b5ea21a0c657bcf9d"
+    },
+    {
+      "file": "tests/e2e/product-readiness.spec.ts",
+      "sha256": "68077ba98e43f28d73b85fca8885828ae7f66897288cfc8f4e1f46f54012a4c8"
+    }
+  ],
+  "api": {
+    "passed": 295,
+    "skipped": 8,
+    "coveragePercent": 92.39224137931035
+  },
+  "targetedReadinessAndObserver": {
+    "passed": 55
+  },
+  "web": {
+    "typecheck": "passed",
+    "eslint": "passed",
+    "vitestPassed": 32,
+    "vitestFiles": 11
+  },
+  "https": {
+    "checksPassed": 12,
+    "rcEligible": false
+  },
+  "browserRegression": "New stale-confirmation path is pending fixed PR CI; not run through local UI",
+  "artifactSha256": [
+    {
+      "file": "pr34-followup-api.txt",
+      "sha256": "5310c93cafe2714f0b4df72cd6fccee9ec2270236a7909ad94579d0fa08133f3"
+    },
+    {
+      "file": "pr34-followup-candidate-https.json",
+      "sha256": "9dd225256ff7abc846a653d7ea0f9114aababa89da36a90a6a073b4fe4f730d2"
+    }
+  ]
+}
