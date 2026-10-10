@@ -56,7 +56,11 @@ class AgglomerativeEngine:
             index: (point.id,) for index, point in enumerate(self.points)
         }
         sizes = {index: 1 for index in range(count)}
-        distances: dict[tuple[int, int], float] = {}
+        # The bounded 500-point engine needs at most 999 cluster IDs. A symmetric
+        # reference table preserves Python-float arithmetic and avoids allocating
+        # hundreds of thousands of short-lived tuple keys during each replay.
+        capacity = 2 * count - 1
+        distances = [[0.0] * capacity for _ in range(capacity)]
         heap: list[tuple[float, tuple[str, ...], tuple[str, ...], int, int]] = []
         frames: list[dict[str, object]] = []
 
@@ -95,12 +99,9 @@ class AgglomerativeEngine:
         capture("initialized")
         cut_clusters = clusters() if self.configuration.k == count else None
 
-        def key(left: int, right: int) -> tuple[int, int]:
-            return (left, right) if left < right else (right, left)
-
         def push(left: int, right: int, distance: float) -> None:
             a, b = (left, right) if members[left] <= members[right] else (right, left)
-            distances[key(a, b)] = distance
+            distances[a][b] = distances[b][a] = distance
             heapq.heappush(heap, (distance, members[a], members[b], a, b))
 
         for left in range(count):
@@ -111,7 +112,11 @@ class AgglomerativeEngine:
                     raise KMeansDomainError(
                         "DISTANCE_OVERFLOW", "点之间的欧氏距离超出 float64 可表示范围。"
                     )
-                push(left, right, distance)
+                # Sorted singleton IDs already give the canonical tie-breaking order.
+                # Build the initial heap in one pass instead of O(n²) individual pushes.
+                distances[left][right] = distances[right][left] = distance
+                heap.append((distance, members[left], members[right], left, right))
+        heapq.heapify(heap)
 
         for merge_index in range(count - 1):
             while True:
@@ -123,8 +128,8 @@ class AgglomerativeEngine:
             other_ids = [index for index in members if index not in (left, right)]
             updated: list[tuple[int, float]] = []
             for other in other_ids:
-                left_distance = distances[key(left, other)]
-                right_distance = distances[key(right, other)]
+                left_distance = distances[left][other]
+                right_distance = distances[right][other]
                 if self.configuration.linkage == "single":
                     next_distance = min(left_distance, right_distance)
                 elif self.configuration.linkage == "complete":

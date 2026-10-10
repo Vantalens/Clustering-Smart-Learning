@@ -216,6 +216,38 @@ def test_transaction_rolls_back_on_command_failure(context, monkeypatch) -> None
     assert len(restored.frames) == 1
 
 
+def test_large_run_batches_resume_without_losing_program_frames(context) -> None:
+    store, owner, _, session_id = context
+    data = _request(session_id).model_dump(mode="json", by_alias=True)
+    data.update(algorithm="dbscan", configuration={"eps": 0.1, "minSamples": 2})
+    data["dataset"]["points"] = [
+        {"id": f"p{index}", "x": index, "y": 0} for index in range(200)
+    ]
+    request = InitializeExperimentRequest.model_validate(data)
+    initial = store.initialize(owner, request, "large-batch-init")
+    version = 1
+    for batch in range(20):
+        store = PersistentExperimentStore(store.engine)
+        run = RunExperimentRequest(
+            experiment_id=initial.experiment_id, expected_version=version, max_frames=100
+        )
+        result = store.run(owner, run, f"large-batch-{batch}")
+        assert result == store.run(owner, run, f"large-batch-{batch}")
+        assert 1 <= len(result.frames) <= 80
+        version = result.version
+        if result.converged:
+            break
+        assert result.termination_reason == "frame_limit"
+    else:
+        pytest.fail("Bounded batches failed to finish the deterministic experiment")
+    from apps.api.app.experiments.service import _engine
+
+    reference = _engine(request.dataset, request.configuration, request.random_seed)
+    expected = [reference.current_frame(), *reference.run_until_terminal()]
+    snapshot = store.get_snapshot(owner, initial.experiment_id)
+    assert [frame.payload for frame in snapshot.frames] == expected
+
+
 def test_mutation_rejects_corrupted_last_frame(context) -> None:
     store, owner, _, session_id = context
     initial = store.initialize(owner, _request(session_id), "corruption-init")
