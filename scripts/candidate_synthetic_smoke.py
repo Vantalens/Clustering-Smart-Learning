@@ -98,6 +98,15 @@ def wait_ready(client):
 def check(settings):
     trust = ssl.create_default_context(cafile=settings["TLS_CERT_FILE"])
     checks = {}
+    # Exercise the built Next route directly: ingress /api/v1 normally bypasses Web.
+    compose("exec", "-T", "web", "node", "-e", (
+        "fetch('http://127.0.0.1:3000/api/v1/algorithms').then(async response => {"
+        "if (!response.ok) process.exit(1);"
+        "const data = await response.json();"
+        "if (!Array.isArray(data.items) || data.items.length !== 6) process.exit(1);"
+        "}).catch(() => process.exit(1));"
+    ))
+    checks["builtWebApiProxy"] = True
     with httpx.Client(
         base_url=ORIGIN, verify=trust, timeout=15, headers={"Origin": ORIGIN}
     ) as client:

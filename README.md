@@ -57,7 +57,7 @@ uv run python -m workers.observer.main
 
 实验 API 位于 `/api/v1/experiments/initialize`、`/step`、`/run` 和 `/{experimentId}/reset`；内存模式在 API 进程重启后丢失状态。六类算法与专用帧的当前本地实现见[阶段报告](docs/阶段报告/S5/LOCAL_INTEGRATION_2026-10-03.md)。
 
-候选环境使用 `infra/candidate/compose.yaml` 的 PostgreSQL、迁移、Web/API 与 HTTPS 同源代理。Web 构建时令 `NEXT_PUBLIC_API_BASE_URL` 为空，通过服务端 `API_PROXY_TARGET` 转发 `/api/v1`，对外 `PUBLIC_SITE_URL` 为同一 HTTPS 来源。API 与 Web 若使用不同主机，主机 Cookie 的 CSRF 读取方式无法正常执行写请求。`infra/compose.yaml` 保留为内存演示配置。当前候选编排已完成本机合成验证，正式候选、固定 main SHA、独立签署和容量恢复仍待验收。
+候选环境使用 `infra/candidate/compose.yaml` 的 PostgreSQL、迁移、Web/API 与 HTTPS 同源代理。Web 镜像构建时传入 `NEXT_PUBLIC_API_BASE_URL` 为空和 `API_PROXY_TARGET=http://api:8000`，把同源 `/api/v1` 代理写入路由清单；启动时改变环境变量不能改写已构建的代理目标。对外 `PUBLIC_SITE_URL` 为同一 HTTPS 来源。API 与 Web 若使用不同主机，主机 Cookie 的 CSRF 读取方式无法正常执行写请求。`infra/compose.yaml` 保留为内存演示配置。当前候选编排已完成本机合成验证，正式候选、固定 main SHA、独立签署和容量恢复仍待验收。
 
 ### 本地使用 AI Tutor
 

@@ -44,9 +44,7 @@ services:
       retries: 3
     networks: [internal]
   web:
-    image: ${WEB_IMAGE:?Use a fixed SHA Web build with NEXT_PUBLIC_API_BASE_URL empty}
-    environment:
-      API_PROXY_TARGET: http://api:8000
+    image: ${WEB_IMAGE:?Build with NEXT_PUBLIC_API_BASE_URL empty and API_PROXY_TARGET http://api:8000}
     depends_on:
       api: {condition: service_healthy}
     networks: [internal]
