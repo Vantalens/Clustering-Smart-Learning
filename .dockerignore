@@ -20,3 +20,13 @@ coverage
 *.pyc
 **/__pycache__
 *.log
+.env
+.env.*
+.report_work
+clustering_outputs
+test-results
+playwright-report
+聚类大创
+.agents
+.codex
+.worktrees
