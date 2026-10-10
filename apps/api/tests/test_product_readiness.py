@@ -15,11 +15,19 @@ from apps.api.app.content.service import ContentService, ReviewRecord, digest
 from apps.api.app.contrast.cases import CASES
 from apps.api.app.experiments.service import ExperimentServiceError
 from apps.api.app.learning.service import LearningService
+from apps.api.app.observer.service import (
+    InterventionResponseRequest,
+    ObserverService,
+    ProactiveSettingRequest,
+)
 from apps.api.app.operations import OperationalMetrics, RateLimiter
 from apps.api.app.persistence.revision import REQUIRED_REVISION
 from apps.api.app.persistence.schema import (
     content_releases,
     deletion_receipts,
+    experiments,
+    intervention_candidates,
+    learning_events,
     learning_evidence,
     learning_sessions,
     metadata,
@@ -330,6 +338,82 @@ def test_catalog_recovers_orphaned_assessment_only_for_owner_even_after_retireme
     assert ChallengeService(engine).catalog(owner)["activeAssessment"] is None
     with engine.begin() as connection:
         require_tutor_allowed(connection, owner)
+
+
+@pytest.mark.parametrize("candidate_status", ["pending", "delivered"])
+def test_assessment_cancels_and_blocks_observer_hints_across_sessions(engine, candidate_status):
+    owner, pack = owner_and_package(engine)
+    practice_id, session_id, _ = start(engine, owner, pack)
+    ChallengeService(engine).run(owner, practice_id)
+    observer = ObserverService(engine)
+    observer.update_setting(owner, ProactiveSettingRequest(enabled=True))
+    now = datetime.now(timezone.utc)
+    with engine.begin() as connection:
+        latest = connection.execute(
+            select(experiments.c.id, experiments.c.current_version)
+            .where(experiments.c.session_id == session_id)
+            .order_by(experiments.c.created_at.desc(), experiments.c.id.desc())
+            .limit(1)
+        ).one()
+        for sequence in (1, 2):
+            connection.execute(
+                insert(learning_events).values(
+                    event_id=uuid4(), user_id=owner, session_id=session_id, sequence=sequence,
+                    event_type="experiment.reset", server_time=now,
+                    payload={
+                        "source": "student", "target": str(latest.id),
+                        "experimentVersion": latest.current_version,
+                        "viewState": {"visible": True, "typing": False, "animationState": "idle"},
+                    },
+                )
+            )
+    candidate = observer.process_session(owner, session_id, "fixture", now=now)
+    assert candidate["status"] == "candidate_created"
+    candidate_id = UUID(candidate["candidateId"])
+    if candidate_status == "delivered":
+        assert len(observer.stream(owner, session_id, now=now)) == 1
+    exam_id, exam_session, _ = start(engine, owner, pack, mode="assessment")
+    assert exam_session != session_id
+    with engine.begin() as connection:
+        assert connection.execute(
+            select(intervention_candidates.c.status).where(
+                intervention_candidates.c.id == candidate_id
+            )
+        ).scalar_one() == "cancelled"
+        # A restored/pre-upgrade candidate must also be blocked at the delivery boundary.
+        connection.execute(
+            update(intervention_candidates).where(intervention_candidates.c.id == candidate_id)
+            .values(status="delivered")
+        )
+        connection.execute(
+            insert(learning_events).values(
+                event_id=uuid4(), user_id=owner, session_id=session_id, sequence=3,
+                event_type="experiment.reset", server_time=now,
+                payload={
+                    "source": "student", "target": str(latest.id),
+                    "experimentVersion": latest.current_version,
+                    "viewState": {"visible": True, "typing": False, "animationState": "idle"},
+                },
+            )
+        )
+    assert observer.stream(owner, session_id, now=now) == []
+    assert observer.process_session(owner, session_id, "fixture", now=now) == {
+        "status": "assessment_blocked", "lastEventSequence": 2,
+    }
+    with pytest.raises(ExperimentServiceError) as error:
+        observer.respond(
+            owner, session_id, candidate_id, InterventionResponseRequest(response="accepted")
+        )
+    assert error.value.code == "ASSESSMENT_TUTOR_DISABLED"
+    with engine.begin() as connection:
+        connection.execute(
+            update(intervention_candidates).where(intervention_candidates.c.id == candidate_id)
+            .values(status="cancelled")
+        )
+    ChallengeService(engine).abandon(owner, exam_id)
+    assert observer.process_session(
+        owner, session_id, "fixture", now=now + timedelta(minutes=3)
+    )["status"] == "candidate_created"
 
 
 def test_content_retirement_and_frame_forgery_block_learning_writes(engine):

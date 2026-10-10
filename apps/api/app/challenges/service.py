@@ -27,6 +27,7 @@ from ..persistence.schema import (
     challenge_attempts,
     content_releases,
     idempotency_records,
+    intervention_candidates,
     learning_sessions,
     review_schedules,
     tutor_stream_events,
@@ -49,7 +50,7 @@ class SubmitChallenge(ContractModel):
     evidence_frame_ids: list[UUID] = Field(min_length=2, max_length=4)
 
 
-def require_tutor_allowed(connection, user_id: UUID) -> None:
+def assessment_active(connection, user_id: UUID) -> bool:
     # Account lock serializes assessment entry and Tutor claim/commit across processes.
     connection.execute(select(users.c.id).where(users.c.id == user_id).with_for_update()).first()
     active = connection.execute(
@@ -61,7 +62,11 @@ def require_tutor_allowed(connection, user_id: UUID) -> None:
         )
         .limit(1)
     ).first()
-    if active is not None:
+    return active is not None
+
+
+def require_tutor_allowed(connection, user_id: UUID) -> None:
+    if assessment_active(connection, user_id):
         raise ExperimentServiceError(
             "ASSESSMENT_TUTOR_DISABLED", "无辅助测评期间 Tutor 已关闭。", 403
         )
@@ -229,6 +234,14 @@ class ChallengeService:
                 )
             require_tutor_allowed(connection, user_id)
             if payload.mode == "assessment":
+                connection.execute(
+                    update(intervention_candidates)
+                    .where(
+                        intervention_candidates.c.user_id == user_id,
+                        intervention_candidates.c.status.in_(("pending", "delivered")),
+                    )
+                    .values(status="cancelled", responded_at=datetime.now(timezone.utc))
+                )
                 # Revoke queued/processing turns before releasing the account lock.
                 pending = (
                     connection.execute(
