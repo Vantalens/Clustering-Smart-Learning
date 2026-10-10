@@ -5,7 +5,7 @@ import {
   isUuid, type InterventionResponse, type ProactiveIntervention,
   type TeachingAction, type TutorStreamEvent,
 } from "@clustering/contracts";
-import { ApiError, getSession, me } from "@/lib/account";
+import { ApiError, me } from "@/lib/account";
 import {
   getProactiveSetting, putProactiveSetting, readInterventions, respondToIntervention,
 } from "@/lib/proactive";
@@ -14,6 +14,8 @@ import {
   getMessages, readTutorEvents, regenerateTurn, stopTurn, type TutorMessage,
 } from "@/lib/tutor";
 import styles from "./tutor.module.css";
+import type { TutorContext } from "@/lib/tutorContext";
+import Link from "next/link";
 
 interface PendingTurn { id: string; sequence: number }
 interface PendingCreation {
@@ -21,6 +23,7 @@ interface PendingCreation {
   conversationId: string;
   experimentId: string;
   experimentVersion: number;
+  frameId?: string;
   key: string;
 }
 interface ActionCard { action: TeachingAction; status: "pending" | "confirmed" | "rejected" }
@@ -35,9 +38,10 @@ function shouldPauseIntervention(): boolean {
   return focused instanceof HTMLElement && focused.matches("input, textarea, select, [contenteditable='true']");
 }
 
-export function TutorPanel({ sessionId, activityBlocked, onActionConfirmed }: {
+export function TutorPanel({ sessionId, activityBlocked, onActionConfirmed, context }: {
   sessionId: string;
   activityBlocked: boolean;
+  context: TutorContext | null;
   onActionConfirmed: (action: TeachingAction) => void;
 }) {
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -275,15 +279,17 @@ export function TutorPanel({ sessionId, activityBlocked, onActionConfirmed }: {
     setError(null);
     try {
       let creation = pendingCreation.current;
-      if (!creation || creation.question !== question || creation.conversationId !== conversationId) {
-        const session = await getSession(sessionId);
-        if (!session.latestExperimentId || !session.latestExperimentVersion) {
+      if (!creation || creation.question !== question || creation.conversationId !== conversationId ||
+          creation.experimentId !== context?.experimentId || creation.frameId !== context?.frameId ||
+          creation.experimentVersion !== context?.experimentVersion) {
+        if (!context) {
           throw new Error("请先初始化实验，再向 Tutor 提问。");
         }
         creation = {
           question, conversationId,
-          experimentId: session.latestExperimentId,
-          experimentVersion: session.latestExperimentVersion,
+          experimentId: context.experimentId,
+          experimentVersion: context.experimentVersion,
+          frameId: context.frameId,
           key: crypto.randomUUID(),
         };
         pendingCreation.current = creation;
@@ -291,7 +297,7 @@ export function TutorPanel({ sessionId, activityBlocked, onActionConfirmed }: {
       }
       const turnId = await createTurn(
         conversationId, question, creation.experimentId,
-        creation.experimentVersion, creation.key,
+        creation.experimentVersion, creation.key, creation.frameId,
       );
       pendingCreation.current = null;
       if (creationKey) window.sessionStorage.removeItem(creationKey);
@@ -351,10 +357,14 @@ export function TutorPanel({ sessionId, activityBlocked, onActionConfirmed }: {
 
   if (!isUuid(sessionId)) return <aside className={styles.panel} aria-label="AI Tutor">
     <h2>AI Tutor</h2><p>登录并创建学习会话后，可以就当前实验帧提问。</p>
+    <Link href="/learn">进入学习空间并启用 Tutor</Link>
   </aside>;
 
   return <aside className={styles.panel} aria-label="AI Tutor">
     <div className={styles.heading}><div><small>证据锚定 · Stub</small><h2>AI Tutor</h2></div><span>本地合成演示</span></div>
+    <p className={styles.note}>{context ?
+      `${context.algorithm} · 实验版本 ${context.experimentVersion} · ${context.draft ? "回答依据上一次提交；当前是未提交草稿" : "回答依据当前可见帧"}` :
+      "初始化左侧实验后即可提问。当前未导入真实审核资料，回答限于可核验帧事实。"}</p>
     <p className={styles.note}>回答只引用当前实验帧和已审核内容；教学效果尚未验证。</p>
     <div className={styles.proactiveSetting}>
       <label htmlFor="proactive-enabled">

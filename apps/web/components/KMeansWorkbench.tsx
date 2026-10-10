@@ -17,6 +17,7 @@ import {
 import { getSession, me } from "@/lib/account";
 import { LearningEventQueue } from "@/lib/eventSync";
 import { SelectField } from "./SelectField";
+import type { TutorContext } from "@/lib/tutorContext";
 
 import {
   ExperimentApiError,
@@ -68,10 +69,11 @@ function boundedCoordinate(value: number): number {
   return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
 }
 
-export function KMeansWorkbench({ sessionId, registerActionHandler, onActivityChange }: {
+export function KMeansWorkbench({ sessionId, registerActionHandler, onActivityChange, onContextChange }: {
   sessionId: string;
   registerActionHandler: (handler: ((action: TeachingAction) => void) | null) => void;
   onActivityChange: (blocked: boolean) => void;
+  onContextChange: (context: TutorContext | null) => void;
 }) {
   const [points, setPoints] = useState<Point2D[]>(initialPoints);
   const [k, setK] = useState(2);
@@ -251,6 +253,13 @@ export function KMeansWorkbench({ sessionId, registerActionHandler, onActivityCh
   }, [restoring, ownerId, sessionId, mode, points, k, seed, initialization, manualCenters]);
 
   const selectedFrame = mode === "history" ? snapshot?.frames[frameIndex] : undefined;
+  const contextFrame = selectedFrame ?? snapshot?.frames.at(-1);
+  useEffect(() => {
+    onContextChange(snapshot && contextFrame ? {
+      algorithm: "kmeans", experimentId: snapshot.experimentId, experimentVersion: snapshot.version,
+      frameId: contextFrame.frameId, draft: mode === "draft",
+    } : null);
+  }, [snapshot, contextFrame, mode, onContextChange]);
   const frame: KMeansFramePayload | null = selectedFrame && isKMeansFramePayload(selectedFrame.payload)
     ? selectedFrame.payload as KMeansFramePayload : null;
   const visiblePoints = mode === "history" && snapshot ? snapshot.dataset.points : points;
@@ -557,7 +566,8 @@ export function KMeansWorkbench({ sessionId, registerActionHandler, onActivityCh
           </div>)}
         </>}
         <div className="lab-button-row">
-          <button type="button" onClick={() => void initialize()} disabled={busy || mode !== "draft"}>
+          <button type="button" onClick={() => void initialize()}
+            disabled={busy || restoring || mode !== "draft" || (isUuid(sessionId) && !ownerId)}>
             初始化新实验
           </button>
           <button type="button" onClick={editDraft} disabled={busy || mode === "draft"}>

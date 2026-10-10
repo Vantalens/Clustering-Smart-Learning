@@ -1,0 +1,60 @@
+import { expect, test } from "@playwright/test";
+
+test("Tutor visible-frame questions and persistent paired practice with server-enforced assessment", async ({ page }, testInfo) => {
+  test.skip(process.env.PERSISTENCE_MODE !== "postgres" || process.env.CONTENT_SYNTHETIC_PREVIEW !== "1",
+    "Requires an explicitly enabled local synthetic teaching release");
+  test.setTimeout(90_000);
+  const email = `readiness-${Date.now()}@example.invalid`;
+  await page.goto("/register");
+  await page.getByLabel("邮箱", { exact: true }).fill(email);
+  await page.getByLabel("密码", { exact: true }).fill("SyntheticReadinessPass123");
+  await page.getByRole("button", { name: "创建账号并进入" }).click();
+  await expect(page).toHaveURL(/\/learn$/);
+  await page.getByRole("button", { name: "开始新实验" }).click();
+  await expect(page).toHaveURL(/\/lab\/[0-9a-f-]+$/);
+  await page.getByRole("button", { name: "初始化新实验", exact: true }).click();
+  await expect(page.locator(".lab-badge")).toContainText("实验版本 1");
+  const tutor = page.getByRole("complementary", { name: "AI Tutor" });
+  await tutor.getByLabel("围绕当前实验提问").fill("当前阶段是什么？");
+  await tutor.getByRole("button", { name: "发送问题" }).click();
+  await expect(tutor).toContainText("initialized");
+  await page.getByRole("button", { name: "运行至结束" }).click();
+  await expect(page.locator(".lab-badge")).toContainText("实验版本 2");
+  await page.getByRole("slider", { name: /时间轴/ }).fill("0");
+  const turnRequest = page.waitForRequest((request) => request.url().endsWith("/tutor/turns") && request.method() === "POST");
+  await tutor.getByLabel("围绕当前实验提问").fill("回退后的当前阶段是什么？");
+  await tutor.getByRole("button", { name: "发送问题" }).click();
+  expect((await turnRequest).postDataJSON().frameId).toBeTruthy();
+  await expect(tutor.getByText(/当前阶段是 initialized/).last()).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("tutor-ready.png"), fullPage: true });
+
+  await page.goto("/challenges");
+  await expect(page.getByText(/合成审核演练/)).toBeVisible();
+  await page.getByLabel("运行前的预测").selectOption("no");
+  await page.getByRole("button", { name: "保存预测并进入任务" }).click();
+  await page.getByRole("button", { name: "运行两侧实验" }).click();
+  await expect(page.getByRole("region", { name: "左侧对照实验" })).toContainText("kmeans");
+  await page.getByLabel("观察后的结论").selectOption("no");
+  await page.getByLabel("你的解释").fill("两侧固定同一数据与 K，只改变初始化，收敛后的 SSE 不同。");
+  await page.getByRole("button", { name: "提交解释与证据" }).click();
+  await expect(page.getByRole("region", { name: "核验结果" })).toContainText("程序核验已保存");
+  const completedURL = page.url();
+  await page.reload();
+  await expect(page.getByRole("region", { name: "核验结果" })).toBeVisible();
+  await expect(page).toHaveURL(completedURL);
+
+  await page.goto("/challenges");
+  await page.getByLabel("选择对照任务").selectOption("1");
+  await page.getByLabel("任务模式").selectOption("assessment");
+  await page.getByLabel("运行前的预测").selectOption("no");
+  await page.getByRole("button", { name: "保存预测并进入任务" }).click();
+  await expect(page.getByRole("status")).toContainText("服务端已关闭此账号的 Tutor");
+  await page.getByRole("button", { name: "运行两侧实验" }).click();
+  await page.getByLabel("观察后的结论").selectOption("no");
+  await page.getByLabel("你的解释").fill("本次不同矩形的数据仍提供两个不同的局部终止结果。");
+  await page.getByRole("button", { name: "提交解释与证据" }).click();
+  await expect(page.getByRole("region", { name: "核验结果" })).toContainText("transfer: 1");
+  await page.screenshot({ path: testInfo.outputPath("challenge-complete.png"), fullPage: true });
+  await page.goto("/learn");
+  await expect(page.getByText(/规则估计/).last()).toBeVisible();
+});

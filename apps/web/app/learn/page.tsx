@@ -102,6 +102,7 @@ export default function LearnPage() {
           <p className={styles.muted}>{user.email}</p>
         </div>
         <div className={styles.sessionActions}>
+          <Link href="/challenges">预测与对照任务</Link>
           <Link href="/settings/research">研究与隐私设置</Link>
           <button type="button" className={styles.textButton} onClick={signOut}>退出登录</button>
         </div>
@@ -110,7 +111,7 @@ export default function LearnPage() {
       <section className={styles.hero}>
         <div>
           <h2>从一次可回放的实验开始</h2>
-          <p>编辑二维数据，逐步观察 K-Means 的分配、更新和收敛。</p>
+          <p>编辑二维数据，观察六种聚类算法；初始化后可在右侧 Tutor 就当前帧提问。</p>
         </div>
         <button type="button" className={styles.primary} disabled={creating} onClick={startSession}>
           {creating ? "正在创建…" : "开始新实验"}

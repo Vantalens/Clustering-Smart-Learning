@@ -1,4 +1,5 @@
 "use client";
+import type { TutorContext } from "@/lib/tutorContext";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -175,8 +176,9 @@ function evidence(frame: ExperimentFrame | undefined): React.ReactNode {
   return <p>当前帧未通过专用契约校验。</p>;
 }
 
-export function OtherAlgorithmWorkbench({ sessionId, algorithm, onActivityChange }: {
+export function OtherAlgorithmWorkbench({ sessionId, algorithm, onActivityChange, onContextChange }: {
   sessionId: string; algorithm: OtherAlgorithmId; onActivityChange: (blocked: boolean) => void;
+  onContextChange: (context: TutorContext | null) => void;
 }) {
   const [points, setPoints] = useState<Point2D[]>(startingPoints);
   const [configuration, setConfiguration] = useState<OtherAlgorithmConfiguration>(() => initialConfiguration(algorithm));
@@ -188,6 +190,13 @@ export function OtherAlgorithmWorkbench({ sessionId, algorithm, onActivityChange
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const contextFrame = draftMode ? snapshot?.frames.at(-1) : snapshot?.frames[frameIndex];
+  useEffect(() => {
+    onContextChange(snapshot && contextFrame ? {
+      algorithm, experimentId: snapshot.experimentId, experimentVersion: snapshot.version,
+      frameId: contextFrame.frameId, draft: draftMode,
+    } : null);
+  }, [snapshot, contextFrame, draftMode, algorithm, onContextChange]);
   useEffect(() => {
     onActivityChange(playing || busy);
     return () => onActivityChange(false);

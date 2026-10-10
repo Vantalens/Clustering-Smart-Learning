@@ -51,11 +51,12 @@ export async function getMessages(conversationId: string, cursor?: string): Prom
 export async function createTurn(
   conversationId: string, studentMessage: string, experimentId: string,
   experimentVersion: number, idempotencyKey: string,
+  frameId?: string,
 ): Promise<string> {
   const value = requireRecord(await request<unknown>("/tutor/turns", {
     method: "POST",
     headers: { "Idempotency-Key": idempotencyKey },
-    body: JSON.stringify({ conversationId, studentMessage, experimentId, experimentVersion }),
+    body: JSON.stringify({ conversationId, studentMessage, experimentId, experimentVersion, frameId }),
   }, true));
   if (!isUuid(value.turnId) || value.status !== "queued") {
     throw new ApiError("INVALID_RESPONSE", "Tutor 回合格式错误。", 200);
