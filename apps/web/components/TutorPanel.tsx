@@ -14,7 +14,7 @@ import {
   getMessages, readTutorEvents, regenerateTurn, stopTurn, type TutorMessage,
 } from "@/lib/tutor";
 import styles from "./tutor.module.css";
-import type { TutorContext } from "@/lib/tutorContext";
+import { actionMatchesContext, type TutorContext } from "@/lib/tutorContext";
 import Link from "next/link";
 
 interface PendingTurn { id: string; sequence: number }
@@ -347,6 +347,9 @@ export function TutorPanel({ sessionId, activityBlocked, onActionConfirmed, cont
   async function decide(card: ActionCard, confirm: boolean) {
     try {
       if (confirm) {
+        if (activityBlocked || !actionMatchesContext(card.action, context)) {
+          throw new Error("这条建议来自另一实验、帧或未提交草稿，请返回原画布或重新提问。");
+        }
         const checked = await confirmTeachingAction(card.action.actionId, card.action.experimentVersion);
         onActionConfirmed(checked);
       } else await dismissTeachingAction(card.action.actionId);

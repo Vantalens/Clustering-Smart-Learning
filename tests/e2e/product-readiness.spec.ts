@@ -26,6 +26,26 @@ test("Tutor visible-frame questions and persistent paired practice with server-e
   await tutor.getByRole("button", { name: "发送问题" }).click();
   expect((await turnRequest).postDataJSON().frameId).toBeTruthy();
   await expect(tutor.getByText(/当前阶段是 initialized/).last()).toBeVisible();
+  await tutor.getByLabel("围绕当前实验提问").fill("请增加 k");
+  await tutor.getByRole("button", { name: "发送问题" }).click();
+  const confirmation = tutor.getByRole("button", { name: "确认到参数草稿" });
+  await expect(confirmation).toBeVisible();
+  let confirmationRequests = 0;
+  page.on("request", (request) => {
+    if (/\/teaching-actions\/[^/]+\/confirm$/.test(request.url())) confirmationRequests++;
+  });
+  await page.getByRole("slider", { name: /时间轴/ }).fill("1");
+  await confirmation.click();
+  await expect(tutor.getByRole("alert")).toContainText("这条建议来自另一实验");
+  expect(confirmationRequests).toBe(0);
+  await expect(confirmation).toBeVisible();
+  await page.getByRole("slider", { name: /时间轴/ }).fill("0");
+  const accepted = page.waitForResponse((response) =>
+    /\/teaching-actions\/[^/]+\/confirm$/.test(response.url()));
+  await confirmation.click();
+  expect((await accepted).status()).toBe(200);
+  expect(confirmationRequests).toBe(1);
+  await expect(tutor.getByText("已确认", { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("tutor-ready.png"), fullPage: true });
 
   await page.goto("/challenges");
