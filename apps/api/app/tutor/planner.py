@@ -289,7 +289,9 @@ def plan_action(
         return TeachingAction.model_validate(
             {
                 "actionId": str(uuid4()),
+                "experimentId": anchor["experimentId"],
                 "experimentVersion": anchor["experimentVersion"],
+                "frameId": anchor["frameId"],
                 "executionMode": "automatic",
                 "action": {"type": "highlight_points", "pointIds": [highlight_point]},
             }
@@ -310,7 +312,9 @@ def plan_action(
         return TeachingAction.model_validate(
             {
                 "actionId": str(uuid4()),
+                "experimentId": anchor["experimentId"],
                 "experimentVersion": anchor["experimentVersion"],
+                "frameId": anchor["frameId"],
                 "executionMode": "confirmation_required",
                 "action": {
                     "type": "suggest_parameter",
@@ -333,7 +337,9 @@ def plan_action(
     return TeachingAction.model_validate(
         {
             "actionId": str(uuid4()),
+            "experimentId": anchor["experimentId"],
             "experimentVersion": anchor["experimentVersion"],
+            "frameId": anchor["frameId"],
             "executionMode": "automatic",
             "action": {"type": "show_metric", "metric": "inertia"},
         }

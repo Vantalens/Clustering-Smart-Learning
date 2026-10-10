@@ -83,7 +83,9 @@ _CONFIRMATION_TYPES = {"suggest_parameter", "suggest_scenario"}
 
 class TeachingAction(VersionedContractModel):
     action_id: UUID
+    experiment_id: UUID
     experiment_version: Annotated[int, Field(ge=1)]
+    frame_id: UUID
     execution_mode: ExecutionMode
     action: TeachingActionPayload
 

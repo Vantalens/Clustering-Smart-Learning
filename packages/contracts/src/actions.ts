@@ -27,7 +27,9 @@ export type TeachingActionPayload =
 export interface TeachingAction {
   schemaVersion: SchemaVersion;
   actionId: string;
+  experimentId: string;
   experimentVersion: number;
+  frameId: string;
   executionMode: ExecutionMode;
   action: TeachingActionPayload;
 }
@@ -79,13 +81,17 @@ export function isTeachingAction(value: unknown): value is TeachingAction {
     !hasOnlyKeys(value, [
       "schemaVersion",
       "actionId",
+      "experimentId",
       "experimentVersion",
+      "frameId",
       "executionMode",
       "action",
     ]) ||
     value.schemaVersion !== SCHEMA_VERSION ||
     !isUuid(value.actionId) ||
+    !isUuid(value.experimentId) ||
     !isIntegerAtLeast(value.experimentVersion, 1) ||
+    !isUuid(value.frameId) ||
     !isTeachingActionPayload(value.action)
   ) {
     return false;

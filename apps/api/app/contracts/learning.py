@@ -60,3 +60,49 @@ class ReviewItem(ContractModel):
 class ReviewPage(ContractModel):
     items: list[ReviewItem]
     next_cursor: str | None
+
+
+class AssessmentTask(ContractModel):
+    id: str
+    version: str
+    knowledge_node_id: str
+    title: str
+    prediction_prompt: str
+    prediction_choices: list[str]
+    explanation_prompt: str
+    explanation_choices: list[str]
+    content_status: Literal["program_verified"] = "program_verified"
+
+
+class StartAssessmentRequest(ContractModel):
+    session_id: UUID
+    prediction: Literal["c1", "c2"]
+
+
+class AssessmentRunResult(ContractModel):
+    target_point_id: str
+    selected_center_id: str
+    squared_distances: dict[str, float]
+
+
+class AssessmentAttempt(ContractModel):
+    attempt_id: UUID
+    task: AssessmentTask
+    experiment_id: UUID
+    experiment_version: int
+    frame_id: UUID
+    result: AssessmentRunResult
+    status: Literal["awaiting_explanation", "completed"]
+
+
+class CompleteAssessmentRequest(ContractModel):
+    explanation: Literal["nearest_center", "largest_cluster", "random_seed"]
+
+
+class AssessmentOutcome(ContractModel):
+    attempt_id: UUID
+    prediction_score: float = Field(ge=0, le=1)
+    explanation_score: float = Field(ge=0, le=1)
+    evidence_ids: list[UUID]
+    mastery: MasteryInterval | None
+    review: ReviewItem | None

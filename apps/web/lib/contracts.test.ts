@@ -139,4 +139,14 @@ describe("public contract golden fixtures", () => {
   it("keeps the teaching action union exhaustive", () => {
     expect(allActionPayloads.map(actionLabel)).toEqual(allActionPayloads.map((action) => action.type));
   });
+
+  it("requires a complete experiment and frame anchor for every teaching action", () => {
+    const action = validContracts.teachingActions[0];
+    const withoutExperiment: Record<string, unknown> = { ...action };
+    const withoutFrame: Record<string, unknown> = { ...action };
+    delete withoutExperiment.experimentId;
+    delete withoutFrame.frameId;
+    expect(isTeachingAction(withoutExperiment)).toBe(false);
+    expect(isTeachingAction(withoutFrame)).toBe(false);
+  });
 });

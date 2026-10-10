@@ -3,16 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import {
   isDBSCANFramePayload,
-  isDBSCANConfiguration,
   isAgglomerativeFramePayload,
-  isAgglomerativeConfiguration,
   isGMMFramePayload,
-  isGMMConfiguration,
   isSpectralFramePayload,
-  isSpectralConfiguration,
   isFuzzyCMeansFramePayload,
-  isFuzzyCMeansConfiguration,
-  isExperimentDataset,
   isUuid,
   type ExperimentFrame,
   type ExperimentSnapshotExport,
@@ -22,6 +16,12 @@ import {
 
 import { getSession, me } from "@/lib/account";
 import { LearningEventQueue } from "@/lib/eventSync";
+import {
+  draftFromOtherAlgorithmSnapshot,
+  isOtherAlgorithmConfiguration,
+  parseOtherAlgorithmDraft,
+} from "@/lib/labRecovery";
+import type { TutorFrameContext } from "@/lib/tutor";
 import { SelectField } from "./SelectField";
 import {
   ExperimentApiError,
@@ -51,16 +51,6 @@ function initialConfiguration(algorithm: OtherAlgorithmId): OtherAlgorithmConfig
     case "gmm": return { k: 2, maxIterations: 100, tolerance: 1e-5, regularization: 1e-4 };
     case "spectral": return { k: 2, nNeighbors: 2, sigma: 15, maxIterations: 100 };
     case "fuzzy_cmeans": return { k: 2, fuzzifier: 2, maxIterations: 100, tolerance: 1e-5 };
-  }
-}
-
-function validConfiguration(algorithm: OtherAlgorithmId, value: unknown): value is OtherAlgorithmConfiguration {
-  switch (algorithm) {
-    case "dbscan": return isDBSCANConfiguration(value);
-    case "agglomerative": return isAgglomerativeConfiguration(value);
-    case "gmm": return isGMMConfiguration(value);
-    case "spectral": return isSpectralConfiguration(value);
-    case "fuzzy_cmeans": return isFuzzyCMeansConfiguration(value);
   }
 }
 
@@ -175,8 +165,13 @@ function evidence(frame: ExperimentFrame | undefined): React.ReactNode {
   return <p>当前帧未通过专用契约校验。</p>;
 }
 
-export function OtherAlgorithmWorkbench({ sessionId, algorithm, onActivityChange }: {
-  sessionId: string; algorithm: OtherAlgorithmId; onActivityChange: (blocked: boolean) => void;
+export function OtherAlgorithmWorkbench({
+  sessionId, algorithm, onActivityChange, onTutorFrameChange,
+}: {
+  sessionId: string;
+  algorithm: OtherAlgorithmId;
+  onActivityChange: (blocked: boolean) => void;
+  onTutorFrameChange: (context: TutorFrameContext | null) => void;
 }) {
   const [points, setPoints] = useState<Point2D[]>(startingPoints);
   const [configuration, setConfiguration] = useState<OtherAlgorithmConfiguration>(() => initialConfiguration(algorithm));
@@ -187,6 +182,7 @@ export function OtherAlgorithmWorkbench({ sessionId, algorithm, onActivityChange
   const [draftMode, setDraftMode] = useState(true);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
+  const [preservedDraft, setPreservedDraft] = useState(false);
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     onActivityChange(playing || busy);
@@ -199,6 +195,7 @@ export function OtherAlgorithmWorkbench({ sessionId, algorithm, onActivityChange
   const eventQueue = useRef<LearningEventQueue | null>(null);
   const lastParameterEvent = useRef<Record<string, number | string>>({});
   const pendingInit = useRef<{ signature: string; key: string; input: InitializeAlgorithmInput } | null>(null);
+  const hasLocalDraft = useRef(false);
   const draftKey = `algorithm-draft:v1:${algorithm}:${sessionId}`;
   useEffect(() => { lastParameterEvent.current = {}; }, [snapshot?.experimentId]);
 
@@ -232,28 +229,26 @@ export function OtherAlgorithmWorkbench({ sessionId, algorithm, onActivityChange
         if (!active) return;
         let hadSavedDraft = false;
         try {
-          const saved = window.localStorage.getItem(draftKey);
-          if (saved) {
-            const draft: unknown = JSON.parse(saved);
-            if (draft && typeof draft === "object") {
-              const value = draft as { points?: unknown; configuration?: unknown; seed?: unknown };
-              if (isExperimentDataset({ datasetVersion: "draft", points: value.points }) &&
-                validConfiguration(algorithm, value.configuration) &&
-                typeof value.seed === "number" && Number.isInteger(value.seed) && value.seed >= 0 && value.seed <= 0xffffffff) {
-                setPoints(value.points as Point2D[]);
-                setSeed(value.seed);
-                setConfiguration(value.configuration);
-                hadSavedDraft = true;
-              }
-            }
+          const draft = parseOtherAlgorithmDraft(window.localStorage.getItem(draftKey), algorithm);
+          if (draft) {
+            setPoints(draft.points);
+            setSeed(draft.seed);
+            setConfiguration(draft.configuration);
+            hadSavedDraft = true;
+            hasLocalDraft.current = true;
+            setPreservedDraft(true);
           }
         } catch { /* Malformed local data remains untouched; server history still loads. */ }
         if (latestId) {
           const latest = await getAnyAlgorithmExperiment(latestId);
           if (active) {
             if (!hadSavedDraft) {
-              setPoints(latest.dataset.points.map((point) => ({ ...point })));
-              setSeed(latest.randomSeed);
+              const draft = draftFromOtherAlgorithmSnapshot(latest, algorithm);
+              if (draft) {
+                setPoints(draft.points);
+                setSeed(draft.seed);
+                setConfiguration(draft.configuration);
+              }
             }
             if (latest.algorithm === algorithm) {
               setSnapshot(latest);
@@ -314,7 +309,7 @@ export function OtherAlgorithmWorkbench({ sessionId, algorithm, onActivityChange
   }
 
   function numeric(label: string, field: string, min: number, step = 1) {
-    const value = (configuration as unknown as Record<string, number>)[field];
+    const value = (displayedConfiguration as unknown as Record<string, number>)[field];
     return <label key={field}>{label}<input type="number" min={min} step={step} value={value}
       disabled={!draftMode || busy} onChange={(event) => updateNumber(field, Number(event.target.value))}
       onBlur={() => recordParameter(field, value)} /></label>;
@@ -372,6 +367,10 @@ export function OtherAlgorithmWorkbench({ sessionId, algorithm, onActivityChange
       }
       const created = await initializeAlgorithm(pendingInit.current.input, pendingInit.current.key);
       pendingInit.current = null;
+      hasLocalDraft.current = false;
+      setPreservedDraft(false);
+      try { window.localStorage.removeItem(draftKey); }
+      catch { /* A submitted draft no longer has priority even if cleanup is unavailable. */ }
       setSnapshot(created); setFrameIndex(0); setDraftMode(false);
       recordEvent("initialized", created.experimentId, created.version, created.frames.length);
       if (!isUuid(sessionId)) {
@@ -406,25 +405,56 @@ export function OtherAlgorithmWorkbench({ sessionId, algorithm, onActivityChange
     finally { setBusy(false); }
   }
 
+  function editDraft() {
+    if (!hasLocalDraft.current && snapshot) {
+      const draft = draftFromOtherAlgorithmSnapshot(snapshot, algorithm);
+      if (draft) {
+        setPoints(draft.points);
+        setSeed(draft.seed);
+        setConfiguration(draft.configuration);
+      }
+    }
+    hasLocalDraft.current = true;
+    setPreservedDraft(true);
+    setDraftMode(true);
+    setPlaying(false);
+  }
+
   const frame = draftMode ? undefined : snapshot?.frames[frameIndex];
+  useEffect(() => {
+    if (!frame) {
+      onTutorFrameChange(null);
+      return;
+    }
+    onTutorFrameChange({
+      experimentId: frame.experimentId,
+      experimentVersion: frame.experimentVersion,
+      frameId: frame.frameId,
+    });
+    return () => onTutorFrameChange(null);
+  }, [frame, onTutorFrameChange]);
   const phase = frame?.payload.phase as string | undefined;
   const currentPoints = draftMode ? points : snapshot?.dataset.points ?? points;
   const visual = visualState(frame, currentPoints);
   const terminal = frame?.terminal ?? false;
   const hasHistory = !!snapshot && !draftMode;
-  const numericConfig = configuration as unknown as Record<string, number>;
+  const historyConfiguration = snapshot && isOtherAlgorithmConfiguration(algorithm, snapshot.configuration)
+    ? snapshot.configuration : null;
+  const displayedConfiguration = draftMode || !historyConfiguration ? configuration : historyConfiguration;
+  const displayedSeed = draftMode || !snapshot ? seed : snapshot.randomSeed;
+  const numericConfig = displayedConfiguration as unknown as Record<string, number>;
 
   return <div className={styles.layout}>
     <aside className={styles.panel}>
       <p className={styles.eyebrow}>算法配置</p>
       <h2>数据与参数</h2>
       <p className={styles.muted}>同一数据可用于不同算法实验。参数只影响当前新实验。</p>
-      <label>随机种子<input type="number" min={0} max={0xffffffff} value={seed}
+      <label>随机种子<input type="number" min={0} max={0xffffffff} value={displayedSeed}
         disabled={!draftMode || busy} onChange={(event) => setSeed(Number(event.target.value))}
         onBlur={() => recordParameter("seed", seed)} /></label>
       {algorithm === "dbscan" && <>{numeric("邻域半径 eps", "eps", 0.001, 0.1)}{numeric("最少样本数", "minSamples", 1)}</>}
       {algorithm === "agglomerative" && <>{numeric("切割簇数 K", "k", 1)}<label>连接准则<SelectField
-        value={(configuration as { linkage: string }).linkage} disabled={!draftMode || busy}
+        value={(displayedConfiguration as { linkage: string }).linkage} disabled={!draftMode || busy}
         onChange={(next) => {
           setConfiguration({ ...configuration, linkage: next } as OtherAlgorithmConfiguration);
           recordParameter("linkage", next);
@@ -453,8 +483,9 @@ export function OtherAlgorithmWorkbench({ sessionId, algorithm, onActivityChange
       </>}
       <div className={styles.actions}>
         <button type="button" disabled={!draftMode || !ready || busy} onClick={() => void initialize()}>初始化新实验</button>
-        <button type="button" disabled={draftMode || busy} onClick={() => { setDraftMode(true); setPlaying(false); }}>编辑新草稿</button>
+        <button type="button" disabled={draftMode || busy} onClick={editDraft}>编辑新草稿</button>
       </div>
+      {!draftMode && preservedDraft && <p className={styles.muted}>本机未提交草稿已保留；点击“编辑新草稿”可继续编辑。</p>}
       <p className={styles.muted}>当前 {currentPoints.length}/500 点。{numericConfig.k ? `目标簇数 ${numericConfig.k}。` : ""}</p>
     </aside>
     <section className={styles.panel}>

@@ -112,9 +112,12 @@ export default function LearnPage() {
           <h2>从一次可回放的实验开始</h2>
           <p>编辑二维数据，逐步观察 K-Means 的分配、更新和收敛。</p>
         </div>
-        <button type="button" className={styles.primary} disabled={creating} onClick={startSession}>
-          {creating ? "正在创建…" : "开始新实验"}
-        </button>
+        <div className={styles.sessionActions}>
+          <Link className={styles.secondary} href="/learn/challenge">完成核验挑战</Link>
+          <button type="button" className={styles.primary} disabled={creating} onClick={startSession}>
+            {creating ? "正在创建…" : "开始新实验"}
+          </button>
+        </div>
       </section>
       <section className={styles.section}>
         <div className={styles.sectionTitle}><h2>最近的学习</h2><span>{sessions?.length ?? "—"} 条</span></div>
@@ -162,7 +165,9 @@ export default function LearnPage() {
                   <strong>{learningMap?.nodes.find((node) => node.id === review.knowledgeNodeId)?.label ?? review.knowledgeNodeId}</strong>
                   <small>计划时间：{new Date(review.dueAt).toLocaleString("zh-CN")}</small>
                 </div>
-                <span>挑战内容审核完成后开放</span>
+                {review.knowledgeNodeId === "kmeans.assignment" ?
+                  <Link href="/learn/challenge">开始复习与再测</Link> :
+                  <span>对应挑战审核完成后开放</span>}
               </li>
             ))}
           </ul>

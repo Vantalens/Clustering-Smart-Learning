@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fixtures from "../../../packages/contracts/fixtures/valid-public-contracts.json";
-import { TutorSseDecoder } from "./tutor";
+import { isTeachingAction } from "@clustering/contracts";
+import { teachingActionMatchesFrame, tutorTurnPayload, TutorSseDecoder } from "./tutor";
 
 const turnId = fixtures.tutorStreamEvents[0].turnId;
 
@@ -33,5 +34,40 @@ describe("Tutor SSE parser", () => {
     const parser = new TutorSseDecoder(turnId);
     parser.push(block(fixtures.tutorStreamEvents[0]).slice(0, -1));
     expect(() => parser.finish()).toThrow("不完整");
+  });
+
+  it("includes the exact visible frame in a turn request", () => {
+    const conversationId = "80000000-0000-4000-8000-000000000001";
+    const experimentId = "80000000-0000-4000-8000-000000000002";
+    const frameId = "80000000-0000-4000-8000-000000000003";
+
+    expect(tutorTurnPayload(
+      conversationId, "解释当前帧", experimentId, 2, frameId,
+    )).toEqual({
+      conversationId,
+      studentMessage: "解释当前帧",
+      experimentId,
+      experimentVersion: 2,
+      frameId,
+    });
+  });
+
+  it("matches teaching actions by experiment, version, and frame identity", () => {
+    const action: unknown = fixtures.teachingActions[0];
+    if (!isTeachingAction(action)) throw new Error("fixture action is invalid");
+    const frame = {
+      experimentId: action.experimentId,
+      experimentVersion: action.experimentVersion,
+      frameId: action.frameId,
+    };
+
+    expect(teachingActionMatchesFrame(action, frame)).toBe(true);
+    expect(teachingActionMatchesFrame(action, {
+      ...frame, experimentId: "20000000-0000-4000-8000-000000000002",
+    })).toBe(false);
+    expect(teachingActionMatchesFrame(action, {
+      ...frame, frameId: "10000000-0000-4000-8000-000000000002",
+    })).toBe(false);
+    expect(teachingActionMatchesFrame(action, null)).toBe(false);
   });
 });
