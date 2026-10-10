@@ -468,7 +468,7 @@ class ChallengeService:
                     review_schedules.c.user_id == user_id,
                     review_schedules.c.node_id == task.node_id,
                     review_schedules.c.created_at < row["created_at"],
-                    review_schedules.c.status.in_(("pending", "cancelled")),
+                    review_schedules.c.status == "pending",
                 )
                 .values(status="completed")
             )

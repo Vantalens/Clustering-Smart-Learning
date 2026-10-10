@@ -26,6 +26,7 @@ from apps.api.app.persistence.schema import (
     provider_budgets,
     provider_call_audit,
     research_exports,
+    review_schedules,
     tutor_stream_events,
     users,
 )
@@ -474,6 +475,36 @@ def test_stop_before_final_claim_lock_keeps_receipt_disposition_consistent(engin
         receipt = connection.execute(select(provider_call_audit)).mappings().one()
         assert receipt["status"] == "known" and receipt["disposition"] == "stopped"
         assert (receipt["input_tokens"], receipt["output_tokens"]) == (10, 5)
+
+
+def test_new_answer_preserves_superseded_review_cancellation_history(engine):
+    owner, pack = owner_and_package(engine)
+    svc = ChallengeService(engine)
+    prior_ids = []
+    for index in range(3):
+        attempt_id, _, _ = start(
+            engine, owner, pack, case_id="MC-01-B" if index == 1 else "MC-01-A",
+            mode="practice" if index == 0 else "assessment",
+        )
+        ran = svc.run(owner, attempt_id)
+        svc.submit(owner, attempt_id, SubmitChallenge(
+            conclusion="no", explanation="完成帧提供结构化依据。",
+            evidence_frame_ids=[ran["result"][side]["frames"][-1]["frameId"]
+                                for side in ("left", "right")],
+        ))
+        if index == 1:
+            with engine.begin() as connection:
+                prior_ids = list(connection.execute(select(review_schedules.c.id)).scalars())
+                assert prior_ids
+                connection.execute(update(review_schedules).where(
+                    review_schedules.c.id.in_(prior_ids)
+                ).values(status="cancelled",
+                         created_at=datetime.now(timezone.utc) - timedelta(days=1)))
+    with engine.connect() as connection:
+        statuses = set(connection.execute(select(review_schedules.c.status).where(
+            review_schedules.c.id.in_(prior_ids)
+        )).scalars())
+        assert statuses == {"cancelled"}
 
 
 def test_deletion_is_atomic_retryable_and_invalidates_exports_without_deleting_other_user(engine):
