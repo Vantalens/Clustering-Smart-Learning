@@ -8,6 +8,7 @@ import math
 from collections import defaultdict, deque
 from datetime import datetime, timezone
 from threading import Lock
+from uuid import UUID
 
 from sqlalchemy import Engine, case, func, select
 
@@ -17,9 +18,15 @@ from .persistence.schema import (
     observer_offsets,
     provider_call_audit,
     rate_limit_buckets,
+    users,
 )
 
 logger = logging.getLogger("clustering.requests")
+ACCOUNT_RATE_LIMIT_SCOPES = ("compute", "tutor", "tutor-stream")
+
+
+def rate_limit_bucket_id(scope: str, subject: str) -> str:
+    return scope + ":" + hashlib.sha256(subject.encode("utf-8")).hexdigest()
 
 
 class RateLimiter:
@@ -28,8 +35,11 @@ class RateLimiter:
         self._lock = Lock()
         self._memory = {}
 
-    def consume(self, scope: str, subject: str, limit: int, window: int, *, now=None) -> bool:
-        bucket_id = scope + ":" + hashlib.sha256(subject.encode("utf-8")).hexdigest()
+    def consume(
+        self, scope: str, subject: str, limit: int, window: int, *, now=None,
+        account_id: UUID | None = None,
+    ) -> bool:
+        bucket_id = rate_limit_bucket_id(scope, subject)
         if self.engine is None:
             start = int(datetime.now(timezone.utc).timestamp() if now is None else now) // window
             with self._lock:
@@ -43,6 +53,13 @@ class RateLimiter:
                     }
                 return count <= limit
         with self.engine.begin() as connection:
+            if account_id is not None:
+                # Match deletion's account lock; a late request cannot recreate deleted buckets.
+                status = connection.execute(
+                    select(users.c.status).where(users.c.id == account_id).with_for_update()
+                ).scalar_one_or_none()
+                if status != "active":
+                    return False
             if now is None:
                 stamp = connection.execute(select(func.now())).scalar_one().timestamp()
             else:

@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import Engine, delete, insert, select, update
 
+from ..operations import ACCOUNT_RATE_LIMIT_SCOPES, rate_limit_bucket_id
 from ..persistence.schema import (
     auth_sessions,
     data_deletion_requests,
@@ -19,6 +20,7 @@ from ..persistence.schema import (
     experiments,
     metadata,
     provider_call_audit,
+    rate_limit_buckets,
     refresh_credentials,
     research_exports,
     tutor_stream_events,
@@ -207,6 +209,15 @@ class SyntheticDeletionExecutor:
                 (experiment_commands, experiment_commands.c.experiment_id.in_(exp_ids)),
                 (experiment_frames, experiment_frames.c.experiment_id.in_(exp_ids)),
                 (refresh_credentials, refresh_credentials.c.auth_session_id.in_(sessions)),
+                (
+                    rate_limit_buckets,
+                    rate_limit_buckets.c.id.in_(
+                        [
+                            rate_limit_bucket_id(scope, str(user_id))
+                            for scope in ACCOUNT_RATE_LIMIT_SCOPES
+                        ]
+                    ),
+                ),
             ):
                 counts[table.name] = connection.execute(delete(table).where(predicate)).rowcount
             # Remove the link between surviving token receipts and deleted Tutor turn IDs.

@@ -33,7 +33,7 @@ from .learning.router import router as learning_router
 from .learning.service import LearningService
 from .observer.router import router as observer_router
 from .observer.service import ObserverService
-from .operations import OperationalMetrics, RateLimiter, logger
+from .operations import ACCOUNT_RATE_LIMIT_SCOPES, OperationalMetrics, RateLimiter, logger
 from .persistence.experiments import PersistentExperimentStore
 from .persistence.revision import REQUIRED_REVISION
 from .research.router import router as research_router
@@ -189,17 +189,19 @@ async def trace_id_middleware(request: Request, call_next):
             policy = ("tutor-stream", 30, 60)
         if policy is not None and limiter is not None:
             subject = request.client.host if request.client else "unknown"
+            account_id = None
             auth = getattr(request.app.state, "auth_service", None)
-            if policy[0].startswith(("compute", "tutor")) and auth is not None:
+            if policy[0] in ACCOUNT_RATE_LIMIT_SCOPES and auth is not None:
                 try:
                     principal = await run_in_threadpool(
                         auth.principal, request.cookies.get("csl_access")
                     )
                     subject = str(principal.user_id)
+                    account_id = principal.user_id
                 except AuthError:
                     pass
             allowed = await run_in_threadpool(
-                limiter.consume, policy[0], subject, policy[1], policy[2]
+                limiter.consume, policy[0], subject, policy[1], policy[2], account_id=account_id
             )
             if not allowed:
                 status = 429

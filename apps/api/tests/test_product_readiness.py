@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
+from hashlib import sha256
 from uuid import UUID, uuid4
 
 import pytest
@@ -33,6 +34,7 @@ from apps.api.app.persistence.schema import (
     metadata,
     provider_budgets,
     provider_call_audit,
+    rate_limit_buckets,
     research_exports,
     review_schedules,
     tutor_stream_events,
@@ -608,10 +610,30 @@ def test_deletion_is_atomic_retryable_and_invalidates_exports_without_deleting_o
         DataDeletionRequest(scope="account_and_learning_data", confirm=True),
         "delete-fixture",
     )
+    limiter = RateLimiter(engine)
+    for scope in ("compute", "tutor", "tutor-stream"):
+        assert limiter.consume(scope, str(owner), 20, 60, account_id=owner, now=1)
+        assert limiter.consume(scope, str(keeper), 20, 60, account_id=keeper, now=1)
+    assert limiter.consume("compute", "127.0.0.1", 20, 60, now=1)
+    assert limiter.consume("login", "127.0.0.1", 20, 60, now=1)
+    owner_digest = sha256(str(owner).encode("utf-8")).hexdigest()
+    with engine.connect() as connection:
+        retained_buckets = {
+            row.id: (row.window_start, row._mapping["count"])
+            for row in connection.execute(select(rate_limit_buckets))
+            if not row.id.endswith(owner_digest)
+        }
     result = executor.execute(UUID(request["requestId"]))
     assert executor.execute(UUID(request["requestId"])) == result
     assert result["status"] == "fulfilled" and result["invalidatedExportDigests"] == ["a" * 64]
+    assert result["deletedRows"]["rate_limit_buckets"] == 3
+    for scope in ("compute", "tutor", "tutor-stream"):
+        assert not limiter.consume(scope, str(owner), 20, 60, account_id=owner, now=1)
     with engine.connect() as connection:
+        assert {
+            row.id: (row.window_start, row._mapping["count"])
+            for row in connection.execute(select(rate_limit_buckets))
+        } == retained_buckets
         assert connection.execute(select(users.c.id)).scalars().all() == [keeper]
         assert (
             connection.execute(select(func.count()).select_from(deletion_receipts)).scalar_one()
