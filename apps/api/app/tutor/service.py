@@ -763,18 +763,6 @@ class TutorService:
 
             # No database transaction or row lock is held during this call.
             outcome = self._provider_outcome(claimed_turn, prepared)
-            if self.budget is not None:
-                # Receipt survives a stopped turn, an expired claim and a lost response race.
-                with self.engine.connect() as connection:
-                    latest = self._turn(connection, user_id, turn_id)
-                    disposition = (
-                        "completed"
-                        if latest["generation_token"] == claim_token
-                        else "stopped"
-                        if latest["status"] == "stopped"
-                        else "late_claim"
-                    )
-                self.budget.settle(turn_id, claim_token, outcome, disposition=disposition)
             with self.engine.begin() as connection:
                 # Assessment entry uses the same owner lock and has already revoked the claim.
                 connection.execute(
@@ -785,6 +773,18 @@ class TutorService:
                     .with_for_update()
                 ).first()
                 turn = self._turn(connection, user_id, turn_id, lock=True)
+                if self.budget is not None:
+                    # The receipt and the decision to publish share the same owner/turn locks.
+                    disposition = (
+                        "completed"
+                        if (turn["status"] == "processing"
+                            and turn["generation_token"] == claim_token)
+                        else "stopped" if turn["status"] == "stopped" else "late_claim"
+                    )
+                    self.budget.settle(
+                        turn_id, claim_token, outcome,
+                        disposition=disposition, connection=connection,
+                    )
                 if turn["status"] == "processing" and turn["generation_token"] == claim_token:
                     events, assistant_text, provider_name, action = self._compose_events(
                         connection, turn, prepared, outcome

@@ -435,6 +435,47 @@ def test_atomic_budget_competing_instances(tmp_path):
         engine.dispose()
 
 
+def test_stop_before_final_claim_lock_keeps_receipt_disposition_consistent(engine, monkeypatch):
+    owner, pack = owner_and_package(engine)
+    attempt_id, session_id, _ = start(engine, owner, pack)
+    experiment = ChallengeService(engine).run(owner, attempt_id)["result"]["left"]
+    tutor = TutorService(engine)
+    tutor.budget = ProviderBudget(engine, call_limit=1, token_limit=RESERVED_TOKENS)
+    conversation = UUID(tutor.create_conversation(
+        owner, CreateConversationRequest(session_id=session_id)
+    )["id"])
+    turn_id = UUID(tutor.create_turn(owner, CreateTurnRequest(
+        conversation_id=conversation, student_message="当前帧",
+        experiment_id=experiment["experimentId"], experiment_version=experiment["version"],
+    ), "receipt-stop-race")["turnId"])
+    returned, stopped = False, False
+    original_turn = tutor._turn
+
+    def provider_outcome(turn, prepared):
+        nonlocal returned
+        assert tutor.budget.reserve(turn_id, turn["generation_token"], "synthetic")
+        returned = True
+        return _ProviderOutcome(draft=ProviderDraft(
+            "synthetic", (), input_tokens=10, output_tokens=5, model="synthetic"
+        ))
+
+    def stop_before_lock(connection, user_id, requested_id, *, lock=False):
+        nonlocal stopped
+        if lock and returned and not stopped:
+            stopped = True
+            tutor.stop(owner, turn_id)
+        return original_turn(connection, user_id, requested_id, lock=lock)
+
+    monkeypatch.setattr(tutor, "_provider_outcome", provider_outcome)
+    monkeypatch.setattr(tutor, "_turn", stop_before_lock)
+    events = tutor.stream_events(owner, turn_id)
+    assert stopped and events[0]["data"]["finishReason"] == "cancelled"
+    with engine.connect() as connection:
+        receipt = connection.execute(select(provider_call_audit)).mappings().one()
+        assert receipt["status"] == "known" and receipt["disposition"] == "stopped"
+        assert (receipt["input_tokens"], receipt["output_tokens"]) == (10, 5)
+
+
 def test_deletion_is_atomic_retryable_and_invalidates_exports_without_deleting_other_user(engine):
     owner, pack = owner_and_package(engine)
     start(engine, owner, pack)

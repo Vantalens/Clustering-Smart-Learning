@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
-from sqlalchemy import Engine, func, select, update
+from sqlalchemy import Connection, Engine, func, select, update
 
 from ..persistence.schema import provider_budgets, provider_call_audit
 
@@ -84,8 +85,11 @@ class ProviderBudget:
             )
             return True
 
-    def settle(self, turn_id: UUID, claim_token: UUID, outcome, *, disposition: str) -> None:
-        with self.engine.begin() as connection:
+    def settle(
+        self, turn_id: UUID, claim_token: UUID, outcome, *, disposition: str,
+        connection: Connection | None = None,
+    ) -> None:
+        with self.engine.begin() if connection is None else nullcontext(connection) as connection:
             row = (
                 connection.execute(
                     select(provider_call_audit)
