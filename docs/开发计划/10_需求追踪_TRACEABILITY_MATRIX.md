@@ -1,8 +1,8 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台需求追踪矩阵
 
-版本：v0.16.0
-状态：固定 `main` 已含 PR #30 合成恢复与 PR #31 Tutor 事务修复，主线八项 CI 成功；15 项 REQ 的完整验收仍在实施中
-最后更新：2026-10-09
+版本：v0.17.0
+状态：保留固定主线 CI 历史，补录 GAP-008～015 未提交工作树证据；15 项 REQ 的完整验收仍在实施中
+最后更新：2026-10-11
 适用年度：2027 年度四川大学大学生创新训练计划
 Owner：卢欣悦
 Reviewer：尧望
@@ -31,14 +31,16 @@ Reviewer：尧望
 | REQ-007 | FLOW-004,005 | TASK-004,024,027 | API-021,024,025；action executor/card | TEST-013 | REL-003 | actions | 尧望 | 白名单建议、确认卡、动作所有权、版本 409、拒绝审计及冻结单点高亮已进入 `main` | PR #14 最终分支 PostgreSQL 浏览器 2 项通过，其中 1 项覆盖 TEST-013 自动高亮；确认写入/重置、旧版本及超额动作仍缺完整浏览器验收，教育与权限独立审核待完成 | in_progress |
 | REQ-008 | FLOW-005 | TASK-017,028–030 | API-011,012,035–037；observer/policy | TEST-014,015 | REL-005 | observer/policy | 尧望 | 已检查事件范围、同实验锚定、默认关闭、勿扰与版本门控 | API/Worker/前端合成测试通过；PostgreSQL 调度、浏览器 E2E、教育审核及独立验收待完成 | in_progress |
 | REQ-009 | FLOW-007 | TASK-005,024,031 | API-005,006；evidence/mastery/review | TEST-016 | REL-005 | evidence/learning | 刘可欣 | PR #20 的学习证据、掌握投影与复习项已进入 `main`，输入来自内部核验记录 | 合成规则与数据库关系已验证；课程/评分来源审核、教师确认、完整复习效果与学习者验收待完成 | in_progress |
-| REQ-010 | FLOW-007 | TASK-033,034 | API-017；challenge/prediction/reflection | TEST-017 | REL-005 | challenge | 尧望 | 待静态检查 | 待实际记录 | todo |
+| REQ-010 | FLOW-007 | TASK-033,034 | API-017,038–043；challenge/prediction/reflection | TEST-017 | REL-005 | challenge | 尧望 | 本轮检查实际双侧实验、不可变预测/答案、版本化题目和结构化评分；详见 GAP 交付记录 | 24 个合成固定案例持久化回放与测评禁用 Tutor 已验证；解释人工评分、教师审核和独立验收待完成，未合入 main | in_progress |
 | REQ-011 | FLOW-008 | TASK-005,035,036 | API-026–028；research export CLI | TEST-018,019 | REL-005 | research | 卢欣悦 | 已检查默认未授权、撤回/删除登记和 `.invalid` 合成导出白名单 | SQLite/API/Web 合成测试通过；真实保存期限/审批、删除执行、双人复核待完成 | in_progress |
 | REQ-012 | FLOW-009 | TASK-002,003,022,025,032,037–040 | 全部 API 通用协议；infra/audit/fallback | TEST-020–023 | REL-001–005 | infra/quality | 卢欣悦 | PostgreSQL、双模式浏览器、算法性能及依赖安全修复已入主线；PR #30 新增一次性合成库备份恢复，PR #31 扩展至 0006 并验证 Tutor 外呼期间并发/停止 | 固定主线八项 CI 成功，恢复核验 19 表且审计工件已上传，Web/Python 依赖审计通过；TEST-021 仅有合成 CI 子集，候选 RTO/RPO、500 点 P95、完整故障注入、独立安全和 TEST-022 仍待完成 | in_progress |
-| REQ-013 | FLOW-010 | TASK-001,041,047,048 | 年度来源登记、容量表、申报证据包 | TEST-024,030,031 | REL-005 | research/docs | 卢欣悦 | 待静态检查 | 待实际记录 | todo |
+| REQ-013 | FLOW-010 | TASK-001,041,047,048 | 年度来源登记、容量表、申报证据包 | TEST-024,030,031 | REL-005 | research/docs | 卢欣悦 | 本轮检查留出拆分、三条件样本配对、指标边界、源摘要和签署门禁 | 提供待审核量规、空评测模板、评测器和可校验本地归档；真实研究、年度政策、独立签署及非作者复现未完成 | in_progress |
 | REQ-014 | FLOW-003,004,007 | TASK-042–046 | DiagnosticEvidence、ContrastExperiment、算法事实校验 | TEST-025–029,031 | REL-003–005 | algorithm/tutor | 刘可欣 | 六算法确定性帧、关键阶段双端契约、PR #16 的 24 个 `pending_review` 离线案例及 PR #23 共享 `k` 清单修复已进入 `main` | PR #16/#23 与合并后 main 的 CI 成功，固定输入在 Windows/Linux 锁定依赖环境有金值；教师逐例审核、非作者数学复核与双侧持久化学生路径仍缺 | in_progress |
 | REQ-015 | FLOW-003,007 | TASK-042,044–048 | 六类算法能力矩阵、TransferAssessment、测评模式 | TEST-025,027–031 | REL-003–005 | curriculum/research | 刘可欣 | 六类能力接口、专用前端阶段视图与 PR #16 的离线对照案例已进入 `main` | 案例仍为 `pending_review`；无辅助测评、评分量表、教师审核与研究验收待完成 | in_progress |
 
 ## 3. 流程反向覆盖
+
+2026-10-11 工作树补充：REQ-002/006/014 的内容包、共享预算和可见帧锚定，REQ-009/010/015 的程序核验证据与服务端测评禁用，REQ-011 的合成删除闭环，REQ-001/012 的 HTTPS、限流、故障告警与测试，均以[当前 GAP 交付记录](../阶段报告/S6/GAP_008_015_DELIVERY_2026-10-11.md)为入口。这些本地实现和自动证据不覆盖原行的真实审核/候选验收条件，也不冒充已合入 main 的 CI。
 
 | FLOW | 需求 | 测试 | 异常重点 |
 |---|---|---|---|
@@ -75,6 +77,7 @@ Reviewer：尧望
 
 ## 6. 变更记录
 
+- v0.17.0（2026-10-11）：新增 API-038～043 映射，将 REQ-010/013 更新为 in_progress，登记 GAP 本地交付证据；完整需求验收仍为 0 done。
 - v0.16.0（2026-10-09）：同步 PR #30/#31 合入 `main` `e1bf4ad` 和八项 CI，更新 REQ-006/012 的事务、PostgreSQL 与合成恢复证据；完整需求验收仍为 0 done，独立门禁继续开放。
 - v0.15.2（2026-10-08）：核对 PR #28 合入 `main` `97dfb7b`、分支与主线七项 CI；REQ-006 的真实提供方与教学审核继续开放。
 - v0.15.1（2026-10-08）：核对 PR #26 合入 `main` `f09bf26` 与合并后七项 CI；REQ-006/TASK-022 的计划提供方改为 DeepSeek，真实调用与独立验收仍开放。
