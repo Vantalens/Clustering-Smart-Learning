@@ -184,10 +184,11 @@ export function OtherAlgorithmWorkbench({
   const [ready, setReady] = useState(false);
   const [preservedDraft, setPreservedDraft] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const playbackActive = playing && !draftMode && !!snapshot && frameIndex < snapshot.frames.length - 1;
   useEffect(() => {
-    onActivityChange(playing || busy);
+    onActivityChange(playbackActive || busy);
     return () => onActivityChange(false);
-  }, [playing, busy, onActivityChange]);
+  }, [playbackActive, busy, onActivityChange]);
   const [error, setError] = useState("");
   const [pendingEvents, setPendingEvents] = useState(0);
   const [syncError, setSyncError] = useState("");
@@ -272,10 +273,14 @@ export function OtherAlgorithmWorkbench({
   }, [ready, draftMode, draftKey, points, configuration, seed]);
 
   useEffect(() => {
-    if (!playing || !snapshot || frameIndex >= snapshot.frames.length - 1) return;
-    const timer = window.setTimeout(() => setFrameIndex((index) => index + 1), 550);
+    if (!playbackActive || !snapshot) return;
+    const nextIndex = frameIndex + 1;
+    const timer = window.setTimeout(() => {
+      setFrameIndex(nextIndex);
+      if (nextIndex >= snapshot.frames.length - 1) setPlaying(false);
+    }, 550);
     return () => window.clearTimeout(timer);
-  }, [playing, snapshot, frameIndex]);
+  }, [playbackActive, snapshot, frameIndex]);
 
   function updateNumber(field: string, value: number) {
     setConfiguration((current) => ({ ...current, [field]: value }) as OtherAlgorithmConfiguration);
@@ -289,7 +294,7 @@ export function OtherAlgorithmWorkbench({
         eventType, target: snapshot.experimentId, payload, experimentVersion: snapshot.version,
         viewState: {
           route: `/lab/${sessionId}`, visible: !document.hidden, focusedPanel,
-          selectedObjectIds: [], animationState: playing ? "playing" : "idle", typing: false,
+          selectedObjectIds: [], animationState: playbackActive ? "playing" : "idle", typing: false,
         },
         source: "student",
       });
@@ -522,7 +527,7 @@ export function OtherAlgorithmWorkbench({
         <button type="button" disabled={!hasHistory || terminal || busy} onClick={() => void command("run")}>连续运行</button>
         <button type="button" disabled={!hasHistory || busy} onClick={() => void command("reset")}>重置</button>
         <button type="button" disabled={!hasHistory || (snapshot?.frames.length ?? 0) < 2}
-          onClick={() => { if (frameIndex >= (snapshot?.frames.length ?? 1) - 1) setFrameIndex(0); setPlaying(!playing); }}>{playing ? "暂停播放" : "播放"}</button>
+          onClick={() => { if (frameIndex >= (snapshot?.frames.length ?? 1) - 1) setFrameIndex(0); setPlaying(!playbackActive); }}>{playbackActive ? "暂停播放" : "播放"}</button>
         <button type="button" disabled={!hasHistory || frameIndex === 0} onClick={() => { setPlaying(false); setFrameIndex((index) => index - 1); }}>回退查看</button>
       </div>
       {hasHistory && <>

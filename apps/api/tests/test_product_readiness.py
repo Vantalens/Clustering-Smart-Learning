@@ -927,10 +927,15 @@ def test_synthetic_retention_and_restore_exclusions_preserve_nonmatching_account
 
 def test_shared_rate_limit_reset_and_metrics_alerts(engine):
     first, second = RateLimiter(engine), RateLimiter(engine)
-    assert first.consume("login", "fixture", 2, 60, now=1)
-    assert second.consume("login", "fixture", 2, 60, now=1)
-    assert not first.consume("login", "fixture", 2, 60, now=1)
-    assert second.consume("login", "fixture", 2, 60, now=61)
+    owner = uuid4()
+    with engine.begin() as connection:
+        connection.execute(insert(users).values(
+            id=owner, email="shared-limit@example.invalid", password_hash="fixture-only"
+        ))
+    assert first.consume("compute", str(owner), 2, 60, account_id=owner, now=1)
+    assert second.consume("compute", str(owner), 2, 60, account_id=owner, now=1)
+    assert not first.consume("compute", str(owner), 2, 60, account_id=owner, now=1)
+    assert second.consume("compute", str(owner), 2, 60, account_id=owner, now=61)
     metrics = OperationalMetrics()
     for _ in range(20):
         metrics.record("/api/v1/experiments/run", 503, 600)
@@ -938,6 +943,37 @@ def test_shared_rate_limit_reset_and_metrics_alerts(engine):
         "API_P95_HIGH",
         "API_ERROR_RATE",
     }
+
+
+@pytest.mark.parametrize("persistent", [False, True])
+def test_anonymous_rate_limits_expire_without_persisting_ip_identifiers(engine, persistent):
+    from hashlib import sha256
+
+    limiter = RateLimiter(engine if persistent else None)
+    assert limiter.consume("login", "192.0.2.1", 2, 60, now=1)
+    assert limiter.consume("login", "192.0.2.1", 2, 60, now=2)
+    assert not limiter.consume("login", "192.0.2.1", 2, 60, now=3)
+    assert limiter.consume("register", "192.0.2.2", 2, 60, now=3)
+    assert all("192.0.2." not in key for key in limiter._memory)
+    assert "login:" + sha256(b"192.0.2.1").hexdigest() not in limiter._memory
+    with engine.connect() as connection:
+        assert connection.execute(
+            select(func.count()).select_from(rate_limit_buckets)
+        ).scalar_one() == 0
+    assert limiter.consume("login", "192.0.2.1", 2, 60, now=61)
+    assert len(limiter._memory) == 1  # Expired counters from other scopes are also purged.
+
+
+def test_anonymous_rate_limit_capacity_preserves_active_counters(engine, monkeypatch):
+    monkeypatch.setattr("apps.api.app.operations.MAX_MEMORY_BUCKETS", 4)
+    limiter = RateLimiter(engine)
+    for suffix in range(4):
+        assert limiter.consume("login", f"192.0.2.{suffix}", 1, 60, now=1)
+    assert not limiter.consume("login", "192.0.2.99", 1, 60, now=2)
+    assert not limiter.consume("login", "192.0.2.0", 1, 60, now=2)
+    assert len(limiter._memory) == 4
+    assert limiter.consume("login", "192.0.2.99", 1, 60, now=61)
+    assert len(limiter._memory) == 1
 
 
 def test_new_migration_roundtrip_and_data_bearing_rollback_guard(tmp_path, monkeypatch):

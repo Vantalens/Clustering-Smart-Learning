@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import logging
 import math
+import secrets
 from collections import defaultdict, deque
 from datetime import datetime, timezone
 from threading import Lock
@@ -23,6 +25,7 @@ from .persistence.schema import (
 
 logger = logging.getLogger("clustering.requests")
 ACCOUNT_RATE_LIMIT_SCOPES = ("compute", "tutor", "tutor-stream")
+MAX_MEMORY_BUCKETS = 4096
 
 
 def rate_limit_bucket_id(scope: str, subject: str) -> str:
@@ -34,24 +37,39 @@ class RateLimiter:
         self.engine = engine
         self._lock = Lock()
         self._memory = {}
+        self._memory_salt = secrets.token_bytes(32)
+        self._next_expiry = math.inf
 
     def consume(
         self, scope: str, subject: str, limit: int, window: int, *, now=None,
         account_id: UUID | None = None,
     ) -> bool:
-        bucket_id = rate_limit_bucket_id(scope, subject)
-        if self.engine is None:
-            start = int(datetime.now(timezone.utc).timestamp() if now is None else now) // window
+        # Ingress IPs stay in a bounded, salted, ephemeral store. Only authenticated
+        # account buckets use the shared database and deletion's account lock.
+        if self.engine is None or account_id is None:
+            stamp = int(datetime.now(timezone.utc).timestamp() if now is None else now)
+            start = stamp // window
+            expires_at = (start + 1) * window
+            bucket_id = scope + ":" + hmac.new(
+                self._memory_salt, subject.encode("utf-8"), hashlib.sha256
+            ).hexdigest()
             with self._lock:
-                previous, count = self._memory.get(bucket_id, (start, 0))
-                count = count + 1 if previous == start else 1
-                self._memory[bucket_id] = (start, min(count, limit + 1))
-                # Only the anonymous demo uses process-local limits; keep memory bounded.
-                if len(self._memory) > 4096:
+                if stamp >= self._next_expiry:
                     self._memory = {
-                        key: value for key, value in self._memory.items() if value[0] == start
+                        key: value for key, value in self._memory.items() if value[2] > stamp
                     }
+                    self._next_expiry = min(
+                        (value[2] for value in self._memory.values()), default=math.inf
+                    )
+                if bucket_id not in self._memory and len(self._memory) >= MAX_MEMORY_BUCKETS:
+                    # Reject new addresses until expiry; never evict active counters.
+                    return False
+                previous, count, _ = self._memory.get(bucket_id, (start, 0, expires_at))
+                count = count + 1 if previous == start else 1
+                self._memory[bucket_id] = (start, min(count, limit + 1), expires_at)
+                self._next_expiry = min(self._next_expiry, expires_at)
                 return count <= limit
+        bucket_id = rate_limit_bucket_id(scope, subject)
         with self.engine.begin() as connection:
             if account_id is not None:
                 # Match deletion's account lock; a late request cannot recreate deleted buckets.

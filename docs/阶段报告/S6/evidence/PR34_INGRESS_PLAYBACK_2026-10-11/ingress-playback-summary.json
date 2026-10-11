@@ -1,0 +1,42 @@
+{
+  "sourceCommit": "607824f65742dd14b6a3a94fcc39e22412c1e7cb",
+  "dirty": true,
+  "environment": "local synthetic working tree; current fixed PR CI remains separate",
+  "api": {
+    "passed": 339,
+    "skipped": 10,
+    "coveragePercent": 92.62159934047816
+  },
+  "web": {
+    "typecheck": "pass",
+    "eslint": "pass",
+    "vitestPassed": 41
+  },
+  "anonymousLimits": "per-process, salted, window expiry, maximum 4096 counters; no new database rows",
+  "accountLimits": "database-shared with account deletion lock",
+  "playbackBrowserRegression": "added; run by the latest PR CI",
+  "sources": [
+    {
+      "file": "apps/api/app/operations.py",
+      "sha256": "6a88dcbefa1c6d2b079d766f2d0e8bea9a2d0d27e6ba42af0bfcc70a744b1285"
+    },
+    {
+      "file": "apps/api/tests/test_product_readiness.py",
+      "sha256": "d0ca40def1ad62a84ef21b1ab4f04c33e1c93e8ef76f5f68aaf5252fffcb147e"
+    },
+    {
+      "file": "apps/web/components/KMeansWorkbench.tsx",
+      "sha256": "a437a442b50232cf441343cbd7540bcabab01bbfffd10909fe70a3b92992fe6a"
+    },
+    {
+      "file": "apps/web/components/OtherAlgorithmWorkbench.tsx",
+      "sha256": "f9e349632d0d7db7df144f52f66793d8568dbf3d985752b46cd9d78e5a1c9549"
+    },
+    {
+      "file": "tests/e2e/product-readiness.spec.ts",
+      "sha256": "ccee5694b99abe4048284f62784b973424e83f47158089463ce6030cf7463d4c"
+    }
+  ],
+  "originalUserFilesPreserved": true,
+  "rcEligible": false
+}

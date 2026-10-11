@@ -71,6 +71,8 @@ PR 自动代码评审返回以下问题，修复范围限于现有用户路径�
 | PR34-R13 | P1 / security / candidate-evidence / review | 检查时重新获取当前 Git SHA、分支、dirty 和源码摘要；四项身份变化或读取失败均不能由旧 manifest 放行 | `5449d9e`；四字段漂移/读取失败回归通过，实际旧归档检查仍 eligible=false |
 | PR34-R14 | P2 / robustness / challenge-idempotency / review | 相同指纹的已保存创建/答案先恢复，再对新操作执行可变内容校验；撤回或变更后不新建尝试、不重复记分，不接受改写 | `5eea980`；练习/测评、撤回/变更、原答案/改写六类回归通过 |
 | PR34-R15 | P2 / concurrency / tutor-assessment / review | 以固定顺序锁定待取消回合后插入 completion，避免另一个 tab 的 stop 产生相同 sequence=1 | `36fe755`；独立空 PostgreSQL 的确定性 stop/assessment 竞争回归 1 passed |
+| PR34-R16 | P2 / privacy / anonymous-rate-limit / review | 匿名 IP 使用随机盐的进程内计数，窗口到期清理，最多 4096，容量满时拒绝新地址并保留活跃计数；账号继续数据库共享和删除锁 | 后续限流/播放提交；两种存储模式、到期、容量压力与账号共享回归通过 |
+| PR34-R17 | P2 / ux / playback-tutor-confirmation / review | 两类实验按实际播放是否推进报告忙碌，最后一帧清除播放标记，事件状态同步为 idle；自然完成后允许同帧建议确认 | 后续限流/播放提交；增加自然播放完成后 HTTP 200 确认浏览器回归，由最新 PR CI 验证 |
 
 R4/R5 影响可审计账本和学习记录一致性，按项目规范在当前 PR 修复。上表是 PR 等价问题跟踪，不代表人工独立审核已通过。
 
@@ -102,3 +104,11 @@ Owner 在本 PR 评审期间将 PR #33 合入 main `729fc7fe22ded129641c9615db93
 合入后全量 API/Worker 为 336 passed、10 skipped，覆盖率 92.44%；独立空 PostgreSQL 专项 16 passed、无跳过，实际验证升降级、账本和 stop/assessment 竞态；Web 类型、ESLint 和 41 项 Vitest 通过。历史帧还补充两类配置快照回归：后续元数据改变仍使用对应历史配置/点集，历史快照缺失则拒绝且不创建回合。浏览器、依赖审计和恢复作业继续由最新 PR CI 执行，较早提交的全绿不替代此次检查。
 
 [主线同步摘要](./evidence/PR34_MAIN_SYNC_2026-10-11/main-sync-summary.json)、[API 原始记录](./evidence/PR34_MAIN_SYNC_2026-10-11/pr34-integrated-api.txt)、[PostgreSQL 原始记录](./evidence/PR34_MAIN_SYNC_2026-10-11/pr34-integrated-postgres.txt)与[Web 原始记录](./evidence/PR34_MAIN_SYNC_2026-10-11/pr34-integrated-web.txt)另存，明确保留测试时父提交与 dirty 边界。真实教师审核、独立签署、非作者复现和正式候选门禁继续开放。
+
+## 后续匿名限流与播放确认回归
+
+R16/R17 修复后，全量 API/Worker 为 339 passed、10 skipped，覆盖率 92.62%；Web 类型、ESLint 和 41 项 Vitest 通过。匿名计数在进程内按窗口到期，使用每实例随机盐，容量满时不驱逐仍有效的计数；已登录账号继续跨实例数据库限流并持有删除一致性锁。进程重启会重置匿名计数，该路径不代表集群入口总量控制，真实部署入口限流仍须独立验证。
+
+原有 README、首页和 Next 自动生成文件已从专用 stash 恢复，并在启动前后核对三份 SHA-256 全部相同；未丢弃该 stash 或私有备份。重启后的学习页和 Web API 代理返回 200，完整 HTTP 注册→学习会话→初始化→明确可见帧提问→SSE text_delta/completed 通过，元数据为 postgres/stub，未调用真实模型。受既有浏览器工具安全限制，本轮未执行本机手动 UI 操作，浏览器交互由最新独立 CI 验证。
+
+[本轮摘要](./evidence/PR34_INGRESS_PLAYBACK_2026-10-11/ingress-playback-summary.json)、[API 记录](./evidence/PR34_INGRESS_PLAYBACK_2026-10-11/pr34-ingress-playback-api.txt)与[本机 Tutor 链路](./evidence/PR34_INGRESS_PLAYBACK_2026-10-11/pr34-integrated-local-tutor-smoke.json)另存。最新固定提交的 CI 和线程状态以 [PR Checks](https://github.com/Vantalens/Clustering-Smart-Learning/pull/34/checks) 为准，未覆盖或改写以前的归档。

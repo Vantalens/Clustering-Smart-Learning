@@ -1,0 +1,13 @@
+{
+  "web": "ready",
+  "webApiProxy": "pass",
+  "persistenceMode": "postgres",
+  "tutorProvider": "stub",
+  "registeredSyntheticAccount": true,
+  "session": "pass",
+  "initialize": "pass",
+  "explicitVisibleFrameTurn": "pass",
+  "sseTextAndCompletion": "pass",
+  "externalModelCalls": 0,
+  "manualBrowserInspection": "not performed due to prior UI security restriction"
+}

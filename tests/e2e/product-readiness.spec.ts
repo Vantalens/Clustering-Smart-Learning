@@ -1,5 +1,36 @@
 import { expect, test } from "@playwright/test";
 
+test("completed K-Means playback permits matching Tutor confirmation", async ({ page }) => {
+  test.skip(process.env.PERSISTENCE_MODE !== "postgres" || process.env.CONTENT_SYNTHETIC_PREVIEW !== "1",
+    "Requires an explicitly enabled local synthetic teaching release");
+  await page.goto("/register");
+  await page.getByLabel("邮箱", { exact: true }).fill(`playback-${Date.now()}@example.invalid`);
+  await page.getByLabel("密码", { exact: true }).fill("SyntheticReadinessPass123");
+  await page.getByRole("button", { name: "创建账号并进入" }).click();
+  await expect(page).toHaveURL(/\/learn$/);
+  await page.getByRole("button", { name: "开始新实验" }).click();
+  await page.getByRole("button", { name: "初始化新实验", exact: true }).click();
+  await expect(page.locator(".lab-badge")).toContainText("实验版本 1");
+  await page.getByRole("button", { name: "运行至结束" }).click();
+  await expect(page.locator(".lab-badge")).toContainText("实验版本 2");
+  const timeline = page.getByRole("slider", { name: /时间轴/ });
+  const lastFrame = await timeline.getAttribute("max");
+  expect(lastFrame).toBeTruthy();
+  // Let playback finish naturally; changing the slider would mask the stale flag.
+  await expect(timeline).toHaveValue(lastFrame!);
+  await expect(page.getByRole("button", { name: "播放帧", exact: true })).toBeVisible();
+  const tutor = page.getByRole("complementary", { name: "AI Tutor" });
+  await tutor.getByLabel("围绕当前实验提问").fill("请增加 k");
+  await tutor.getByRole("button", { name: "发送问题" }).click();
+  const confirmation = tutor.getByRole("button", { name: "确认到参数草稿" });
+  await expect(confirmation).toBeVisible();
+  const accepted = page.waitForResponse((response) =>
+    /\/teaching-actions\/[^/]+\/confirm$/.test(response.url()));
+  await confirmation.click();
+  expect((await accepted).status()).toBe(200);
+  await expect(tutor.getByText("已确认", { exact: true })).toBeVisible();
+});
+
 test("Tutor visible-frame questions and persistent paired practice with server-enforced assessment", async ({ page }, testInfo) => {
   test.skip(process.env.PERSISTENCE_MODE !== "postgres" || process.env.CONTENT_SYNTHETIC_PREVIEW !== "1",
     "Requires an explicitly enabled local synthetic teaching release");
