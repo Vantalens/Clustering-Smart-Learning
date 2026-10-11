@@ -183,6 +183,7 @@ def check(settings):
                 "studentMessage": "当前阶段是什么？",
                 "experimentId": init.json()["experimentId"],
                 "experimentVersion": 1,
+                "frameId": init.json()["frames"][-1]["frameId"],
             },
         )
         turn.raise_for_status()

@@ -13,6 +13,6 @@ describe("teaching action context", () => {
     expect(actionMatchesContext({ ...action, experimentId: "B" }, context)).toBe(false);
     expect(actionMatchesContext({ ...action, frameId: "f2" }, context)).toBe(false);
     expect(actionMatchesContext(action, { ...context, draft: true })).toBe(false);
-    expect(actionMatchesContext({ ...action, experimentId: undefined }, context)).toBe(false);
+    expect(actionMatchesContext({ ...action, experimentId: "" }, context)).toBe(false);
   });
 });

@@ -6,7 +6,7 @@ from urllib.error import HTTPError
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import create_engine, insert, select, update
+from sqlalchemy import create_engine, delete, insert, select, update
 from sqlalchemy.pool import StaticPool
 
 from apps.api.app.auth.service import AuthService
@@ -15,8 +15,12 @@ from apps.api.app.experiments.service import (
     ExperimentStepRequest,
     InitializeExperimentRequest,
 )
+from apps.api.app.learning.catalog import ALGORITHM_KNOWLEDGE_NODE_IDS, CATALOG_IDS
 from apps.api.app.persistence.experiments import PersistentExperimentStore
 from apps.api.app.persistence.schema import (
+    experiment_commands,
+    experiment_frames,
+    experiments,
     knowledge_snippets,
     metadata,
     teaching_actions,
@@ -29,6 +33,7 @@ from apps.api.app.tutor.planner import ProviderDraft, asks_to_change_mastery
 from apps.api.app.tutor.service import (
     ConfirmActionRequest,
     CreateConversationRequest,
+    CreateTurnApiRequest,
     CreateTurnRequest,
     DismissActionRequest,
     TutorService,
@@ -123,6 +128,124 @@ def test_tutor_stale_version_stop_and_regenerate_keep_original_anchor(context) -
     regenerated = service.regenerate(owner, turn_id)
     assert regenerated["basedOn"] == str(turn_id)
     assert service.stream_events(owner, UUID(regenerated["turnId"]))[-1]["experimentVersion"] == 1
+
+
+def test_http_turn_contract_requires_an_explicit_visible_frame(context) -> None:
+    _, _, _, _, experiment_id = context
+    with pytest.raises(ValueError, match="frameId"):
+        CreateTurnApiRequest.model_validate(
+            {
+                "conversationId": str(uuid4()),
+                "studentMessage": "解释当前可见帧",
+                "experimentId": str(experiment_id),
+                "experimentVersion": 1,
+            }
+        )
+
+
+def test_tutor_anchors_the_exact_visible_historical_frame(context) -> None:
+    service, owner, _, session_id, experiment_id = context
+    conversation_id = UUID(
+        service.create_conversation(owner, CreateConversationRequest(session_id=session_id))["id"]
+    )
+    with service.engine.connect() as connection:
+        initial_frame_id = connection.execute(
+            select(experiment_frames.c.id).where(
+                experiment_frames.c.experiment_id == experiment_id,
+                experiment_frames.c.experiment_version == 1,
+            )
+        ).scalar_one()
+    stepped = PersistentExperimentStore(service.engine).step(
+        owner,
+        ExperimentStepRequest(experiment_id=experiment_id, expected_version=1),
+        "visible-frame-version-2",
+    )
+    assert stepped.version == 2
+
+    request = CreateTurnApiRequest(
+        conversation_id=conversation_id,
+        student_message="解释时间轴上的第一帧",
+        experiment_id=experiment_id,
+        experiment_version=1,
+        frame_id=initial_frame_id,
+    )
+    turn_id = UUID(service.create_turn(owner, request, "visible-historical-frame")["turnId"])
+    with service.engine.connect() as connection:
+        stored = connection.execute(
+            select(
+                tutor_turns.c.experiment_version,
+                tutor_turns.c.frame_id,
+                tutor_turns.c.snapshot_anchor,
+            ).where(tutor_turns.c.id == turn_id)
+        ).one()
+    assert stored.experiment_version == 1
+    assert stored.frame_id == initial_frame_id
+    assert stored.snapshot_anchor["frameId"] == str(initial_frame_id)
+
+    mismatched = request.model_copy(
+        update={"experiment_version": 2, "frame_id": initial_frame_id}
+    )
+    with pytest.raises(ExperimentServiceError) as error:
+        service.create_turn(owner, mismatched, "mismatched-visible-frame")
+    assert error.value.code == "EXPERIMENT_FRAME_CONFLICT"
+
+
+@pytest.mark.parametrize("missing_snapshot", [False, True])
+def test_historical_tutor_uses_frozen_metadata_or_refuses_missing_snapshot(
+    context, missing_snapshot: bool
+) -> None:
+    service, owner, _, session_id, experiment_id = context
+    conversation_id = UUID(
+        service.create_conversation(owner, CreateConversationRequest(session_id=session_id))["id"]
+    )
+    with service.engine.connect() as connection:
+        initial_frame_id = connection.execute(
+            select(experiment_frames.c.id).where(
+                experiment_frames.c.experiment_id == experiment_id,
+                experiment_frames.c.experiment_version == 1,
+            )
+        ).scalar_one()
+    PersistentExperimentStore(service.engine).step(
+        owner,
+        ExperimentStepRequest(experiment_id=experiment_id, expected_version=1),
+        "historical-metadata-step",
+    )
+    with service.engine.begin() as connection:
+        # A later metadata update must never be mixed with an older visible frame.
+        connection.execute(update(experiments).where(experiments.c.id == experiment_id).values(
+            configuration={"k": 2},
+            dataset={"datasetVersion": "later", "points": [
+                {"id": "later-point", "x": 9, "y": 9}
+            ]},
+        ))
+        if missing_snapshot:
+            connection.execute(delete(experiment_commands).where(
+                experiment_commands.c.experiment_id == experiment_id,
+                experiment_commands.c.version == 1,
+            ))
+    request = CreateTurnApiRequest(
+        conversation_id=conversation_id,
+        student_message="解释最初的可见帧",
+        experiment_id=experiment_id,
+        experiment_version=1,
+        frame_id=initial_frame_id,
+    )
+    if missing_snapshot:
+        with pytest.raises(ExperimentServiceError) as error:
+            service.create_turn(owner, request, "historical-metadata-turn")
+        assert error.value.code == "EXPERIMENT_FRAME_CONFLICT"
+        with service.engine.connect() as connection:
+            assert connection.execute(select(tutor_turns.c.id)).first() is None
+    else:
+        turn_id = UUID(service.create_turn(owner, request, "historical-metadata-turn")["turnId"])
+        with service.engine.connect() as connection:
+            anchor = connection.execute(select(tutor_turns.c.snapshot_anchor).where(
+                tutor_turns.c.id == turn_id
+            )).scalar_one()
+        assert anchor["configuration"]["k"] == 1
+        assert anchor["pointCount"] == 2
+        assert anchor["pointIds"] == ["p1", "p2"]
+        assert anchor["frameId"] == str(initial_frame_id)
 
 
 def test_followup_freezes_bounded_completed_history_and_regeneration(context) -> None:
@@ -499,6 +622,171 @@ def test_tutor_only_cites_approved_content_and_downgrades_bad_provider(context) 
     assert usage["data"]["model"] == "stub-fallback"
     assert fallback_events[-1]["type"] == "completed"
 
+
+@pytest.mark.parametrize(
+    "algorithm,configuration,expected_node_id",
+    [
+        ("kmeans", {"k": 1}, "kmeans.assignment"),
+        ("dbscan", {"eps": 1.1, "minSamples": 2}, "dbscan.neighborhood"),
+        ("agglomerative", {"k": 1, "linkage": "average"}, "agglomerative.linkage"),
+        ("gmm", {"k": 1, "regularization": 0.001}, "gmm.responsibility"),
+        ("spectral", {"k": 1, "nNeighbors": 1, "sigma": 1}, "spectral.graph"),
+        ("fuzzy_cmeans", {"k": 1, "fuzzifier": 2}, "fcm.membership"),
+    ],
+)
+def test_tutor_retrieval_is_scoped_to_frozen_experiment_algorithm(
+    context, algorithm: str, configuration: dict[str, object], expected_node_id: str
+) -> None:
+    service, owner, _, session_id, _ = context
+    experiment = PersistentExperimentStore(service.engine).initialize(
+        owner,
+        InitializeExperimentRequest.model_validate(
+            {
+                "sessionId": str(session_id),
+                "dataset": {
+                    "datasetVersion": f"{algorithm}-tutor-v1",
+                    "points": [
+                        {"id": "p1", "x": 0, "y": 0},
+                        {"id": "p2", "x": 1, "y": 0},
+                    ],
+                },
+                "randomSeed": 7,
+                "algorithm": algorithm,
+                "configuration": configuration,
+            }
+        ),
+        f"{algorithm}-tutor-experiment",
+    )
+    foreign_node_id = (
+        "dbscan.neighborhood" if expected_node_id == "kmeans.assignment" else "kmeans.assignment"
+    )
+    with service.engine.begin() as connection:
+        connection.execute(
+            insert(knowledge_snippets),
+            [
+                {
+                    "id": uuid4(),
+                    "node_id": expected_node_id,
+                    "version": 1,
+                    "status": "approved",
+                    "title": f"{algorithm} reviewed content",
+                    "body": f"Reviewed content for {algorithm}.",
+                    "reviewed_by": uuid4(),
+                },
+                {
+                    "id": uuid4(),
+                    "node_id": foreign_node_id,
+                    "version": 1,
+                    "status": "approved",
+                    "title": "foreign reviewed content",
+                    "body": "This content belongs to another algorithm.",
+                    "reviewed_by": uuid4(),
+                },
+            ],
+        )
+        frame_id = connection.execute(
+            select(experiment_frames.c.id).where(
+                experiment_frames.c.experiment_id == experiment.experiment_id
+            )
+        ).scalar_one()
+    conversation_id = UUID(
+        service.create_conversation(owner, CreateConversationRequest(session_id=session_id))["id"]
+    )
+    turn_id = UUID(
+        service.create_turn(
+            owner,
+            CreateTurnApiRequest(
+                conversation_id=conversation_id,
+                student_message="解释当前算法帧",
+                experiment_id=experiment.experiment_id,
+                experiment_version=1,
+                frame_id=frame_id,
+            ),
+            f"{algorithm}-algorithm-context",
+        )["turnId"]
+    )
+    with service.engine.connect() as connection:
+        anchor = connection.execute(
+            select(tutor_turns.c.snapshot_anchor).where(tutor_turns.c.id == turn_id)
+        ).scalar_one()
+    citations = [
+        event for event in service.stream_events(owner, turn_id) if event["type"] == "citation"
+    ]
+
+    assert anchor["algorithm"] == algorithm
+    assert anchor["knowledgeNodeId"] == expected_node_id
+    assert [event["data"]["title"] for event in citations] == [f"{algorithm} reviewed content"]
+
+
+def test_algorithm_knowledge_mapping_is_complete_and_uses_catalog_nodes() -> None:
+    assert set(ALGORITHM_KNOWLEDGE_NODE_IDS) == {
+        "kmeans", "dbscan", "agglomerative", "gmm", "spectral", "fuzzy_cmeans"
+    }
+    assert set(ALGORITHM_KNOWLEDGE_NODE_IDS.values()) <= CATALOG_IDS
+
+
+def test_tutor_does_not_fall_back_to_session_node_when_algorithm_content_is_missing(
+    context,
+) -> None:
+    service, owner, _, session_id, _ = context
+    experiment = PersistentExperimentStore(service.engine).initialize(
+        owner,
+        InitializeExperimentRequest.model_validate(
+            {
+                "sessionId": str(session_id),
+                "dataset": {
+                    "datasetVersion": "dbscan-no-content-v1",
+                    "points": [
+                        {"id": "p1", "x": 0, "y": 0},
+                        {"id": "p2", "x": 1, "y": 0},
+                    ],
+                },
+                "randomSeed": 7,
+                "algorithm": "dbscan",
+                "configuration": {"eps": 1.1, "minSamples": 2},
+            }
+        ),
+        "dbscan-no-content-experiment",
+    )
+    with service.engine.begin() as connection:
+        connection.execute(
+            insert(knowledge_snippets).values(
+                id=uuid4(),
+                node_id="kmeans.assignment",
+                version=1,
+                status="approved",
+                title="K-Means only content",
+                body="This must not leak into a DBSCAN answer.",
+                reviewed_by=uuid4(),
+            )
+        )
+        frame_id = connection.execute(
+            select(experiment_frames.c.id).where(
+                experiment_frames.c.experiment_id == experiment.experiment_id
+            )
+        ).scalar_one()
+    conversation_id = UUID(
+        service.create_conversation(owner, CreateConversationRequest(session_id=session_id))["id"]
+    )
+    turn_id = UUID(
+        service.create_turn(
+            owner,
+            CreateTurnApiRequest(
+                conversation_id=conversation_id,
+                student_message="解释当前 DBSCAN 帧",
+                experiment_id=experiment.experiment_id,
+                experiment_version=1,
+                frame_id=frame_id,
+            ),
+            "dbscan-no-content-turn",
+        )["turnId"]
+    )
+    events = service.stream_events(owner, turn_id)
+
+    assert not any(event["type"] == "citation" for event in events)
+    assert "K-Means only content" not in "".join(
+        event["data"].get("text", "") for event in events if event["type"] == "text_delta"
+    )
 
 def test_deepseek_unlisted_invalid_owner_uses_stub(context) -> None:
     service, owner, _, session_id, experiment_id = context
@@ -960,6 +1248,20 @@ def test_controlled_action_requires_owner_and_current_version(context) -> None:
     assert service.confirm_action(owner, first_action, current) == result
     with pytest.raises(ExperimentServiceError) as decided:
         service.dismiss_action(owner, first_action, DismissActionRequest(reason="not_now"))
+
+    tampered_action = suggestion("controlled-tampered-anchor")
+    with service.engine.begin() as connection:
+        payload = dict(connection.execute(
+            select(teaching_actions.c.action).where(teaching_actions.c.id == tampered_action)
+        ).scalar_one())
+        connection.execute(
+            update(teaching_actions).where(teaching_actions.c.id == tampered_action).values(
+                action={**payload, "experimentId": str(uuid4())}
+            )
+        )
+    with pytest.raises(ExperimentServiceError) as invalid_anchor:
+        service.confirm_action(owner, tampered_action, current)
+    assert invalid_anchor.value.code == "ACTION_INVALID"
     assert decided.value.code == "ACTION_ALREADY_DECIDED"
 
     second_action = suggestion("controlled-2")
@@ -1101,6 +1403,16 @@ def test_highlight_only_uses_frozen_existing_point(
     else:
         assert len(actions) == 1
         assert actions[0]["executionMode"] == "automatic"
+        assert actions[0]["experimentId"] == str(experiment_id)
+        assert actions[0]["experimentVersion"] == 1
+        with service.engine.connect() as connection:
+            expected_frame_id = connection.execute(
+                select(experiment_frames.c.id).where(
+                    experiment_frames.c.experiment_id == experiment_id,
+                    experiment_frames.c.experiment_version == 1,
+                )
+            ).scalar_one()
+        assert actions[0]["frameId"] == str(expected_frame_id)
         assert actions[0]["action"] == {"type": "highlight_points", "pointIds": [expected_point]}
         with service.engine.connect() as connection:
             assert connection.execute(

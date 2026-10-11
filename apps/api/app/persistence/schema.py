@@ -408,6 +408,50 @@ learning_evidence = Table(
     Index("ix_learning_evidence_owner_node", "user_id", "node_id", "created_at"),
 )
 
+learning_assessment_attempts = Table(
+    "learning_assessment_attempts",
+    metadata,
+    Column("id", Uuid(as_uuid=True), primary_key=True),
+    Column("user_id", Uuid(as_uuid=True), ForeignKey("users.id"), nullable=False),
+    Column("session_id", Uuid(as_uuid=True), nullable=False),
+    Column("task_id", String(128), nullable=False),
+    Column("task_version", String(64), nullable=False),
+    Column("prediction", String(64), nullable=False),
+    Column("prediction_source_id", Uuid(as_uuid=True), nullable=False),
+    Column("explanation", String(64)),
+    Column("explanation_source_id", Uuid(as_uuid=True), nullable=False),
+    Column("experiment_id", Uuid(as_uuid=True), ForeignKey("experiments.id"), nullable=False),
+    Column("experiment_version", Integer, nullable=False),
+    Column("frame_id", Uuid(as_uuid=True), nullable=False),
+    Column("result", json_type, nullable=False),
+    Column("prediction_score", Float),
+    Column("explanation_score", Float),
+    Column("status", String(24), nullable=False, server_default="awaiting_explanation"),
+    Column("idempotency_key", String(128), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("completed_at", DateTime(timezone=True)),
+    ForeignKeyConstraint(
+        ["session_id", "user_id"],
+        ["learning_sessions.id", "learning_sessions.user_id"],
+        name="fk_assessment_attempts_session_owner",
+    ),
+    UniqueConstraint("user_id", "idempotency_key", name="uq_assessment_attempts_owner_key"),
+    CheckConstraint("experiment_version >= 1", name="assessment_attempts_version_positive"),
+    CheckConstraint(
+        "status IN ('awaiting_explanation','completed')",
+        name="assessment_attempts_status_valid",
+    ),
+    CheckConstraint(
+        "prediction_score IS NULL OR (prediction_score >= 0 AND prediction_score <= 1)",
+        name="assessment_attempts_prediction_score_valid",
+    ),
+    CheckConstraint(
+        "explanation_score IS NULL OR (explanation_score >= 0 AND explanation_score <= 1)",
+        name="assessment_attempts_explanation_score_valid",
+    ),
+    Index("ix_assessment_attempts_owner_created", "user_id", "created_at"),
+)
+
 learner_states = Table(
     "learner_states",
     metadata,

@@ -12,9 +12,9 @@ import {
 import {
   confirmTeachingAction, createConversation, createTurn, dismissTeachingAction,
   getMessages, readTutorEvents, regenerateTurn, stopTurn, type TutorMessage,
+  teachingActionMatchesFrame, type TutorFrameContext,
 } from "@/lib/tutor";
 import styles from "./tutor.module.css";
-import { actionMatchesContext, type TutorContext } from "@/lib/tutorContext";
 import Link from "next/link";
 
 interface PendingTurn { id: string; sequence: number }
@@ -23,7 +23,7 @@ interface PendingCreation {
   conversationId: string;
   experimentId: string;
   experimentVersion: number;
-  frameId?: string;
+  frameId: string;
   key: string;
 }
 interface ActionCard { action: TeachingAction; status: "pending" | "confirmed" | "rejected" }
@@ -38,10 +38,10 @@ function shouldPauseIntervention(): boolean {
   return focused instanceof HTMLElement && focused.matches("input, textarea, select, [contenteditable='true']");
 }
 
-export function TutorPanel({ sessionId, activityBlocked, onActionConfirmed, context }: {
+export function TutorPanel({ sessionId, activityBlocked, frameContext, onActionConfirmed }: {
   sessionId: string;
   activityBlocked: boolean;
-  context: TutorContext | null;
+  frameContext: TutorFrameContext | null;
   onActionConfirmed: (action: TeachingAction) => void;
 }) {
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -64,10 +64,13 @@ export function TutorPanel({ sessionId, activityBlocked, onActionConfirmed, cont
   const [proactiveNote, setProactiveNote] = useState<string | null>(null);
   const proactiveSequence = useRef(0);
   const controller = useRef<AbortController | null>(null);
+  const frameContextRef = useRef<TutorFrameContext | null>(frameContext);
   const pendingCreation = useRef<PendingCreation | null>(null);
   const pendingKey = scope ? `csl:tutor:pending:v1:${scope}:${sessionId}` : null;
   const creationKey = scope ? `csl:tutor:create:v1:${scope}:${sessionId}` : null;
   const proactiveCursorKey = scope ? `csl:observer:responded:v1:${scope}:${sessionId}` : null;
+
+  useEffect(() => { frameContextRef.current = frameContext; }, [frameContext]);
 
   useEffect(() => {
     if (!isUuid(sessionId)) return;
@@ -98,6 +101,7 @@ export function TutorPanel({ sessionId, activityBlocked, onActionConfirmed, cont
             const saved: unknown = JSON.parse(rawCreation);
             if (saved && typeof saved === "object" &&
                 isUuid((saved as PendingCreation).experimentId) &&
+                isUuid((saved as PendingCreation).frameId) &&
                 isUuid((saved as PendingCreation).key) &&
                 (saved as PendingCreation).conversationId === conversation) {
               pendingCreation.current = saved as PendingCreation;
@@ -247,12 +251,19 @@ export function TutorPanel({ sessionId, activityBlocked, onActionConfirmed, cont
             [turn.id]: [...(current[turn.id] ?? []), event.data.title ?? event.data.sourceId],
           }));
         } else if (event.type === "teaching_action") {
-          if (event.data.action.executionMode === "automatic" &&
+          const matchesCurrentFrame = teachingActionMatchesFrame(
+            event.data.action, frameContextRef.current,
+          );
+          if (matchesCurrentFrame && event.data.action.executionMode === "automatic" &&
               event.data.action.action.type === "highlight_points") onActionConfirmed(event.data.action);
+          if (!matchesCurrentFrame) {
+            setError("教学动作属于另一个实验或历史帧，已拒绝在当前画布执行。");
+          }
           setActions((current) => current.some((item) => item.action.actionId === event.data.action.actionId)
             ? current : [...current, {
               action: event.data.action,
-              status: event.data.action.executionMode === "automatic" ? "confirmed" : "pending",
+              status: !matchesCurrentFrame ? "rejected" :
+                event.data.action.executionMode === "automatic" ? "confirmed" : "pending",
             }]);
         } else if (event.type === "completed") {
           completed = true;
@@ -280,16 +291,14 @@ export function TutorPanel({ sessionId, activityBlocked, onActionConfirmed, cont
     try {
       let creation = pendingCreation.current;
       if (!creation || creation.question !== question || creation.conversationId !== conversationId ||
-          creation.experimentId !== context?.experimentId || creation.frameId !== context?.frameId ||
-          creation.experimentVersion !== context?.experimentVersion) {
-        if (!context) {
-          throw new Error("请先初始化实验，再向 Tutor 提问。");
-        }
+          creation.experimentId !== frameContext?.experimentId || creation.frameId !== frameContext?.frameId ||
+          creation.experimentVersion !== frameContext?.experimentVersion) {
+        if (!frameContext) throw new Error("请先初始化实验并选择一个已确认帧，再向 Tutor 提问。");
         creation = {
           question, conversationId,
-          experimentId: context.experimentId,
-          experimentVersion: context.experimentVersion,
-          frameId: context.frameId,
+          experimentId: frameContext.experimentId,
+          experimentVersion: frameContext.experimentVersion,
+          frameId: frameContext.frameId,
           key: crypto.randomUUID(),
         };
         pendingCreation.current = creation;
@@ -297,7 +306,7 @@ export function TutorPanel({ sessionId, activityBlocked, onActionConfirmed, cont
       }
       const turnId = await createTurn(
         conversationId, question, creation.experimentId,
-        creation.experimentVersion, creation.key, creation.frameId,
+        creation.experimentVersion, creation.frameId, creation.key,
       );
       pendingCreation.current = null;
       if (creationKey) window.sessionStorage.removeItem(creationKey);
@@ -345,12 +354,19 @@ export function TutorPanel({ sessionId, activityBlocked, onActionConfirmed, cont
   }
 
   async function decide(card: ActionCard, confirm: boolean) {
+    setError(null);
     try {
       if (confirm) {
-        if (activityBlocked || !actionMatchesContext(card.action, context)) {
+        if (activityBlocked || !teachingActionMatchesFrame(card.action, frameContextRef.current)) {
           throw new Error("这条建议来自另一实验、帧或未提交草稿，请返回原画布或重新提问。");
         }
         const checked = await confirmTeachingAction(card.action.actionId, card.action.experimentVersion);
+        if (!teachingActionMatchesFrame(checked, frameContextRef.current)) {
+          setActions((current) => current.map((item) => item.action.actionId === card.action.actionId
+            ? { ...item, status: "confirmed" } : item));
+          setError("确认期间当前实验或帧已变化，建议已记录但未应用到画布。");
+          return;
+        }
         onActionConfirmed(checked);
       } else await dismissTeachingAction(card.action.actionId);
       setActions((current) => current.map((item) => item.action.actionId === card.action.actionId
@@ -365,8 +381,8 @@ export function TutorPanel({ sessionId, activityBlocked, onActionConfirmed, cont
 
   return <aside className={styles.panel} aria-label="AI Tutor">
     <div className={styles.heading}><div><small>证据锚定 · Stub</small><h2>AI Tutor</h2></div><span>本地合成演示</span></div>
-    <p className={styles.note}>{context ?
-      `${context.algorithm} · 实验版本 ${context.experimentVersion} · ${context.draft ? "回答依据上一次提交；当前是未提交草稿" : "回答依据当前可见帧"}` :
+    <p className={styles.note}>{frameContext ?
+      `实验版本 ${frameContext.experimentVersion} · 回答依据当前可见帧` :
       "初始化左侧实验后即可提问。当前未导入真实审核资料，回答限于可核验帧事实。"}</p>
     <p className={styles.note}>回答只引用当前实验帧和已审核内容；教学效果尚未验证。</p>
     <div className={styles.proactiveSetting}>
@@ -420,10 +436,13 @@ export function TutorPanel({ sessionId, activityBlocked, onActionConfirmed, cont
       {card.status !== "pending" && <small>{card.status === "confirmed" ? "已确认" : "已拒绝"}</small>}
     </div>)}
     <label htmlFor="tutor-question">围绕当前实验提问</label>
+    <small className={styles.note}>{frameContext
+      ? `提问将绑定时间轴当前可见帧（实验版本 ${frameContext.experimentVersion}）。`
+      : "当前是未提交草稿或尚无已确认帧；初始化实验后才能提问。"}</small>
     <textarea id="tutor-question" value={input} maxLength={2000} rows={3}
       onChange={(event) => setInput(event.target.value)} placeholder="例如：请增加 k，比较分组变化" />
     <div className={styles.buttons}>
-      <button type="button" disabled={!conversationId || !input.trim() || busy || streaming || Boolean(pending)}
+      <button type="button" disabled={!conversationId || !frameContext || !input.trim() || busy || streaming || Boolean(pending)}
         onClick={() => void ask()}>发送问题</button>
       {pending && <button type="button" onClick={() => void (streaming ? stop() : connect(pending))}>
         {streaming ? "停止" : "继续回答"}

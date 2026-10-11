@@ -252,6 +252,7 @@ def test_tutor_http_sse_csrf_idempotency_and_action_ownership(monkeypatch) -> No
         "conversationId": conversation.json()["id"],
         "experimentId": initialized.json()["experimentId"],
         "experimentVersion": 1,
+        "frameId": initialized.json()["frames"][0]["frameId"],
         "studentMessage": "请增加 k",
     }
     denied = owner.post("/api/v1/tutor/turns", json=question)

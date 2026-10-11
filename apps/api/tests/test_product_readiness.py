@@ -92,6 +92,48 @@ def approved_fixture(release_id):
     return pack
 
 
+def test_local_legacy_readiness_bridge_preserves_rows_and_adds_published_assessment(
+    tmp_path, monkeypatch,
+):
+    import importlib.util
+    from pathlib import Path
+
+    database = tmp_path / "legacy-readiness.sqlite"
+    url = f"sqlite:///{database.as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", url)
+    monkeypatch.setenv("APP_ENV", "local")
+    cfg = Config("alembic.ini")
+    command.upgrade(cfg, "20261008_0006")
+    source = Path("apps/api/migrations/versions/20261011_0008_product_readiness.py")
+    spec = importlib.util.spec_from_file_location("readiness_legacy_fixture", source)
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    value = create_engine(url)
+    with value.begin() as connection:
+        for name in migration._TABLES:
+            migration.metadata.tables[name].create(connection)
+        connection.execute(insert(migration.metadata.tables["content_releases"]).values(
+            id="legacy-fixture", digest="a" * 64, status="synthetic", manifest={"fixture": True},
+        ))
+    command.stamp(cfg, "20261010_0007")
+    command.upgrade(cfg, "head")
+    with value.connect() as connection:
+        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == (
+            REQUIRED_REVISION
+        )
+        assert connection.execute(
+            text("SELECT count(*) FROM learning_assessment_attempts")
+        ).scalar_one() == 0
+        assert connection.execute(select(
+            migration.metadata.tables["content_releases"].c.manifest
+        )).scalar_one() == {
+            "fixture": True,
+        }
+    with pytest.raises(RuntimeError, match="Archive"):
+        command.downgrade(cfg, "-1")
+    value.dispose()
+
+
 def start(engine, owner, package, case_id="MC-01-A", mode="practice"):
     task = next(item for item in package.cases if item.case_id == case_id)
     session_id = UUID(

@@ -29,13 +29,14 @@ from .experiments import (
     RunExperimentRequest,
     RunExperimentResponse,
 )
+from .learning.assessments import AssessmentService
 from .learning.router import router as learning_router
 from .learning.service import LearningService
 from .observer.router import router as observer_router
 from .observer.service import ObserverService
 from .operations import ACCOUNT_RATE_LIMIT_SCOPES, OperationalMetrics, RateLimiter, logger
 from .persistence.experiments import PersistentExperimentStore
-from .persistence.revision import REQUIRED_REVISION
+from .persistence.revision import require_current_database_revision
 from .research.router import router as research_router
 from .research.service import ResearchService
 from .sessions.router import router as sessions_router
@@ -95,6 +96,7 @@ async def lifespan(application: FastAPI):
     application.state.challenge_service = None
     application.state.rate_limiter = RateLimiter(None)
     application.state.metrics = OperationalMetrics()
+    application.state.assessment_service = None
     if mode == "postgres":
         database_url = os.environ.get("DATABASE_URL", "")
         site_url = os.environ.get("PUBLIC_SITE_URL", "")
@@ -108,11 +110,7 @@ async def lifespan(application: FastAPI):
         engine = create_engine(database_url, pool_pre_ping=True)
         try:
             with engine.connect() as connection:
-                revision = connection.execute(
-                    text("SELECT version_num FROM alembic_version")
-                ).scalar_one()
-            if revision != REQUIRED_REVISION:
-                raise RuntimeError("Database migration is not at the required revision")
+                require_current_database_revision(connection, component="API")
             application.state.auth_service = AuthService(engine, site_url)
             application.state.persistence_engine = engine
             application.state.persistent_experiments = PersistentExperimentStore(engine)
@@ -129,6 +127,7 @@ async def lifespan(application: FastAPI):
             application.state.learning_service = LearningService(engine)
             application.state.challenge_service = ChallengeService(engine)
             application.state.rate_limiter = RateLimiter(engine)
+            application.state.assessment_service = AssessmentService(engine)
             yield
         finally:
             engine.dispose()

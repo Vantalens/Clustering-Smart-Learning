@@ -1,8 +1,12 @@
 """Add content delivery, learning tasks, shared costs and synthetic governance.
 
-Revision ID: 20261010_0007
-Revises: 20261008_0006
+Revision ID: 20261011_0008
+Revises: 20261010_0007
 """
+
+import importlib.util
+import os
+from pathlib import Path
 
 import sqlalchemy as sa
 from alembic import op
@@ -23,8 +27,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
-revision = "20261010_0007"
-down_revision = "20261008_0006"
+revision = "20261011_0008"
+down_revision = "20261010_0007"
 branch_labels = None
 depends_on = None
 
@@ -40,7 +44,7 @@ _TABLES = (
 )
 
 
-# Frozen at revision 0007; future application metadata cannot alter this migration.
+# Frozen readiness schema; future application metadata cannot alter this migration.
 metadata = MetaData()
 json_type = JSON().with_variant(JSONB(), "postgresql")
 Table("users", metadata, Column("id", Uuid(as_uuid=True), primary_key=True))
@@ -151,8 +155,40 @@ rate_limit_buckets = Table(
 
 
 def upgrade() -> None:
+    connection = op.get_bind()
+    inspector = sa.inspect(connection)
+    present = set(inspector.get_table_names())
+    existing = present.intersection(_TABLES)
+    if existing:
+        # Only the recognized local, pre-merge 0007 draft may reuse these tables.
+        # Main's published 0007 is immutable; this bridge adds its missing table
+        # without relabelling, clearing or recreating the local readiness data.
+        if existing != set(_TABLES) or os.environ.get("APP_ENV") != "local":
+            raise RuntimeError("Unexpected readiness schema; explicit local draft required")
+        for name in _TABLES:
+            expected = {
+                column.name: (str(column.type.compile(dialect=connection.dialect)), column.nullable)
+                for column in metadata.tables[name].columns
+            }
+            found = {
+                column["name"]: (
+                    str(column["type"].compile(dialect=connection.dialect)), column["nullable"]
+                )
+                for column in inspector.get_columns(name)
+            }
+            if found != expected:
+                raise RuntimeError("Local readiness draft does not match the frozen schema")
+        if "learning_assessment_attempts" not in present:
+            source = Path(__file__).with_name("20261010_0007_learning_assessment_attempts.py")
+            spec = importlib.util.spec_from_file_location("published_learning_0007", source)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            module.upgrade()
+        return
+    if "learning_assessment_attempts" not in present:
+        raise RuntimeError("Published learning revision 0007 must precede readiness 0008")
     for name in _TABLES:
-        metadata.tables[name].create(op.get_bind())
+        metadata.tables[name].create(connection)
 
 
 def downgrade() -> None:

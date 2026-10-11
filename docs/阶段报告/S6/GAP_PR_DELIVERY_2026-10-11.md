@@ -91,3 +91,14 @@ R13～R15 完成后的本地全量为 308 passed、10 skipped，覆盖率 92.47%
 代码自审覆盖所有权、来源/CSRF、可见帧/旧动作、测评锁、内容撤回、共享预算、迟到用量、删除重试及证据排除。Copilot 自动评审报告请求方额度不足，未执行代码评审；没有独立 reviewer 通过结论。真实教师、REV-001/002、研究实测、非作者复现、正式固定 main 候选和 Owner 放行继续开放。
 
 [本地交付记录](./GAP_008_015_DELIVERY_2026-10-11.md)和 [不可覆盖归档清单](./evidence/GAP_2026-10-11/manifest.json)保留提交前分支、dirty、相关源码快照和合成证据。其 sourceTreeDigest 不能代替本 PR 提交身份；没有为 PR 改写旧归档、追认人工签署或把候选门禁标记为合格。完整 REQ 验收仍为 0 done，本 PR 未创建候选 Tag、合并或生产发布。
+
+
+## 同步已发布主线与迁移链
+
+Owner 在本 PR 评审期间将 PR #33 合入 main `729fc7fe22ded129641c9615db93bca9a3094e71`。本 PR 同步该主线，保留 GAP-001～007 的可见帧、六算法节点、学习试点、会话恢复、线程池与动作身份检查；十五项 PR 修复也保持生效。PR #33 已发布的 API-038～040 保持原含义，本 PR 双侧挑战现映射 API-044～049，HTTP 路径不变，历史编号和归档不重写。
+
+主线 `20261010_0007_learning_assessment_attempts.py` 与发布文件逐字相同。本 PR 八张新增表改为接续的 `20261011_0008_product_readiness.py`，API 与 Worker 采用同一当前版本常量。兼容入口仅接受显式 local 且八张表全部符合冻结列定义的旧任务草稿；缺表、列定义不同和非 local 均拒绝，主线学习表缺失时仅添加该表。本任务旧本地合成库已备份并验证升级：原有 31 张表的行数和数据摘要全部相同，新学习评估表为空。备份、连接信息和原始行数据均留在 Git 忽略目录，未纳入提交；未操作真实已有用户库或生产库。
+
+合入后全量 API/Worker 为 336 passed、10 skipped，覆盖率 92.44%；独立空 PostgreSQL 专项 16 passed、无跳过，实际验证升降级、账本和 stop/assessment 竞态；Web 类型、ESLint 和 41 项 Vitest 通过。历史帧还补充两类配置快照回归：后续元数据改变仍使用对应历史配置/点集，历史快照缺失则拒绝且不创建回合。浏览器、依赖审计和恢复作业继续由最新 PR CI 执行，较早提交的全绿不替代此次检查。
+
+[主线同步摘要](./evidence/PR34_MAIN_SYNC_2026-10-11/main-sync-summary.json)、[API 原始记录](./evidence/PR34_MAIN_SYNC_2026-10-11/pr34-integrated-api.txt)、[PostgreSQL 原始记录](./evidence/PR34_MAIN_SYNC_2026-10-11/pr34-integrated-postgres.txt)与[Web 原始记录](./evidence/PR34_MAIN_SYNC_2026-10-11/pr34-integrated-web.txt)另存，明确保留测试时父提交与 dirty 边界。真实教师审核、独立签署、非作者复现和正式候选门禁继续开放。

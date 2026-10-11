@@ -26,6 +26,10 @@ test("Tutor visible-frame questions and persistent paired practice with server-e
   await tutor.getByRole("button", { name: "发送问题" }).click();
   expect((await turnRequest).postDataJSON().frameId).toBeTruthy();
   await expect(tutor.getByText(/当前阶段是 initialized/).last()).toBeVisible();
+  const timeline = page.getByRole("slider", { name: /时间轴/ });
+  const latestIndex = await timeline.getAttribute("max");
+  expect(latestIndex).toBeTruthy();
+  await timeline.fill(latestIndex!);
   await tutor.getByLabel("围绕当前实验提问").fill("请增加 k");
   await tutor.getByRole("button", { name: "发送问题" }).click();
   const confirmation = tutor.getByRole("button", { name: "确认到参数草稿" });
@@ -39,7 +43,7 @@ test("Tutor visible-frame questions and persistent paired practice with server-e
   await expect(tutor.getByRole("alert")).toContainText("这条建议来自另一实验");
   expect(confirmationRequests).toBe(0);
   await expect(confirmation).toBeVisible();
-  await page.getByRole("slider", { name: /时间轴/ }).fill("0");
+  await timeline.fill(latestIndex!);
   const accepted = page.waitForResponse((response) =>
     /\/teaching-actions\/[^/]+\/confirm$/.test(response.url()));
   await confirmation.click();

@@ -28,15 +28,16 @@ from apps.api.app.auth.service import AuthService
 from apps.api.app.contracts import LearningEvent
 from apps.api.app.experiments.service import ExperimentStepRequest, InitializeExperimentRequest
 from apps.api.app.persistence.experiments import PersistentExperimentStore
-from apps.api.app.persistence.revision import REQUIRED_REVISION
+from apps.api.app.persistence.revision import CURRENT_DATABASE_REVISION
 from apps.api.app.sessions.service import CreateSessionRequest, EventBatchRequest, SessionService
 from apps.api.app.tutor.service import CreateConversationRequest, TutorService
 
 BASE_REVISION = "20261003_0004"
-HEAD_REVISION = REQUIRED_REVISION
+HEAD_REVISION = CURRENT_DATABASE_REVISION
 POSTGRES_IMAGE = "postgres:17.11-bookworm"
 REPORT_PATH = Path("clustering_outputs/recovery/drill.json")
 NEW_TABLES = {
+    "learning_assessment_attempts",
     "learning_evidence",
     "learner_states",
     "mastery_records",

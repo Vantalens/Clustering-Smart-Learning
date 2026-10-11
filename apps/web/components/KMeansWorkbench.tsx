@@ -16,8 +16,8 @@ import {
 } from "@clustering/contracts";
 import { getSession, me } from "@/lib/account";
 import { LearningEventQueue } from "@/lib/eventSync";
+import type { TutorFrameContext } from "@/lib/tutor";
 import { SelectField } from "./SelectField";
-import type { TutorContext } from "@/lib/tutorContext";
 
 import {
   ExperimentApiError,
@@ -69,11 +69,13 @@ function boundedCoordinate(value: number): number {
   return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
 }
 
-export function KMeansWorkbench({ sessionId, registerActionHandler, onActivityChange, onContextChange }: {
+export function KMeansWorkbench({
+  sessionId, registerActionHandler, onActivityChange, onTutorFrameChange,
+}: {
   sessionId: string;
   registerActionHandler: (handler: ((action: TeachingAction) => void) | null) => void;
   onActivityChange: (blocked: boolean) => void;
-  onContextChange: (context: TutorContext | null) => void;
+  onTutorFrameChange: (context: TutorFrameContext | null) => void;
 }) {
   const [points, setPoints] = useState<Point2D[]>(initialPoints);
   const [k, setK] = useState(2);
@@ -115,10 +117,15 @@ export function KMeansWorkbench({ sessionId, registerActionHandler, onActivityCh
   useEffect(() => {
     registerActionHandler((action) => {
       const payload = action.action;
+      const visibleFrame = mode === "history" ? snapshot?.frames[frameIndex] : undefined;
+      const matchesVisibleFrame = !!snapshot && !!visibleFrame &&
+        action.experimentId === snapshot.experimentId &&
+        action.experimentVersion === visibleFrame.experimentVersion &&
+        action.frameId === visibleFrame.frameId;
       if (payload.type === "highlight_points") {
-        if (!snapshot || mode !== "history" || action.experimentVersion !== snapshot.version ||
+        if (!matchesVisibleFrame || mode !== "history" ||
             payload.pointIds.length !== 1 ||
-            !snapshot.dataset.points.some((point) => point.id === payload.pointIds[0])) {
+            !snapshot?.dataset.points.some((point) => point.id === payload.pointIds[0])) {
           setSuggestionNote("高亮目标不属于当前实验快照，请刷新后重新提问。");
           return;
         }
@@ -128,7 +135,7 @@ export function KMeansWorkbench({ sessionId, registerActionHandler, onActivityCh
       }
       if (payload.type !== "suggest_parameter" || payload.name !== "k" ||
           !Number.isInteger(payload.value) || typeof payload.value !== "number" || !snapshot) return;
-      if (action.experimentVersion !== snapshot.version ||
+      if (!matchesVisibleFrame ||
           payload.value < 1 || payload.value > Math.min(10, snapshot.dataset.points.length)) {
         setSuggestionNote("建议对应的实验版本已变化，请刷新后重新提问。");
         return;
@@ -142,7 +149,7 @@ export function KMeansWorkbench({ sessionId, registerActionHandler, onActivityCh
       setSuggestionNote(`已把 k=${payload.value} 放入新实验草稿；确认数据和参数后再初始化。`);
     });
     return () => registerActionHandler(null);
-  }, [registerActionHandler, snapshot, mode]);
+  }, [registerActionHandler, snapshot, mode, frameIndex]);
 
   useEffect(() => {
     let active = true;
@@ -253,13 +260,18 @@ export function KMeansWorkbench({ sessionId, registerActionHandler, onActivityCh
   }, [restoring, ownerId, sessionId, mode, points, k, seed, initialization, manualCenters]);
 
   const selectedFrame = mode === "history" ? snapshot?.frames[frameIndex] : undefined;
-  const contextFrame = selectedFrame ?? snapshot?.frames.at(-1);
   useEffect(() => {
-    onContextChange(snapshot && contextFrame ? {
-      algorithm: "kmeans", experimentId: snapshot.experimentId, experimentVersion: snapshot.version,
-      frameId: contextFrame.frameId, draft: mode === "draft",
-    } : null);
-  }, [snapshot, contextFrame, mode, onContextChange]);
+    if (!selectedFrame) {
+      onTutorFrameChange(null);
+      return;
+    }
+    onTutorFrameChange({
+      experimentId: selectedFrame.experimentId,
+      experimentVersion: selectedFrame.experimentVersion,
+      frameId: selectedFrame.frameId,
+    });
+    return () => onTutorFrameChange(null);
+  }, [selectedFrame, onTutorFrameChange]);
   const frame: KMeansFramePayload | null = selectedFrame && isKMeansFramePayload(selectedFrame.payload)
     ? selectedFrame.payload as KMeansFramePayload : null;
   const visiblePoints = mode === "history" && snapshot ? snapshot.dataset.points : points;
