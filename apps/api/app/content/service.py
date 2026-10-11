@@ -117,6 +117,8 @@ class ContentService:
                 raise ValueError("Synthetic fixtures require explicit local opt-in")
         elif package.status != "approved":
             raise ValueError("Pending material cannot enter a student release")
+        elif synthetic:
+            raise ValueError("Approved material cannot be imported as a synthetic fixture")
         if (
             len({item.id for item in package.snippets}) != len(package.snippets)
             or len({(item.node_id, item.version) for item in package.snippets})
@@ -184,7 +186,7 @@ class ContentService:
                     operation="import",
                     actor=actor,
                     reason="synthetic fixture only"
-                    if synthetic
+                    if package.status == "synthetic"
                     else "per-item human review manifest",
                 )
             )

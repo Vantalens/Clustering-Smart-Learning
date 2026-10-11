@@ -24,10 +24,12 @@ from apps.api.app.observer.service import (
 from apps.api.app.operations import OperationalMetrics, RateLimiter
 from apps.api.app.persistence.revision import REQUIRED_REVISION
 from apps.api.app.persistence.schema import (
+    content_release_audit,
     content_releases,
     deletion_receipts,
     experiments,
     intervention_candidates,
+    knowledge_snippets,
     learning_events,
     learning_evidence,
     learning_sessions,
@@ -117,8 +119,17 @@ def test_content_requires_human_receipts_and_immutable_hashes(engine, monkeypatc
             reason="fixture",
             content_hash=item.reviewed_hash(),
         )
+    with pytest.raises(ValueError, match="Approved material"):
+        service.import_package(approved, actor="fixture-test-only", synthetic=True)
+    with engine.connect() as connection:
+        for table in (content_releases, content_release_audit, knowledge_snippets):
+            assert connection.execute(select(func.count()).select_from(table)).scalar_one() == 0
     result = service.import_package(approved, actor="fixture-test-only")
     assert service.import_package(approved, actor="fixture-test-only")["replayed"]
+    with engine.connect() as connection:
+        assert connection.execute(select(content_release_audit.c.reason)).scalar_one() == (
+            "per-item human review manifest"
+        )
     assert result["digest"] == digest(approved.model_dump(mode="json", by_alias=True))
     changed = approved.model_copy(deep=True)
     changed.snippets[0].body += "tampered"

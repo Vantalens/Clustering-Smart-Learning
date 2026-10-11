@@ -44,6 +44,8 @@
 
 [CI 38076083355](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/38076083355)对应 head `0bed8ccb216f45afc084d473ef8d2f6ede7f854b`，八项全部通过，包含下表 R1～R5 修复。之后新增 R6～R8 自动评审问题并逐项修复，最终固定提交检查以 PR Checks 为准，不能用这个较早运行代替后续提交的 CI。
 
+[CI 38077006077](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/38077006077)对应 head `948efbc9eb786acceaec6b6eed11e3919f2c60d9`，八项全部通过，包含 R1～R8。API/Worker 295 passed、8 skipped，覆盖率 92.39%；PostgreSQL E2E 通过，包含丢失测评恢复、旧帧零确认请求和返回原帧后成功确认。随后补充 R9 内容审计修复，其固定提交验证仍以 PR Checks 为准。
+
 ## 审核和证据边界
 
 PR 自动代码评审返回以下问题，修复范围限于现有用户路径和一致性；实施前冻结为本 PR 阻断项。代码修复和本地回归已完成，最新 CI 与线程状态以 PR Checks 和实际评审线程为准。
@@ -58,6 +60,7 @@ PR 自动代码评审返回以下问题，修复范围限于现有用户路径�
 | PR34-R6 | P1 / security / observer-assessment / review | 测评入口取消账号所有待处理/已送达主动提示；生成、读取和响应使用同一账号测评锁，覆盖另一实验页和恢复旧候选 | `eb01a26`；pending/delivered 两类跨会话回归及测评结束后恢复通过 |
 | PR34-R7 | P2 / robustness / tutor-actions / review | 可见帧、实验或草稿不匹配时，在确认 HTTP 请求之前拒绝；建议保持 pending，可回原帧再确认 | `c3d9487`；浏览器回归检查旧帧零确认请求、返回原帧成功确认，结果以固定 PR CI 为准 |
 | PR34-R8 | P2 / security / synthetic-deletion / review | 删除同事务清理 compute/tutor/tutor-stream 的账号桶，保留其他账号和匿名桶；限流写入持有账号锁，迟到请求不能重建已删除账号的桶 | `080cef7`；删除计数、保留行、重试和三类迟到写入回归通过 |
+| PR34-R9 | P2 / security / content-audit / review | 正式审核包与 synthetic-fixture 标志组合在写入前拒绝；导入审计原因取自实际内容状态，不能把正式学生可见内容记为合成演练 | 收尾修复；矛盾组合不产生 release/snippet/audit 行，正常批准导入和幂等重试保留正确审计，本地回归通过 |
 
 R4/R5 影响可审计账本和学习记录一致性，按项目规范在当前 PR 修复。上表是 PR 等价问题跟踪，不代表人工独立审核已通过。
 
@@ -66,6 +69,8 @@ R6 涉及测评无辅助边界，R7 涉及动作确认审计，R8 涉及删除�
 修复后本地全量 API/Worker 为 293 passed、8 skipped，覆盖率 92.40%、Worker 97.96%；其中产品准备度回归 43 项通过。Web TypeScript、ESLint 和 32 项 Vitest 通过。重建的 HTTPS 合成候选 12 项通过，包含新增 `builtWebApiProxy`，该检查直接经过已构建 Next 路由，未把 Nginx 直接转发到 API 误当作 Web 代理证据。[本地回归说明](./evidence/PR34_2026-10-11/review-local-summary.json)、[原始 API 记录](./evidence/PR34_2026-10-11/pr34-api.txt)与[候选原始记录](./evidence/PR34_2026-10-11/pr34-candidate-https.json)保留工作树 dirty 和本地合成边界，不替代固定 PR/main CI。
 
 R6～R8 修复后再次验证：API/Worker 295 passed、8 skipped，覆盖率 92.39%；产品准备度与 Observer 定向回归 55 passed。Web 类型、ESLint 和 32 项 Vitest 通过，新建 API/Web 镜像的 12 项 HTTPS 检查再次通过。分别保留[第二轮本地摘要](./evidence/PR34_FOLLOWUP_2026-10-11/review-followup-summary.json)、[API 原始记录](./evidence/PR34_FOLLOWUP_2026-10-11/pr34-followup-api.txt)和[HTTPS 原始记录](./evidence/PR34_FOLLOWUP_2026-10-11/pr34-followup-candidate-https.json)，旧归档不覆盖；新增浏览器回归由本 PR CI 执行。
+
+R9 补充内容审计断言后，产品准备度 45 项全部通过，Ruff 与 diff 检查通过，[原始回归记录](./evidence/PR34_FOLLOWUP_2026-10-11/pr34-content-provenance.txt)另存。测试中的 review receipts 明确为夹具，不是教师实际签署；本轮没有真实批准包进入本地服务或候选环境。
 
 代码自审覆盖所有权、来源/CSRF、可见帧/旧动作、测评锁、内容撤回、共享预算、迟到用量、删除重试及证据排除。Copilot 自动评审报告请求方额度不足，未执行代码评审；没有独立 reviewer 通过结论。真实教师、REV-001/002、研究实测、非作者复现、正式固定 main 候选和 Owner 放行继续开放。
 
