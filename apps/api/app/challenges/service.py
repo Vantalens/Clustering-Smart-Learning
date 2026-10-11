@@ -426,11 +426,19 @@ class ChallengeService:
                     "EVIDENCE_FRAME_INVALID", "必须引用本任务两侧完成帧。", 422
                 )
             assisted = row["mode"] == "practice"
+            prior_case = connection.execute(
+                select(challenge_attempts.c.id).where(
+                    challenge_attempts.c.user_id == user_id,
+                    challenge_attempts.c.case_id == row["case_id"],
+                    challenge_attempts.c.id != attempt_id,
+                ).limit(1)
+            ).first()
+            transfer_eligible = not assisted and prior_case is None
             evidence_ids = []
             scores = [
                 ("prediction", float(row["prediction"] == task.expected_conclusion)),
                 (
-                    "practice" if assisted else "transfer",
+                    "transfer" if transfer_eligible else "practice",
                     float(payload.conclusion == task.expected_conclusion),
                 ),
             ]
@@ -458,6 +466,7 @@ class ChallengeService:
                 "answer": submitted,
                 "answerDigest": digest(submitted),
                 "programScores": dict(scores),
+                "transferEligible": transfer_eligible,
                 "rubricVersion": task.rubric_version,
                 "explanationReview": "pending_human_review",
                 "evidenceIds": evidence_ids,

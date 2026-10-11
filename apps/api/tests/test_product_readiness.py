@@ -659,6 +659,39 @@ def test_new_answer_preserves_superseded_review_cancellation_history(engine):
         assert statuses == {"cancelled"}
 
 
+@pytest.mark.parametrize("previous_mode", ["practice", "assessment", "abandoned"])
+def test_seen_case_is_review_and_only_unseen_case_creates_transfer(engine, previous_mode):
+    owner, pack = owner_and_package(engine)
+    svc = ChallengeService(engine)
+    previous_id, _, _ = start(engine, owner, pack, case_id="MC-01-B",
+        mode="assessment" if previous_mode == "assessment" else "practice")
+    def finish(attempt_id):
+        ran = svc.run(owner, attempt_id)
+        return svc.submit(owner, attempt_id, SubmitChallenge(
+            conclusion="no", explanation="比较两侧完成帧的结构化证据。",
+            evidence_frame_ids=[ran["result"][side]["frames"][-1]["frameId"]
+                                for side in ("left", "right")],
+        ))
+    if previous_mode == "abandoned":
+        svc.abandon(owner, previous_id)
+    else:
+        finish(previous_id)
+    repeated_id, _, _ = start(engine, owner, pack, case_id="MC-01-B", mode="assessment")
+    repeated = finish(repeated_id)
+    assert repeated["submission"]["transferEligible"] is False
+    assert "transfer" not in repeated["submission"]["programScores"]
+    with engine.connect() as connection:
+        rows = connection.execute(select(learning_evidence).where(
+            learning_evidence.c.source_id == repeated_id
+        )).mappings().all()
+        assert {row["category"] for row in rows} == {"prediction", "practice"}
+        assert not any(row["assisted"] for row in rows)
+    unseen_id, _, _ = start(engine, owner, pack, case_id="MC-01-A", mode="assessment")
+    unseen = finish(unseen_id)
+    assert unseen["submission"]["transferEligible"] is True
+    assert unseen["submission"]["programScores"]["transfer"] == 1
+
+
 def test_deletion_is_atomic_retryable_and_invalidates_exports_without_deleting_other_user(engine):
     owner, pack = owner_and_package(engine)
     start(engine, owner, pack)

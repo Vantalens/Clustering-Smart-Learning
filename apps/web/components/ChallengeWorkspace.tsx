@@ -153,6 +153,8 @@ export function ChallengeWorkspace({ attemptId }: { attemptId?: string }) {
       {attempt.status === "completed" && <section className={styles.card} aria-label="核验结果">
         <h2>程序核验已保存</h2>
         <p>{Object.entries(attempt.submission?.programScores ?? {}).map(([key, value]) => `${key}: ${value}`).join(" · ")}</p>
+        {attempt.mode === "assessment" && attempt.submission?.transferEligible === false &&
+          <p>这道题已经尝试过。本次记录为无辅助复习，不计为新案例迁移。</p>}
         <p>文字解释待人工评分。规则区间是启发式估计，不能视为统计置信区间或教学有效性结论。</p>
         <Link href="/challenges">选择另一个任务进行无辅助迁移</Link>
       </section>}

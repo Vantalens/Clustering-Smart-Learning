@@ -13,7 +13,7 @@ export interface ChallengeAttempt {
   result: { left: ExperimentSnapshotExport; right: ExperimentSnapshotExport;
     programTruth?: unknown; checkerVersion: string } | null;
   submission: { programScores: Record<string, number>; evidenceIds: string[];
-    explanationReview: string; scoringScope: string } | null;
+    explanationReview: string; scoringScope: string; transferEligible?: boolean } | null;
 }
 
 export interface ActiveAssessment {
@@ -40,6 +40,7 @@ function checked(value: ChallengeAttempt): ChallengeAttempt {
   if (!isUuid(value.attemptId) || typeof value.predictionPrompt !== "string" || !Array.isArray(value.rubric) ||
     !["approved", "synthetic", "retired"].includes(value.contentStatus) ||
     !["predicted", "running", "completed", "abandoned"].includes(value.status) ||
+    (value.submission?.transferEligible !== undefined && typeof value.submission.transferEligible !== "boolean") ||
     (value.result !== null && (!isExperimentSnapshotExport(value.result.left) ||
       !isExperimentSnapshotExport(value.result.right)))) {
     throw new ApiError("INVALID_RESPONSE", "任务快照格式错误。", 200);

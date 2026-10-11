@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("Tutor visible-frame questions and persistent paired practice with server-enforced assessment", async ({ page }, testInfo) => {
   test.skip(process.env.PERSISTENCE_MODE !== "postgres" || process.env.CONTENT_SYNTHETIC_PREVIEW !== "1",
     "Requires an explicitly enabled local synthetic teaching release");
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   const email = `readiness-${Date.now()}@example.invalid`;
   await page.goto("/register");
   await page.getByLabel("邮箱", { exact: true }).fill(email);
@@ -84,6 +84,18 @@ test("Tutor visible-frame questions and persistent paired practice with server-e
   await page.getByRole("button", { name: "提交解释与证据" }).click();
   await expect(page.getByRole("region", { name: "核验结果" })).toContainText("transfer: 1");
   await page.screenshot({ path: testInfo.outputPath("challenge-complete.png"), fullPage: true });
+  await page.goto("/challenges");
+  await page.getByLabel("选择对照任务").selectOption("0");
+  await page.getByLabel("任务模式").selectOption("assessment");
+  await page.getByLabel("运行前的预测").selectOption("no");
+  await page.getByRole("button", { name: "保存预测并进入任务" }).click();
+  await page.getByRole("button", { name: "运行两侧实验" }).click();
+  await page.getByLabel("观察后的结论").selectOption("no");
+  await page.getByLabel("你的解释").fill("本题已在练习中完成，本次重新观察相同的完成帧。");
+  await page.getByRole("button", { name: "提交解释与证据" }).click();
+  const review = page.getByRole("region", { name: "核验结果" });
+  await expect(review).toContainText("practice: 1");
+  await expect(review).toContainText("本次记录为无辅助复习，不计为新案例迁移");
   await page.goto("/learn");
   await expect(page.getByText(/规则估计/).last()).toBeVisible();
 });

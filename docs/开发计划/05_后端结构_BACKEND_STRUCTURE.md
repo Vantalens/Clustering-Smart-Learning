@@ -1,6 +1,6 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台后端结构规范
 
-版本：v0.5.0
+版本：v0.5.1
 状态：待评审
 最后更新：2026-10-11
 适用年度：2027 年度四川大学大学生创新训练计划
@@ -128,10 +128,10 @@ Reviewer：尧望
 | API-036 | PUT /proactive-settings | 是 | `{"enabled":true}` | `{"enabled":true}` | Origin/CSRF；关闭时取消待处理候选，包括已送达但未响应的提示 |
 | API-037 | POST /sessions/{id}/interventions/{id}/respond | 是 | `{"response":"dismissed"}` | `{"status":"dismissed"}` | 本人响应；接受/忽略/关闭幂等，异种重复 409 |
 | API-038 | GET /challenges | 是 | — | 可见版本、问题与评分量规目录、本人 activeAssessment 最小标识 | 只显示摘要仍有效的 approved；显式本地合成账号例外；未完成测评可恢复/放弃 |
-| API-039 | POST /challenges/attempts | 是 | sessionId、releaseId、caseId、mode、prediction | 不可变原预测与 attemptId | Origin/CSRF、Idempotency-Key；测评开始取消未完成 Tutor 回合 |
+| API-039 | POST /challenges/attempts | 是 | sessionId、releaseId、caseId、mode、prediction | 不可变原预测与 attemptId | Origin/CSRF、Idempotency-Key；测评开始取消未完成 Tutor 回合及主动提示 |
 | API-040 | GET /challenges/attempts/{id} | 是 | — | 原题、量规、双侧快照、答案与核验状态 | 仅本人；未完成测评隐藏程序真值 |
 | API-041 | POST /challenges/attempts/{id}/run | 是 | — | 两个实验版本与帧、核验器版本 | attempt 状态锁实现可重试幂等；内容撤回阻断写入 |
-| API-042 | POST /challenges/attempts/{id}/submit | 是 | conclusion、explanation、evidenceFrameIds | 结构化核验与待人工解释评分 | 仅引用两侧实际完成帧；重复同答案幂等，改写返回 409 |
+| API-042 | POST /challenges/attempts/{id}/submit | 是 | conclusion、explanation、evidenceFrameIds | 结构化核验、transferEligible 与待人工解释评分 | 仅本人未尝试过的案例计 transfer；熟悉案例计 practice；仅引用两侧实际完成帧；重复同答案幂等，改写返回 409 |
 | API-043 | POST /challenges/attempts/{id}/abandon | 是 | — | abandoned 状态 | 可重试；解除该测评的账号 Tutor 禁用 |
 
 API-030/032 保留为既有规划编号，不复用；当前学生对照与迁移路径通过 API-038～043 实现。内容导入/撤回、共享预算和合成删除只由受控 CLI 或内部服务处理；其版本、人工门禁和回滚约束见 [GAP 实施契约](./27_GAP-008_015_IMPLEMENTATION.md)。
@@ -187,6 +187,7 @@ API-030/032 保留为既有规划编号，不复用；当前学生对照与迁�
 ## 8. 变更记录
 
 - v0.5.0（2026-10-11）：补录 API-038～043、不可变预测/解释与实际帧评分、服务端测评 Tutor 禁用及内容撤回边界；实现与本地证据尚未作为固定 main 候选发布。
+- v0.5.1（2026-10-11）：补录账号主动提示测评锁与 transferEligible；同题无辅助复习不计新案例迁移，保留独立验收边界。
 - v0.4.0（2026-10-08）：移除千帆实现边界，改以 ADR-015 约束 DeepSeek 服务端适配和默认 Stub。
 - v0.3.0（2026-10-04）：同步 API-005/006 的只读响应、ADR-012 及 PR #13 已合入的实现边界。
 - v0.2.0（2026-09-12）：增加六类算法模块及诊断、对照、迁移实体。
