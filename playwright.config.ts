@@ -11,7 +11,7 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: siteURL,
-    channel: "msedge",
+    channel: process.env.E2E_BROWSER_CHANNEL ?? "msedge",
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
     locale: "zh-CN",

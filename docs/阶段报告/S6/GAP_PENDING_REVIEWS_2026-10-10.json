@@ -1,0 +1,64 @@
+{
+  "education": {
+    "status": "pending",
+    "reviewer": "",
+    "date": "",
+    "sourceCommit": ""
+  },
+  "research_governance": {
+    "status": "pending",
+    "reviewer": "",
+    "date": "",
+    "sourceCommit": ""
+  },
+  "REV-001": {
+    "status": "pending",
+    "reviewer": "",
+    "date": "",
+    "sourceCommit": ""
+  },
+  "REV-002": {
+    "status": "pending",
+    "reviewer": "",
+    "date": "",
+    "sourceCommit": ""
+  },
+  "non_author_reproduction": {
+    "status": "pending",
+    "reviewer": "",
+    "date": "",
+    "sourceCommit": "",
+    "runs": 0,
+    "maxMinutes": null
+  },
+  "full_e2e": {
+    "status": "pending",
+    "reviewer": "",
+    "date": "",
+    "sourceCommit": ""
+  },
+  "candidate_p95": {
+    "status": "pending",
+    "reviewer": "",
+    "date": "",
+    "sourceCommit": ""
+  },
+  "candidate_restore": {
+    "status": "pending",
+    "reviewer": "",
+    "date": "",
+    "sourceCommit": ""
+  },
+  "observability": {
+    "status": "pending",
+    "reviewer": "",
+    "date": "",
+    "sourceCommit": ""
+  },
+  "security_review": {
+    "status": "pending",
+    "reviewer": "",
+    "date": "",
+    "sourceCommit": ""
+  }
+}

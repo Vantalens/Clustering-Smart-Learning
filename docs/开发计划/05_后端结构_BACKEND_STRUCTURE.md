@@ -1,7 +1,8 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台后端结构规范
 
-版本：v0.8.0
+版本：v0.9.0
 状态：待评审
+最后更新：2026-10-11
 适用年度：2027 年度四川大学大学生创新训练计划
 Owner：李子正
 Reviewer：尧望
@@ -129,6 +130,15 @@ Reviewer：尧望
 | API-038 | GET /learning-tasks/{taskId} | 是 | — | 固定任务版本、预测与解释选项 | 当前仅 `kmeans-assignment-pilot/program-v1`，状态为程序核验而非教师审核 |
 | API-039 | POST /learning-tasks/{taskId}/attempts | 是 | `Idempotency-Key`；sessionId、prediction | attempt、实验 ID/版本、第一次分配 frameId 与程序结果 | 本人会话；服务端固定数据、中心和种子并运行至完成；重试不重复实验 |
 | API-040 | POST /learning-attempts/{attemptId}/complete | 是 | explanation | 两类分数、证据 ID、掌握区间与复习项 | 本人尝试；解释完成后不可改写；证据与掌握投影同事务提交 |
+| API-044 | GET /challenges | 是 | — | 可见版本、问题与评分量规目录、本人 activeAssessment 最小标识 | 只显示摘要仍有效的 approved；显式本地合成账号例外；未完成测评可恢复/放弃 |
+| API-045 | POST /challenges/attempts | 是 | sessionId、releaseId、caseId、mode、prediction | 不可变原预测与 attemptId | Origin/CSRF、Idempotency-Key；测评开始取消未完成 Tutor 回合及主动提示 |
+| API-046 | GET /challenges/attempts/{id} | 是 | — | 原题、量规、双侧快照、答案与核验状态 | 仅本人；未完成测评隐藏程序真值 |
+| API-047 | POST /challenges/attempts/{id}/run | 是 | — | 两个实验版本与帧、核验器版本 | attempt 状态锁实现可重试幂等；内容撤回阻断写入 |
+| API-048 | POST /challenges/attempts/{id}/submit | 是 | conclusion、explanation、evidenceFrameIds | 结构化核验、transferEligible 与待人工解释评分 | 仅本人未尝试过的案例计 transfer；熟悉案例计 practice；仅引用两侧实际完成帧；重复同答案幂等，改写返回 409 |
+| API-049 | POST /challenges/attempts/{id}/abandon | 是 | — | abandoned 状态 | 可重试；解除该测评的账号 Tutor 禁用 |
+
+API-030/032 保留为既有规划编号，不复用；当前学生对照与迁移路径通过 API-044～049 实现。PR #33 已发布的 API-038～040 保持原含义；本 PR 合并前草稿的 038～043 映射为 044～049，历史证据不改写，HTTP 路径不变。内容导入/撤回、共享预算和合成删除只由受控 CLI 或内部服务处理；其版本、人工门禁和回滚约束见 [GAP 实施契约](./27_GAP-008_015_IMPLEMENTATION.md)。
+
 ### 4.3 稳定错误码
 
 | HTTP | Code | 场景 |
@@ -181,6 +191,9 @@ Reviewer：尧望
 
 ## 8. 变更记录
 
+- v0.9.0（2026-10-11）：同步已合入的 PR #33，保留 API-038～040，新增双侧挑战编号为 API-044～049；保持主线 0007 迁移不变，产品准备度表接续为 0008，历史草稿与证据编号不改写。
+- v0.5.1（2026-10-11）：补录账号主动提示测评锁与 transferEligible；同题无辅助复习不计新案例迁移，保留独立验收边界。
+- v0.5.0（2026-10-11）：补录 API-038～043、不可变预测/解释与实际帧评分、服务端测评 Tutor 禁用及内容撤回边界；实现与本地证据尚未作为固定 main 候选发布。
 - v0.8.0（2026-10-11）：实验与数据库阻塞路径改用同步路由线程池调度；教学动作增加完整实验/版本/帧锚点及旧事件读取兼容。
 - v0.7.0（2026-10-10）：新增 API-038～040 与 `0007` 尝试表，贯通程序核验预测、固定实验、解释、证据、掌握投影、复习和再测。
 - v0.6.0（2026-10-10）：Tutor 检索节点改由冻结实验算法的六算法映射决定；缺少审核内容时不跨算法回退。

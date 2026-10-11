@@ -150,6 +150,11 @@ def _frame_digest(frame: dict[str, object], algorithm: str) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def frame_digest(algorithm: str, frame: dict[str, object]) -> str:
+    """Public read-only verifier for a persisted algorithm frame payload."""
+    return _frame_digest(frame, algorithm)
+
+
 def _configuration_digest(arm: CaseArm) -> str:
     canonical = json.dumps(asdict(arm.configuration), sort_keys=True, allow_nan=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()

@@ -8,7 +8,7 @@
 - 当前基线：`main` 为 `f09bf26`，已合入进度与分工 [PR #26](https://github.com/Vantalens/Clustering-Smart-Learning/pull/26)；[合并后七项 CI](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/37741490707) 成功。完整需求验收与独立签署仍开放；当前分工和证据见[项目进度](docs/开发计划/progress.md)。
 - 内存模式仅用于隔离测试与本地演示。候选模式要求 PostgreSQL、迁移版本、账号鉴权和 HTTPS 站点来源；当前没有 PostgreSQL 候选验收记录。
 - AI Tutor 默认使用确定性 Stub；外部提供方方向已改为 DeepSeek，真实账号、隐私与教学审核前保持关闭。50 条合成 Harness 已自动通过，人工教育审核尚未完成。
-- `TUTOR_PROVIDER=deepseek` 仅允许在 `APP_ENV=local`、`DEEPSEEK_SYNTHETIC_ONLY=1`、服务端密钥与明确的 `DEEPSEEK_TEST_USER_IDS` 白名单齐备时用于 `.invalid` 测试账号；单进程调用次数由 `DEEPSEEK_TEST_CALL_LIMIT` 限制，其余账号仍用 Stub。操作方须确认测试问题确为合成内容；当前不向真实学习者发送问题，详见[ADR-015](docs/开发计划/25_架构决策_ADR-015_DeepSeek提供方.md)。
+- `TUTOR_PROVIDER=deepseek` 仅允许在 `APP_ENV=local`、`DEEPSEEK_SYNTHETIC_ONLY=1`、服务端密钥与明确的 `DEEPSEEK_TEST_USER_IDS` 白名单齐备时用于 `.invalid` 测试账号；`DEEPSEEK_TEST_CALL_LIMIT`（默认 1，最多 20）和 `DEEPSEEK_MONTHLY_TOKEN_LIMIT`（默认调用上限 × 17,408）约束数据库月度共享预留，重启和停止不会清空账本，其余账号仍用 Stub。操作方须确认测试问题确为合成内容；当前未执行真实供应商调用，详见[ADR-015](docs/开发计划/25_架构决策_ADR-015_DeepSeek提供方.md)和[GAP 实施契约](docs/开发计划/27_GAP-008_015_IMPLEMENTATION.md)。
 - 行为观察 Worker 默认由 `OBSERVER_ENABLED=false` 禁用；只有显式开启、持久化模式和用户本人开启提示后才可能生成候选。
 
 ## 目录
@@ -57,7 +57,28 @@ uv run python -m workers.observer.main
 
 实验 API 位于 `/api/v1/experiments/initialize`、`/step`、`/run` 和 `/{experimentId}/reset`；内存模式在 API 进程重启后丢失状态。六类算法与专用帧的当前本地实现见[阶段报告](docs/阶段报告/S5/LOCAL_INTEGRATION_2026-10-03.md)。
 
-候选环境的 Web 必须在构建时设置 `NEXT_PUBLIC_API_BASE_URL` 为 `PUBLIC_SITE_URL` 的 HTTPS 源地址，并在该源地址的 `/api/v1` 配置经过审核的同源代理。API 与 Web 若使用不同主机，当前主机 Cookie 的 CSRF 读取方式无法正常执行写请求。仓库的 `infra/compose.yaml` 仍是内存演示配置，不是候选部署配置。
+候选环境使用 `infra/candidate/compose.yaml` 的 PostgreSQL、迁移、Web/API 与 HTTPS 同源代理。Web 镜像构建时传入 `NEXT_PUBLIC_API_BASE_URL` 为空和 `API_PROXY_TARGET=http://api:8000`，把同源 `/api/v1` 代理写入路由清单；启动时改变环境变量不能改写已构建的代理目标。对外 `PUBLIC_SITE_URL` 为同一 HTTPS 来源。API 与 Web 若使用不同主机，主机 Cookie 的 CSRF 读取方式无法正常执行写请求。`infra/compose.yaml` 保留为内存演示配置。当前候选编排已完成本机合成验证，正式候选、固定 main SHA、独立签署和容量恢复仍待验收。
+
+### 本地使用 AI Tutor
+
+账号、学习记录和 Tutor 可用路径使用独立的合成 PostgreSQL，默认提供当前实验帧事实的 Stub 回答。先运行 Docker Desktop，再在项目根目录准备本任务专用库：
+
+```powershell
+uv run python -m scripts.local_tutor prepare
+```
+
+分别打开两个终端运行：
+
+```powershell
+uv run python -m scripts.local_tutor api
+uv run python -m scripts.local_tutor web
+```
+
+若 API 端口 8000 被 Windows 保留，可在私有 `.report_work/local-tutor/runtime.json` 中设置 `LOCAL_API_PORT`，例如 `"18000"`，然后重启 API 和 Web。启动器仍仅监听回环地址，并同步本地 Web 代理。
+
+Web 启动器要求 Node 26.4.0；可在忽略目录 `.report_work/local-tutor/runtime.json` 的 `NODE_EXECUTABLE` 字段指向已安装的对应版本，不改系统 PATH。访问 [学习页](http://127.0.0.1:3000/learn)，注册或登录，点击“开始新实验”，待会话恢复后初始化，再在右侧 AI Tutor 提问，例如“当前阶段是什么？”或“当前 SSE 是多少？”。Tutor 回答锚定当前可见帧，切换时间轴或实验后旧动作会被拒绝。待审核资料不作为 approved 知识片段。
+
+`/challenges` 提供预测、双侧实验、解释与帧引用、程序核验和无辅助测评。合成任务只对显式本地开关下的 `.invalid` 测试账号显示；教师审核后才可受控导入真实内容。提交解释保留人工评分状态。交付边界、证据与审核入口见 [GAP-008～015 交付记录](docs/阶段报告/S6/GAP_008_015_DELIVERY_2026-10-11.md)。
 
 ## 检查与测试
 

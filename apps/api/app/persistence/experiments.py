@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TypeVar
 from uuid import UUID, uuid4
 
-from sqlalchemy import Engine, and_, insert, select, update
+from sqlalchemy import Engine, and_, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
 from ..algorithm import KMeansDomainError, KMeansEngine
@@ -102,7 +102,14 @@ class PersistentExperimentStore:
         operation: str,
         request,
         response,
+        *,
+        metadata: dict | None = None,
     ) -> None:
+        stored_response = response.model_dump(mode="json", by_alias=True)
+        if metadata:
+            # Step/run/reset responses carry frames only; persist the version's frozen
+            # configuration and dataset so historical Tutor anchors stay verifiable.
+            stored_response = {**stored_response, **metadata}
         connection.execute(
             insert(experiment_commands).values(
                 id=uuid4(),
@@ -110,7 +117,7 @@ class PersistentExperimentStore:
                 version=version,
                 operation=operation,
                 request=request.model_dump(mode="json", by_alias=True),
-                response=response.model_dump(mode="json", by_alias=True),
+                response=stored_response,
             )
         )
 
@@ -228,8 +235,15 @@ class PersistentExperimentStore:
             raise ExperimentServiceError("STATE_CORRUPT", "实验算法类型无效。", 500)
         configuration = configuration_type.model_validate(row["configuration"])
         engine = _engine(dataset, configuration, row["random_seed"])
+        # Replay needs the committed frame count, not each historical frame's full JSON payload.
+        # Project the array length in the database to keep long histories off the wire.
+        frame_count = (
+            func.jsonb_array_length(experiment_commands.c.response["frames"])
+            if connection.dialect.name == "postgresql"
+            else func.json_array_length(experiment_commands.c.response, "$.frames")
+        )
         commands = connection.execute(
-            select(experiment_commands.c.operation, experiment_commands.c.response)
+            select(experiment_commands.c.operation, frame_count.label("frame_count"))
             .where(experiment_commands.c.experiment_id == row["id"])
             .order_by(experiment_commands.c.version)
         )
@@ -243,7 +257,9 @@ class PersistentExperimentStore:
             elif command.operation == "step":
                 engine.step()
             elif command.operation == "run":
-                for _ in command.response["frames"]:
+                if not isinstance(command.frame_count, int) or command.frame_count < 1:
+                    raise ExperimentServiceError("STATE_CORRUPT", "运行命令帧计数无效。", 500)
+                for _ in range(command.frame_count):
                     engine.step()
             else:
                 raise ExperimentServiceError("STATE_CORRUPT", "实验命令类型无效。", 500)
@@ -315,6 +331,10 @@ class PersistentExperimentStore:
                         )
                         if max_frames is None and row["algorithm"] != "kmeans":
                             max_frames = 100
+                        if row["algorithm"] != "kmeans":
+                            # maxFrames is an upper bound. Bound total point/frame work as well,
+                            # so large datasets can continue in responsive versioned batches.
+                            max_frames = min(max_frames, max(1, 16_000 // len(dataset.points)))
                         if max_frames is None:
                             payloads = engine.run_until_terminal()
                         else:
@@ -373,10 +393,28 @@ class PersistentExperimentStore:
                     .where(experiments.c.id == request.experiment_id)
                     .values(current_version=version)
                 )
-                for frame_order, frame in enumerate(frames):
-                    self._save_frame(connection, request.experiment_id, version, frame_order, frame)
+                # One transactional batch preserves frame order, uniqueness and rollback while
+                # avoiding a network round trip for every frame in bounded run commands.
+                connection.execute(insert(experiment_frames), [
+                    {"id": frame.frame_id, "experiment_id": request.experiment_id,
+                     "experiment_version": version, "frame_order": frame_order,
+                     "step_index": frame.step_index,
+                     "frame": frame.model_dump(mode="json", by_alias=True)}
+                    for frame_order, frame in enumerate(frames)
+                ])
                 self._save_command(
-                    connection, request.experiment_id, version, operation, request, response
+                    connection,
+                    request.experiment_id,
+                    version,
+                    operation,
+                    request,
+                    response,
+                    metadata={
+                        "configuration": configuration.model_dump(
+                            mode="json", by_alias=True, exclude_none=True
+                        ),
+                        "dataset": dataset.model_dump(mode="json", by_alias=True),
+                    },
                 )
                 self._save_idempotency(connection, user_id, key, digest, response)
                 return response_type.model_validate(response)

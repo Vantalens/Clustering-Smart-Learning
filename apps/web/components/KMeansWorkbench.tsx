@@ -111,10 +111,6 @@ export function KMeansWorkbench({
   } | null>(null);
   useEffect(() => { lastParameterEvent.current = {}; }, [snapshot?.experimentId]);
   useEffect(() => {
-    onActivityChange(playing || busy);
-    return () => onActivityChange(false);
-  }, [playing, busy, onActivityChange]);
-  useEffect(() => {
     registerActionHandler((action) => {
       const payload = action.action;
       const visibleFrame = mode === "history" ? snapshot?.frames[frameIndex] : undefined;
@@ -283,15 +279,24 @@ export function KMeansWorkbench({
   const assignedCenter = new Map(assignments.map((item) => [item.pointId, item.selectedCenterId]));
   const canAdvance = snapshot && mode === "history" && frame?.phase !== "converged";
   const playbackAvailable = snapshot && snapshot.frames.length > 1 && mode === "history";
-  const playbackActive = playing && !!snapshot && frameIndex < snapshot.frames.length - 1;
+  const playbackActive = playing && mode === "history" && !!snapshot && frameIndex < snapshot.frames.length - 1;
   const newPointValid = Number.isFinite(newPointX) && Number.isFinite(newPointY) &&
     newPointX >= 0 && newPointX <= 100 && newPointY >= 0 && newPointY <= 100;
 
   useEffect(() => {
+    onActivityChange(playbackActive || busy);
+    return () => onActivityChange(false);
+  }, [playbackActive, busy, onActivityChange]);
+
+  useEffect(() => {
     if (!playbackActive) return;
-    const timer = window.setTimeout(() => setFrameIndex((index) => index + 1), 600);
+    const nextIndex = frameIndex + 1;
+    const timer = window.setTimeout(() => {
+      setFrameIndex(nextIndex);
+      if (nextIndex >= (snapshot?.frames.length ?? 0) - 1) setPlaying(false);
+    }, 600);
     return () => window.clearTimeout(timer);
-  }, [playbackActive, frameIndex]);
+  }, [playbackActive, frameIndex, snapshot?.frames.length]);
 
   function canvasPoint(event: PointerEvent<SVGSVGElement>): { x: number; y: number } | null {
     const svg = svgRef.current;
@@ -370,7 +375,7 @@ export function KMeansWorkbench({
           visible: !document.hidden,
           focusedPanel: "workbench",
           selectedObjectIds: selectedPointId ? [selectedPointId] : [],
-          animationState: playing ? "playing" : "idle",
+          animationState: playbackActive ? "playing" : "idle",
           typing: false,
         },
         source: "student",
@@ -390,7 +395,7 @@ export function KMeansWorkbench({
         viewState: {
           route: `/lab/${sessionId}`, visible: !document.hidden, focusedPanel,
           selectedObjectIds: selectedPointId ? [selectedPointId] : [],
-          animationState: playing ? "playing" : "idle", typing: false,
+          animationState: playbackActive ? "playing" : "idle", typing: false,
         },
         source: "student",
       });
@@ -578,7 +583,8 @@ export function KMeansWorkbench({
           </div>)}
         </>}
         <div className="lab-button-row">
-          <button type="button" onClick={() => void initialize()} disabled={busy || mode !== "draft"}>
+          <button type="button" onClick={() => void initialize()}
+            disabled={busy || restoring || mode !== "draft" || (isUuid(sessionId) && !ownerId)}>
             初始化新实验
           </button>
           <button type="button" onClick={editDraft} disabled={busy || mode === "draft"}>

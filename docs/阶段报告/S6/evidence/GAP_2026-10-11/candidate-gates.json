@@ -1,0 +1,17 @@
+{
+  "eligible": false,
+  "blockers": [
+    "uncommitted working tree; no fixed main candidate",
+    "candidate must be based on main",
+    "missing independent record: education",
+    "missing independent record: research_governance",
+    "missing independent record: REV-001",
+    "missing independent record: REV-002",
+    "missing independent record: non_author_reproduction",
+    "missing fixed-candidate evidence: full_e2e",
+    "missing fixed-candidate evidence: candidate_p95",
+    "missing fixed-candidate evidence: candidate_restore",
+    "missing fixed-candidate evidence: observability",
+    "missing fixed-candidate evidence: security_review"
+  ]
+}

@@ -1,0 +1,81 @@
+name: clustering-candidate
+services:
+  db:
+    image: postgres:17.11-bookworm@sha256:3645570cccdfa447589da9f57dd740faa29b30938e861289a5574b6ca6b03826
+    environment:
+      POSTGRES_USER: clustering
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Supply a candidate-only password}
+      POSTGRES_DB: clustering_candidate
+    volumes:
+      - candidate-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U clustering -d clustering_candidate"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+  migrate:
+    image: ${API_IMAGE:?Use a fixed SHA API build}
+    command: [uv, run, --no-dev, alembic, upgrade, head]
+    environment:
+      DATABASE_URL: postgresql+psycopg://clustering:${DB_PASSWORD}@db:5432/clustering_candidate
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [internal]
+  api:
+    image: ${API_IMAGE:?Use a fixed SHA API build}
+    command: [uv, run, --no-dev, uvicorn, app.main:app, --app-dir, apps/api, --host, 0.0.0.0,
+              --port, "8000", --proxy-headers, --forwarded-allow-ips, "172.30.90.10"]
+    environment:
+      APP_ENV: rc
+      PERSISTENCE_MODE: postgres
+      TUTOR_PROVIDER: stub
+      DATABASE_URL: postgresql+psycopg://clustering:${DB_PASSWORD}@db:5432/clustering_candidate
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:?Use the exact HTTPS origin}
+      OPERATIONS_TOKEN: ${OPERATIONS_TOKEN:?Supply a private operations token}
+      CONTENT_SYNTHETIC_PREVIEW: "0"
+      RESEARCH_SYNTHETIC_CONSENT: "0"
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, uv, run, --no-dev, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready',timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks: [internal]
+  web:
+    image: ${WEB_IMAGE:?Build with NEXT_PUBLIC_API_BASE_URL empty and API_PROXY_TARGET http://api:8000}
+    depends_on:
+      api: {condition: service_healthy}
+    networks: [internal]
+  proxy:
+    image: ${NGINX_IMAGE:?Supply a verified Nginx image digest}
+    ports:
+      - "127.0.0.1:${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${TLS_CERT_FILE:?Supply certificate path}:/run/tls/site.crt:ro
+      - ${TLS_KEY_FILE:?Supply private key path}:/run/tls/site.key:ro
+    depends_on: [api, web]
+    networks:
+      internal: {ipv4_address: 172.30.90.10}
+      ingress: {}
+  observer:
+    image: ${API_IMAGE:?Use the same fixed SHA API build}
+    profiles: [observer]
+    command: [sh, -c, "while true; do uv run --no-dev python -m workers.observer.main || exit 1; sleep 5; done"]
+    environment:
+      OBSERVER_ENABLED: "true"
+      PERSISTENCE_MODE: postgres
+      DATABASE_URL: postgresql+psycopg://clustering:${DB_PASSWORD}@db:5432/clustering_candidate
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    networks: [internal]
+networks:
+  ingress: {}
+  internal:
+    internal: true
+    ipam:
+      config: [{subnet: 172.30.90.0/24}]
+volumes:
+  candidate-data:

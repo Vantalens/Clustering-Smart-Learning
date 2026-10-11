@@ -15,6 +15,7 @@ import {
   teachingActionMatchesFrame, type TutorFrameContext,
 } from "@/lib/tutor";
 import styles from "./tutor.module.css";
+import Link from "next/link";
 
 interface PendingTurn { id: string; sequence: number }
 interface PendingCreation {
@@ -289,7 +290,9 @@ export function TutorPanel({ sessionId, activityBlocked, frameContext, onActionC
     setError(null);
     try {
       let creation = pendingCreation.current;
-      if (!creation || creation.question !== question || creation.conversationId !== conversationId) {
+      if (!creation || creation.question !== question || creation.conversationId !== conversationId ||
+          creation.experimentId !== frameContext?.experimentId || creation.frameId !== frameContext?.frameId ||
+          creation.experimentVersion !== frameContext?.experimentVersion) {
         if (!frameContext) throw new Error("请先初始化实验并选择一个已确认帧，再向 Tutor 提问。");
         creation = {
           question, conversationId,
@@ -351,19 +354,17 @@ export function TutorPanel({ sessionId, activityBlocked, frameContext, onActionC
   }
 
   async function decide(card: ActionCard, confirm: boolean) {
-    if (!teachingActionMatchesFrame(card.action, frameContextRef.current)) {
-      setActions((current) => current.map((item) => item.action.actionId === card.action.actionId
-        ? { ...item, status: "rejected" } : item));
-      setError("教学动作所属实验或帧已不在当前视图，未执行该动作。");
-      return;
-    }
+    setError(null);
     try {
       if (confirm) {
+        if (activityBlocked || !teachingActionMatchesFrame(card.action, frameContextRef.current)) {
+          throw new Error("这条建议来自另一实验、帧或未提交草稿，请返回原画布或重新提问。");
+        }
         const checked = await confirmTeachingAction(card.action.actionId, card.action.experimentVersion);
         if (!teachingActionMatchesFrame(checked, frameContextRef.current)) {
           setActions((current) => current.map((item) => item.action.actionId === card.action.actionId
-            ? { ...item, status: "rejected" } : item));
-          setError("确认期间当前实验或帧已变化，动作未应用到画布。");
+            ? { ...item, status: "confirmed" } : item));
+          setError("确认期间当前实验或帧已变化，建议已记录但未应用到画布。");
           return;
         }
         onActionConfirmed(checked);
@@ -375,10 +376,14 @@ export function TutorPanel({ sessionId, activityBlocked, frameContext, onActionC
 
   if (!isUuid(sessionId)) return <aside className={styles.panel} aria-label="AI Tutor">
     <h2>AI Tutor</h2><p>登录并创建学习会话后，可以就当前实验帧提问。</p>
+    <Link href="/learn">进入学习空间并启用 Tutor</Link>
   </aside>;
 
   return <aside className={styles.panel} aria-label="AI Tutor">
     <div className={styles.heading}><div><small>证据锚定 · Stub</small><h2>AI Tutor</h2></div><span>本地合成演示</span></div>
+    <p className={styles.note}>{frameContext ?
+      `实验版本 ${frameContext.experimentVersion} · 回答依据当前可见帧` :
+      "初始化左侧实验后即可提问。当前未导入真实审核资料，回答限于可核验帧事实。"}</p>
     <p className={styles.note}>回答只引用当前实验帧和已审核内容；教学效果尚未验证。</p>
     <div className={styles.proactiveSetting}>
       <label htmlFor="proactive-enabled">

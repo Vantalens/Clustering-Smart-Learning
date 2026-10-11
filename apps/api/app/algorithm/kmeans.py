@@ -89,7 +89,11 @@ class KMeansEngine:
         self.random_seed = random_seed
         self._rng = np.random.Generator(np.random.PCG64(random_seed))
         self._values = np.asarray([(point.x, point.y) for point in self.points], dtype=np.float64)
-        self._squared_distances(self._values, self._values)
+        # If |coordinate| <= 1e150, every 2D squared distance is <= 8e300,
+        # safely below float64 max. Avoid an unused O(n²) matrix on normal datasets.
+        # Extreme inputs retain the exact scalar overflow checks and error semantics.
+        if np.max(np.abs(self._values)) > 1e150:
+            self._squared_distances(self._values, self._values)
         if configuration.initial_centers is not None:
             self._squared_distances(
                 self._values,

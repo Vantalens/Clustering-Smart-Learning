@@ -24,7 +24,14 @@ jobs:
           version: "0.11.29"
       - run: uv sync --locked
       - run: uv run ruff check apps/api scripts workers
-      - run: uv run pytest --cov=apps/api/app --cov-report=term-missing --cov-fail-under=80
+      - run: uv run pytest --cov=apps/api/app --cov=workers --cov-report=term-missing --cov-report=json:clustering_outputs/gap-readiness/coverage.json --junitxml=clustering_outputs/gap-readiness/api.xml --cov-fail-under=80
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: api-worker-readiness
+          path: clustering_outputs/gap-readiness/
+          retention-days: 90
+          if-no-files-found: ignore
       - run: uv run --with pip-audit==2.9.0 pip-audit --strict --cache-dir .pip-audit-cache
       - run: uv sync --locked --group algorithm
       - run: uv run python clustering_algorithms.py --demo
@@ -89,7 +96,7 @@ jobs:
         with:
           name: postgres-recovery-drill
           path: clustering_outputs/recovery/drill.json
-          retention-days: 14
+          retention-days: 90
           if-no-files-found: ignore
 
   web:
@@ -139,7 +146,7 @@ jobs:
           path: |
             playwright-report/
             test-results/
-          retention-days: 14
+          retention-days: 90
           if-no-files-found: ignore
 
   e2e-postgres:
@@ -167,6 +174,7 @@ jobs:
       PUBLIC_SITE_URL: http://127.0.0.1:3000
       NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:8000
       E2E_SITE_URL: http://127.0.0.1:3000
+      CONTENT_SYNTHETIC_PREVIEW: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -182,8 +190,9 @@ jobs:
       - run: uv sync --locked
       - run: pnpm install --frozen-lockfile
       - run: uv run alembic upgrade head
+      - run: uv run python -m scripts.teaching_content --install-synthetic-fixture --synthetic-fixture --actor ci-synthetic-fixture
       - run: microsoft-edge --version
-      - run: pnpm exec playwright test tests/e2e/persistent.spec.ts
+      - run: pnpm exec playwright test tests/e2e/persistent.spec.ts tests/e2e/product-readiness.spec.ts
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -191,7 +200,7 @@ jobs:
           path: |
             playwright-report/
             test-results/
-          retention-days: 14
+          retention-days: 90
           if-no-files-found: ignore
 
   secret-scan:

@@ -86,7 +86,7 @@ export function isTeachingAction(value: unknown): value is TeachingAction {
       "frameId",
       "executionMode",
       "action",
-    ]) ||
+    ], ["schemaVersion", "actionId", "experimentVersion", "executionMode", "action"]) ||
     value.schemaVersion !== SCHEMA_VERSION ||
     !isUuid(value.actionId) ||
     !isUuid(value.experimentId) ||

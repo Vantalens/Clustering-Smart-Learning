@@ -1,0 +1,12 @@
+Failed to find real location of D:\Software\Dev\Python\Anaconda3\python.exe
+.............................................                            [100%]
+============================== warnings summary ===============================
+apps/api/tests/test_product_readiness.py::test_new_migration_roundtrip_and_data_bearing_rollback_guard
+apps/api/tests/test_product_readiness.py::test_new_migration_roundtrip_and_data_bearing_rollback_guard
+apps/api/tests/test_product_readiness.py::test_new_migration_roundtrip_and_data_bearing_rollback_guard
+apps/api/tests/test_product_readiness.py::test_new_migration_roundtrip_and_data_bearing_rollback_guard
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\alembic\config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+45 passed, 4 warnings in 8.95s

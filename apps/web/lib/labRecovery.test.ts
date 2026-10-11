@@ -53,8 +53,8 @@ describe("algorithm lab recovery policy", () => {
       configuration: { k: 2, nNeighbors: 1, sigma: 4.75, maxIterations: 37 },
       seed: 2468,
     });
-    expect(draft?.points).not.toBe(snapshot.dataset.points);
-    expect(draft?.configuration).not.toBe(snapshot.configuration);
+    expect(Object.is(draft?.points, snapshot.dataset.points)).toBe(false);
+    expect(Object.is(draft?.configuration, snapshot.configuration)).toBe(false);
   });
 
   it("restores the latest server algorithm when it is available", () => {

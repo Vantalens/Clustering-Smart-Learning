@@ -1,0 +1,18 @@
+.shell { max-width: 1160px; margin: 0 auto; padding: 32px 24px; color: #172033; }
+.shell h1 { font-size: 2rem; margin: 24px 0 12px; }
+.shell p { line-height: 1.7; }
+.card, .side { background: #fff; border: 1px solid #dbe3ee; border-radius: 16px; padding: 24px; margin: 20px 0; }
+.shell label { display: grid; gap: 8px; margin: 16px 0; font-weight: 600; }
+.shell select, .shell textarea { padding: 12px; border: 1px solid #a9b9cf; border-radius: 8px; font: inherit; color: #172033; background: white; }
+.shell button { padding: 12px 18px; border: 0; border-radius: 9px; background: #1d4ed8; color: white; font: inherit; cursor: pointer; }
+.shell button:disabled { opacity: .6; cursor: default; }
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.side { min-width: 0; }
+.side svg { width: 100%; background: #f6f8fc; border-radius: 8px; }
+.side text { font-size: 9px; }
+.side dl div { display: flex; gap: 12px; }
+.side pre { max-height: 260px; overflow: auto; font-size: 12px; }
+.side small { display: block; overflow-wrap: anywhere; margin-top: 12px; }
+.notice { background: #fff6dc; color: #785415; padding: 12px; border-radius: 8px; }
+.error { color: #b91c1c; background: #fef2f2; padding: 12px; border-radius: 8px; }
+@media (max-width: 720px) { .sides { grid-template-columns: 1fr; } .shell { padding: 20px 16px; } }

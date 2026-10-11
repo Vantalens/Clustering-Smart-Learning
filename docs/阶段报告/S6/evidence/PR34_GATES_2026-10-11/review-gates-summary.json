@@ -1,0 +1,63 @@
+{
+  "recordedAtUtc": "2026-10-11T04:26:30.357524+00:00",
+  "codeHead": "36fe7551234f7253126d36b3c41c2ed26ea84e70",
+  "workingTreeDirty": true,
+  "scope": "Local synthetic and isolated disposable PostgreSQL evidence; fixed PR CI is separate",
+  "sourceFileSha256": [
+    {
+      "file": "scripts/evidence_bundle.py",
+      "sha256": "33184eefd13ecdccdce481c6db6b88d1b0f89917533c6dc27f10721acddbf691"
+    },
+    {
+      "file": "apps/api/app/challenges/service.py",
+      "sha256": "0deb6d3208abb7d4358f880e9c4338a6abe70729a96b7f17e6d8967229056314"
+    },
+    {
+      "file": "apps/api/tests/test_evidence_tools.py",
+      "sha256": "609124745874e4cc7da26bdeb900eed25922ed6c7b28640ad0d72a3badc47b93"
+    },
+    {
+      "file": "apps/api/tests/test_product_readiness.py",
+      "sha256": "26024f28538a2fd98a8d3171c5f00869ab038ff5373a158732df227e1ff25708"
+    },
+    {
+      "file": "apps/api/tests/test_postgres_integration.py",
+      "sha256": "a16355a8c05a3a0827ab744c0efa757b9ee0752abb6266e31ff84388e7c26a3e"
+    }
+  ],
+  "api": {
+    "passed": 308,
+    "skipped": 10,
+    "coveragePercent": 92.47104247104247
+  },
+  "newPostgresRace": {
+    "passed": 1,
+    "database": "dedicated fresh loopback CI fixture",
+    "existingDataPreserved": true
+  },
+  "candidateGate": {
+    "eligible": false,
+    "blockerCount": 15,
+    "originalManifestUnchanged": true
+  },
+  "localTutor": {
+    "registrationSessionExperimentSse": "passed via Web proxy",
+    "apiPort": 18000,
+    "provider": "stub"
+  },
+  "artifactSha256": [
+    {
+      "file": "pr34-current-candidate-gate.json",
+      "sha256": "56075597f7f1806baa32c3a35165584bc09bed9517161c4920fdb3c7936d99f1"
+    },
+    {
+      "file": "pr34-gates-api.txt",
+      "sha256": "c4b8d098e5a033ecf0996c3a79d51960ec5d3564758b9b74f51045b9c8cb65ee"
+    },
+    {
+      "file": "pr34-stop-postgres.txt",
+      "sha256": "33f052c6fd3b81b07ce62ee3857ea5d6a9b73d7f62965b859b9d1ed85f386f2e"
+    }
+  ],
+  "rcEligible": false
+}

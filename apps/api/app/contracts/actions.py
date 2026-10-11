@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Annotated, Literal, Union
 from uuid import UUID
 
-from pydantic import Field, model_validator
+from pydantic import Field, model_serializer, model_validator
 
 from .common import ContractModel, VersionedContractModel, validate_json_value
 
@@ -89,12 +89,18 @@ class TeachingAction(VersionedContractModel):
     execution_mode: ExecutionMode
     action: TeachingActionPayload
 
+    @model_serializer(mode="wrap")
+    def serialize_compatible_anchor(self, handler):
+        payload = handler(self)
+        for key in ("experimentId", "frameId", "experiment_id", "frame_id"):
+            if payload.get(key) is None:
+                payload.pop(key, None)
+        return payload
+
     @model_validator(mode="after")
     def execution_mode_must_match_action(self) -> "TeachingAction":
         expected = (
-            "confirmation_required"
-            if self.action.type in _CONFIRMATION_TYPES
-            else "automatic"
+            "confirmation_required" if self.action.type in _CONFIRMATION_TYPES else "automatic"
         )
         if self.execution_mode != expected:
             raise ValueError(f"{self.action.type} 必须使用 executionMode={expected}")

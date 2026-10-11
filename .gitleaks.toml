@@ -1,0 +1,29 @@
+title = "Clustering readiness verified false positives"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+  [[rules.allowlists]]
+  description = "Exact independently verified source SHA-256 values in the immutable archive"
+  condition = "AND"
+  paths = ['''^docs/阶段报告/S6/evidence/GAP_2026-10-11/manifest\.json$''']
+  regexTarget = "secret"
+  regexes = [
+    '''^5ef81cda42b15743ba84b8fb9fa804c58f54eebdc030a56c15a2d3a7a9ae905a$''',
+    '''^155a503e402bde394a9c3b70a49eb616d338522ab313ee2b9a77b384b50c79a5$''',
+    '''^54f69fd40e232e49c458e72bd00e7493d9b2bc5a9f077fd7e4b97706e1983e22$''',
+    '''^32c64df0ea8a577c3e3c8b4cc3265faa5165034cf1f75f36064c9c1e21c4bc44$''',
+    '''^cc5770f770627b7782093ab9a18dc821919f24d322473e79973890a7305f423e$''',
+    '''^acede793051fb36c6ff740aa04a354cb5a8938c95d0d0b977e1e02e0c0aee71d$''',
+    '''^6ca420a932d2383018086ba44ca1442242262c7127e21948294cf35bed5daef6$''',
+  ]
+
+  [[rules.allowlists]]
+  description = "Public invalid-login synthetic fixture, preserved across squash merge"
+  condition = "AND"
+  paths = ['''^scripts/candidate_synthetic_smoke\.py$''']
+  regexTarget = "secret"
+  regexes = ['''^InvalidPass123$''']

@@ -145,6 +145,8 @@ class DeepSeekAdapter:
             },
             method="POST",
         )
+        if len(request.data) > 16_384:
+            raise DeepSeekProviderError("DeepSeek request exceeded the reserved token ceiling")
         input_tokens = 0
         output_tokens = 0
         try:

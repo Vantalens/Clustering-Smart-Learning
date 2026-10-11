@@ -6,7 +6,7 @@ import { isUuid, type AlgorithmId, type TeachingAction } from "@clustering/contr
 import { getSession } from "@/lib/account";
 import { getAlgorithmCapabilities, getAnyAlgorithmExperiment } from "@/lib/experiments";
 import { restoredSessionAlgorithm } from "@/lib/labRecovery";
-import type { TutorFrameContext } from "@/lib/tutor";
+import { teachingActionMatchesFrame, type TutorFrameContext } from "@/lib/tutor";
 import { KMeansWorkbench } from "./KMeansWorkbench";
 import { OtherAlgorithmWorkbench } from "./OtherAlgorithmWorkbench";
 import { SelectField } from "./SelectField";
@@ -29,6 +29,11 @@ export function AlgorithmLab({ sessionId }: { sessionId: string }) {
   const [restoringAlgorithm, setRestoringAlgorithm] = useState(true);
   const [activityBlocked, setActivityBlocked] = useState(false);
   const [tutorFrame, setTutorFrame] = useState<TutorFrameContext | null>(null);
+  const tutorFrameRef = useRef<TutorFrameContext | null>(null);
+  const updateTutorFrame = useCallback((next: TutorFrameContext | null) => {
+    tutorFrameRef.current = next;
+    setTutorFrame(next);
+  }, []);
   const actionHandler = useRef<((action: TeachingAction) => void) | null>(null);
   const userSelectedAlgorithm = useRef(false);
   const registerActionHandler = useCallback((handler: ((action: TeachingAction) => void) | null) => {
@@ -68,7 +73,7 @@ export function AlgorithmLab({ sessionId }: { sessionId: string }) {
         disabled={restoringAlgorithm}
         onChange={(next) => {
           userSelectedAlgorithm.current = true;
-          setTutorFrame(null);
+          updateTutorFrame(null);
           setAlgorithm(next as AlgorithmId);
         }}>
         {available.map((id) => <option key={id} value={id}>{labels[id]}</option>)}
@@ -80,11 +85,15 @@ export function AlgorithmLab({ sessionId }: { sessionId: string }) {
     {!restoringAlgorithm && <div className={styles.workspace}>
       <div className={styles.workbench}>{algorithm === "kmeans" ?
         <KMeansWorkbench sessionId={sessionId} registerActionHandler={registerActionHandler}
-          onActivityChange={setActivityBlocked} onTutorFrameChange={setTutorFrame} /> :
+          onActivityChange={setActivityBlocked} onTutorFrameChange={updateTutorFrame} /> :
         <OtherAlgorithmWorkbench key={algorithm} sessionId={sessionId} algorithm={algorithm}
-          onActivityChange={setActivityBlocked} onTutorFrameChange={setTutorFrame} />}</div>
+          onActivityChange={setActivityBlocked} onTutorFrameChange={updateTutorFrame} />}</div>
       <TutorPanel key={sessionId} sessionId={sessionId} activityBlocked={activityBlocked}
         frameContext={tutorFrame} onActionConfirmed={(action) => {
+        if (!teachingActionMatchesFrame(action, tutorFrameRef.current)) {
+          setCapabilityError("这条建议来自另一实验或帧，请在当前画布重新提问。");
+          return;
+        }
         if (actionHandler.current) actionHandler.current(action);
         else setCapabilityError("建议已确认。请切换到 K-Means 工作台并手动调整参数。");
       }} />

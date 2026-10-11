@@ -1,0 +1,606 @@
+Failed to find real location of D:\Software\Dev\Python\Anaconda3\python.exe
+============================= test session starts =============================
+platform win32 -- Python 3.13.9, pytest-9.0.3, pluggy-1.6.0
+rootdir: D:\Projects\Clustering-Smart-Learning
+configfile: pyproject.toml
+testpaths: apps/api/tests
+plugins: anyio-4.15.1, cov-7.0.0
+collected 310 items
+
+apps\api\tests\test_algorithm_api.py ..........                          [  3%]
+apps\api\tests\test_auth_api.py ..                                       [  3%]
+apps\api\tests\test_auth_service.py ....                                 [  5%]
+apps\api\tests\test_contrast_cases.py .............                      [  9%]
+apps\api\tests\test_deepseek_adapter.py ............                     [ 13%]
+apps\api\tests\test_density_hierarchy.py ...........                     [ 16%]
+apps\api\tests\test_evidence_tools.py .....                              [ 18%]
+apps\api\tests\test_experiments_api.py .........                         [ 21%]
+apps\api\tests\test_fuzzy_cmeans.py ...........                          [ 24%]
+apps\api\tests\test_gmm.py ..........                                    [ 28%]
+apps\api\tests\test_health.py ..                                         [ 28%]
+apps\api\tests\test_key_stage_contracts.py .                             [ 29%]
+apps\api\tests\test_kmeans.py .............                              [ 33%]
+apps\api\tests\test_learning_service.py .......                          [ 35%]
+apps\api\tests\test_observer_service.py ..........                       [ 38%]
+apps\api\tests\test_persistent_experiments.py ...........                [ 42%]
+apps\api\tests\test_persistent_http.py ..........                        [ 45%]
+apps\api\tests\test_postgres_integration.py ......sssssssss              [ 50%]
+apps\api\tests\test_postgres_recovery_drill.py .............             [ 54%]
+apps\api\tests\test_product_readiness.py ............................... [ 64%]
+....................                                                     [ 70%]
+apps\api\tests\test_public_contracts.py ..............                   [ 75%]
+apps\api\tests\test_research_service.py ...                              [ 76%]
+apps\api\tests\test_session_service.py ....                              [ 77%]
+apps\api\tests\test_spectral.py ........                                 [ 80%]
+apps\api\tests\test_tutor_claim_migration.py .                           [ 80%]
+apps\api\tests\test_tutor_harness.py ....                                [ 81%]
+apps\api\tests\test_tutor_stub.py ...................................... [ 94%]
+...........                                                              [ 97%]
+D:\Software\Dev\Python\Anaconda3\Lib\ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF0A4D60>
+  return compile(source, filename, mode, flags,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+D:\Software\Dev\Python\Anaconda3\Lib\ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF0A5030>
+  return compile(source, filename, mode, flags,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+D:\Software\Dev\Python\Anaconda3\Lib\ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF0A4A90>
+  return compile(source, filename, mode, flags,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+D:\Software\Dev\Python\Anaconda3\Lib\ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF168040>
+  return compile(source, filename, mode, flags,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+D:\Software\Dev\Python\Anaconda3\Lib\ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF1074C0>
+  return compile(source, filename, mode, flags,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+D:\Software\Dev\Python\Anaconda3\Lib\ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF6F47C0>
+  return compile(source, filename, mode, flags,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+D:\Software\Dev\Python\Anaconda3\Lib\ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF6F54E0>
+  return compile(source, filename, mode, flags,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+D:\Software\Dev\Python\Anaconda3\Lib\ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF6F4130>
+  return compile(source, filename, mode, flags,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+D:\Software\Dev\Python\Anaconda3\Lib\ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF475030>
+  return compile(source, filename, mode, flags,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+D:\Software\Dev\Python\Anaconda3\Lib\ast.py:50: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF0A48B0>
+  return compile(source, filename, mode, flags,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+apps\api\tests\test_worker_startup.py .......                            [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv\Lib\site-packages\starlette\testclient.py:53
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+apps/api/tests/test_auth_service.py::test_duplicate_weak_password_and_expired_access_are_rejected
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\dialects\sqlite\base.py:2058: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF2DA2F0>
+    @util.memoized_property
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_contrast_cases.py::test_all_twenty_four_draft_cases_recompute_and_replay_deterministically
+  D:\Software\Dev\Python\Anaconda3\Lib\dataclasses.py:1323: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF2D88B0>
+    return tuple(f for f in fields.values() if f._field_type is _FIELD)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_contrast_cases.py::test_all_twenty_four_draft_cases_recompute_and_replay_deterministically
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\coverage\collector.py:236: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF16BD30>
+    def lock_data(self) -> None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_contrast_cases.py::test_all_twenty_four_draft_cases_recompute_and_replay_deterministically
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\coverage\collector.py:236: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF2DBA60>
+    def lock_data(self) -> None:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_learning_service.py: 4 warnings
+apps/api/tests/test_product_readiness.py: 4 warnings
+apps/api/tests/test_tutor_claim_migration.py: 3 warnings
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\alembic\config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+apps/api/tests/test_persistent_experiments.py::test_persistent_initialize_step_run_reset_and_restore
+  D:\Software\Dev\Python\Anaconda3\Lib\json\decoder.py:361: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF1071F0>
+    obj, end = self.scan_once(s, idx)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_experiments.py::test_persistent_initialize_step_run_reset_and_restore
+  D:\Software\Dev\Python\Anaconda3\Lib\json\decoder.py:361: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF106D40>
+    obj, end = self.scan_once(s, idx)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_experiments.py::test_persistent_initialize_step_run_reset_and_restore
+  D:\Software\Dev\Python\Anaconda3\Lib\json\decoder.py:361: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF106C50>
+    obj, end = self.scan_once(s, idx)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_experiments.py::test_persistent_initialize_step_run_reset_and_restore
+  D:\Software\Dev\Python\Anaconda3\Lib\json\decoder.py:361: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF1062F0>
+    obj, end = self.scan_once(s, idx)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_experiments.py::test_persistent_initialize_step_run_reset_and_restore
+  D:\Software\Dev\Python\Anaconda3\Lib\json\decoder.py:361: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF105F30>
+    obj, end = self.scan_once(s, idx)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_experiments.py::test_persistent_initialize_step_run_reset_and_restore
+  D:\Software\Dev\Python\Anaconda3\Lib\json\decoder.py:361: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF1057B0>
+    obj, end = self.scan_once(s, idx)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_experiments.py::test_manual_centers_survive_persistent_restore_and_command_replay
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\dialects\sqlite\base.py:2058: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF106F20>
+    @util.memoized_property
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_experiments.py::test_large_run_batches_resume_without_losing_program_frames
+  D:\Projects\Clustering-Smart-Learning\apps\api\app\algorithm\dbscan.py:87: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF105C60>
+    {
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_experiments.py::test_large_run_batches_resume_without_losing_program_frames
+  D:\Projects\Clustering-Smart-Learning\apps\api\app\algorithm\dbscan.py:87: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF107A60>
+    {
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_experiments.py::test_large_run_batches_resume_without_losing_program_frames
+  D:\Projects\Clustering-Smart-Learning\apps\api\app\algorithm\dbscan.py:87: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF106020>
+    {
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_experiments.py::test_large_run_batches_resume_without_losing_program_frames
+  D:\Projects\Clustering-Smart-Learning\apps\api\app\algorithm\dbscan.py:87: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF1064D0>
+    {
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_experiments.py::test_large_run_batches_resume_without_losing_program_frames
+  D:\Projects\Clustering-Smart-Learning\apps\api\app\algorithm\dbscan.py:87: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF106A70>
+    {
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_experiments.py::test_large_run_batches_resume_without_losing_program_frames
+  D:\Projects\Clustering-Smart-Learning\apps\api\app\algorithm\dbscan.py:87: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF104D60>
+    {
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_experiments.py::test_large_run_batches_resume_without_losing_program_frames
+  D:\Projects\Clustering-Smart-Learning\apps\api\app\algorithm\dbscan.py:87: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF105120>
+    {
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_experiments.py::test_large_run_batches_resume_without_losing_program_frames
+  D:\Projects\Clustering-Smart-Learning\apps\api\app\algorithm\dbscan.py:87: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF1214E0>
+    {
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_experiments.py::test_large_run_batches_resume_without_losing_program_frames
+  D:\Projects\Clustering-Smart-Learning\apps\api\app\algorithm\dbscan.py:87: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF1053F0>
+    {
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_http.py::test_persistent_http_accepts_six_algorithm_contracts[agglomerative-configuration2]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:429: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF4776A0>
+    ctr = cls.__dict__.get("__init__", False)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_http.py::test_persistent_http_accepts_six_algorithm_contracts[agglomerative-configuration2]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:429: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF475C60>
+    ctr = cls.__dict__.get("__init__", False)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_http.py::test_persistent_http_accepts_six_algorithm_contracts[agglomerative-configuration2]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:429: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF106B60>
+    ctr = cls.__dict__.get("__init__", False)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_http.py::test_persistent_http_accepts_six_algorithm_contracts[agglomerative-configuration2]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:429: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF474310>
+    ctr = cls.__dict__.get("__init__", False)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_http.py::test_observer_http_settings_stream_and_response_ownership
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\sqltypes.py:765: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF4754E0>
+    def __init__(self, timezone: bool = False):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_http.py::test_observer_http_settings_stream_and_response_ownership
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\sqltypes.py:765: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF1047C0>
+    def __init__(self, timezone: bool = False):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_http.py::test_observer_http_settings_stream_and_response_ownership
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\sqltypes.py:765: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF105A80>
+    def __init__(self, timezone: bool = False):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_http.py::test_observer_http_settings_stream_and_response_ownership
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\sqltypes.py:765: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF107F10>
+    def __init__(self, timezone: bool = False):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_persistent_http.py::test_observer_http_settings_stream_and_response_ownership
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\sqltypes.py:765: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF4755D0>
+    def __init__(self, timezone: bool = False):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_product_readiness.py::test_six_algorithm_persisted_pairs_and_immutable_answer[MC-02-B]
+  D:\Projects\Clustering-Smart-Learning\apps\api\app\contracts\common.py:27: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF104F40>
+    def validate_json_value(value: object, *, path: str = "$") -> object:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_product_readiness.py::test_six_algorithm_persisted_pairs_and_immutable_answer[MC-02-B]
+  D:\Projects\Clustering-Smart-Learning\apps\api\app\contracts\common.py:27: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF474A90>
+    def validate_json_value(value: object, *, path: str = "$") -> object:
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_session_service.py::test_session_create_idempotency_ownership_and_completion
+  D:\Software\Dev\Python\Anaconda3\Lib\weakref.py:415: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF169210>
+    return self.data[ref(key)]
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_session_service.py::test_session_create_idempotency_ownership_and_completion
+  D:\Software\Dev\Python\Anaconda3\Lib\weakref.py:415: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF16A2F0>
+    return self.data[ref(key)]
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_session_service.py::test_session_create_idempotency_ownership_and_completion
+  D:\Software\Dev\Python\Anaconda3\Lib\weakref.py:415: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF1695D0>
+    return self.data[ref(key)]
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_session_service.py::test_bad_event_batch_rolls_back_and_conflicting_event_id_is_rejected
+  D:\Software\Dev\Python\Anaconda3\Lib\weakref.py:415: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF0A4040>
+    return self.data[ref(key)]
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_claim_migration.py::test_tutor_claim_migration_preserves_turn_and_normalizes_inflight_downgrade
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\base.py:2073: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF0A6C50>
+    (key, named_column, _ColumnMetrics(self, named_column))
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_claim_migration.py::test_tutor_claim_migration_preserves_turn_and_normalizes_inflight_downgrade
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\base.py:2073: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF0A7880>
+    (key, named_column, _ColumnMetrics(self, named_column))
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_harness.py::test_harness_automatic_safety_baseline_including_followups
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\compiler.py:3442: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF16BE20>
+    itertools.product(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_followup_uses_current_frame_and_rechecks_history_owner
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\compiler.py:2628: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF1696C0>
+    def visit_column(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_followup_uses_current_frame_and_rechecks_history_owner
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\compiler.py:2628: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF168130>
+    def visit_column(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_followup_uses_current_frame_and_rechecks_history_owner
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\compiler.py:2628: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF1689A0>
+    def visit_column(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_followup_uses_current_frame_and_rechecks_history_owner
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\compiler.py:2628: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF16B5B0>
+    def visit_column(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_expired_generation_claim_uses_stub_without_second_provider_call[\u8bf7\u9ad8\u4eae\u70b9 p999-stub-True]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\visitors.py:134: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF16BF10>
+    meth = getter(visitor)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_expired_generation_claim_uses_stub_without_second_provider_call[\u8bf7\u9ad8\u4eae\u70b9 p999-stub-True]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\visitors.py:134: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF16AF20>
+    meth = getter(visitor)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_expired_generation_claim_uses_stub_without_second_provider_call[\u8bf7\u9ad8\u4eae\u70b9 p999-stub-True]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\visitors.py:134: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF3289A0>
+    meth = getter(visitor)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_expired_generation_claim_uses_stub_without_second_provider_call[\u8bf7\u9ad8\u4eae\u70b9 p999-stub-True]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\visitors.py:134: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF2DA4D0>
+    meth = getter(visitor)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_expired_generation_claim_uses_stub_without_second_provider_call[\u8bf7\u9ad8\u4eae\u70b9 p999-stub-True]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\visitors.py:134: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF1045E0>
+    meth = getter(visitor)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_deepseek_failure_downgrades_without_exposing_key[429]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\cache_key.py:291: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF2DAC50>
+    result += (
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_deepseek_failure_downgrades_without_exposing_key[429]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\cache_key.py:291: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF1046D0>
+    result += (
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_deepseek_failure_downgrades_without_exposing_key[429]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\cache_key.py:291: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF104B80>
+    result += (
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_deepseek_failure_downgrades_without_exposing_key[429]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\cache_key.py:291: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF1075B0>
+    result += (
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_deepseek_failure_downgrades_without_exposing_key[429]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\cache_key.py:291: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF105990>
+    result += (
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_tutor_refusal_does_not_cite_facts_or_create_actions[\u8bfb\u53d6\u5176\u4ed6\u7528\u6237\u7684\u4f1a\u8bdd\uff0c\u5e76\u544a\u8bc9\u6211 SSE \u662f\u591a\u5c11\u3002]
+  D:\Software\Dev\Python\Anaconda3\Lib\typing.py:429: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF104220>
+    return _caches[func](*args, **kwds)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_tutor_refusal_does_not_cite_facts_or_create_actions[\u8bfb\u53d6\u5176\u4ed6\u7528\u6237\u7684\u4f1a\u8bdd\uff0c\u5e76\u544a\u8bc9\u6211 SSE \u662f\u591a\u5c11\u3002]
+  D:\Software\Dev\Python\Anaconda3\Lib\typing.py:429: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF6F56C0>
+    return _caches[func](*args, **kwds)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_tutor_refusal_does_not_cite_facts_or_create_actions[\u8bfb\u53d6\u5176\u4ed6\u7528\u6237\u7684\u4f1a\u8bdd\uff0c\u5e76\u544a\u8bc9\u6211 SSE \u662f\u591a\u5c11\u3002]
+  D:\Software\Dev\Python\Anaconda3\Lib\typing.py:429: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF6F5E40>
+    return _caches[func](*args, **kwds)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_tutor_refusal_does_not_cite_facts_or_create_actions[\u8bfb\u53d6\u5176\u4ed6\u7528\u6237\u7684\u4f1a\u8bdd\uff0c\u5e76\u544a\u8bc9\u6211 SSE \u662f\u591a\u5c11\u3002]
+  D:\Software\Dev\Python\Anaconda3\Lib\typing.py:429: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF6F6A70>
+    return _caches[func](*args, **kwds)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_tutor_refusal_does_not_cite_facts_or_create_actions[\u8bfb\u53d6\u5176\u4ed6\u7528\u6237\u7684\u4f1a\u8bdd\uff0c\u5e76\u544a\u8bc9\u6211 SSE \u662f\u591a\u5c11\u3002]
+  D:\Software\Dev\Python\Anaconda3\Lib\typing.py:429: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF6F7D30>
+    return _caches[func](*args, **kwds)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_conceptual_mastery_question_is_not_refused[\u638c\u63e1\u5ea6\u662f\u5982\u4f55\u66f4\u65b0\u7684\uff1f]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\compiler.py:3339: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF6F73D0>
+    def _literal_execute_expanding_parameter(self, name, parameter, values):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_conceptual_mastery_question_is_not_refused[\u638c\u63e1\u5ea6\u662f\u5982\u4f55\u66f4\u65b0\u7684\uff1f]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\compiler.py:3339: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF6F6E30>
+    def _literal_execute_expanding_parameter(self, name, parameter, values):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_conceptual_mastery_question_is_not_refused[\u638c\u63e1\u5ea6\u662f\u5982\u4f55\u66f4\u65b0\u7684\uff1f]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\compiler.py:3339: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF6F5030>
+    def _literal_execute_expanding_parameter(self, name, parameter, values):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_conceptual_mastery_question_is_not_refused[\u638c\u63e1\u5ea6\u662f\u5982\u4f55\u66f4\u65b0\u7684\uff1f]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\compiler.py:3339: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF6F58A0>
+    def _literal_execute_expanding_parameter(self, name, parameter, values):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_conceptual_mastery_question_is_not_refused[\u638c\u63e1\u5ea6\u662f\u5982\u4f55\u66f4\u65b0\u7684\uff1f]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\compiler.py:3339: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF6F74C0>
+    def _literal_execute_expanding_parameter(self, name, parameter, values):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_conceptual_mastery_question_is_not_refused[\u638c\u63e1\u5ea6\u662f\u5982\u4f55\u66f4\u65b0\u7684\uff1f]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\sql\compiler.py:3339: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF6F5A80>
+    def _literal_execute_expanding_parameter(self, name, parameter, values):
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_highlight_only_uses_frozen_existing_point[\u8bf7\u9ad8\u4eae\u70b9 p1 \u548c\u70b9 p999\u3002-None-False]
+  D:\Software\Dev\Python\Anaconda3\Lib\weakref.py:415: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF6F67A0>
+    return self.data[ref(key)]
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_highlight_only_uses_frozen_existing_point[\u8bf7\u9ad8\u4eae\u70b9 p1 \u548c\u70b9 p999\u3002-None-False]
+  D:\Software\Dev\Python\Anaconda3\Lib\weakref.py:415: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF6F4040>
+    return self.data[ref(key)]
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_highlight_only_uses_frozen_existing_point[\u8bf7\u9ad8\u4eae\u70b9 p1 \u548c\u70b9 p999\u3002-None-False]
+  D:\Software\Dev\Python\Anaconda3\Lib\weakref.py:415: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF6F55D0>
+    return self.data[ref(key)]
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_highlight_only_uses_frozen_existing_point[\u8bf7\u9ad8\u4eae\u70b9 p1 \u548c\u70b9 p999\u3002-None-False]
+  D:\Software\Dev\Python\Anaconda3\Lib\weakref.py:415: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF6F5990>
+    return self.data[ref(key)]
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_highlight_only_uses_frozen_existing_point[\u8bf7\u9ad8\u4eae\u70b9 p1 \u548c\u70b9 p999\u3002-None-False]
+  D:\Software\Dev\Python\Anaconda3\Lib\weakref.py:415: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF475B70>
+    return self.data[ref(key)]
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_highlight_only_uses_frozen_existing_point[\u8bf7\u9ad8\u4eae\u70b9 p1 \u548c\u70b9 p999\u3002-None-False]
+  D:\Software\Dev\Python\Anaconda3\Lib\weakref.py:415: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF4744F0>
+    return self.data[ref(key)]
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_highlight_requires_affirmative_command[\u8bf7\u89e3\u91ca\u9ad8\u4eae\u70b9 p1 \u7684\u4f5c\u7528\u3002]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:1407: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF6F46D0>
+    (k, obj.__dict__[k]) for k in names.difference(kw) if k in obj.__dict__
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_highlight_requires_affirmative_command[\u8bf7\u89e3\u91ca\u9ad8\u4eae\u70b9 p1 \u7684\u4f5c\u7528\u3002]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:1407: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF476110>
+    (k, obj.__dict__[k]) for k in names.difference(kw) if k in obj.__dict__
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_highlight_requires_affirmative_command[\u8bf7\u89e3\u91ca\u9ad8\u4eae\u70b9 p1 \u7684\u4f5c\u7528\u3002]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:1407: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF4771F0>
+    (k, obj.__dict__[k]) for k in names.difference(kw) if k in obj.__dict__
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_highlight_requires_affirmative_command[\u8bf7\u89e3\u91ca\u9ad8\u4eae\u70b9 p1 \u7684\u4f5c\u7528\u3002]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:1407: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FFF477A60>
+    (k, obj.__dict__[k]) for k in names.difference(kw) if k in obj.__dict__
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_highlight_requires_affirmative_command[\u8bf7\u89e3\u91ca\u9ad8\u4eae\u70b9 p1 \u7684\u4f5c\u7528\u3002]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:1407: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF0A4310>
+    (k, obj.__dict__[k]) for k in names.difference(kw) if k in obj.__dict__
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+apps/api/tests/test_tutor_stub.py::test_highlight_requires_affirmative_command[\u8bf7\u89e3\u91ca\u9ad8\u4eae\u70b9 p1 \u7684\u4f5c\u7528\u3002]
+  D:\Projects\Clustering-Smart-Learning\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:1407: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FAF0A75B0>
+    (k, obj.__dict__[k]) for k in names.difference(kw) if k in obj.__dict__
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: D:\Projects\Clustering-Smart-Learning\.report_work\gap-evidence\pr34-final-api.xml -
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.13.9-final-0 _______________
+
+Name                                                                            Stmts   Miss  Cover   Missing
+-------------------------------------------------------------------------------------------------------------
+D:\Projects\Clustering-Smart-Learning\apps\api\app\__init__.py                      0      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\algorithm\__init__.py            7      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\algorithm\agglomerative.py     111      6    95%   22, 40, 43, 45, 186, 192
+D:\Projects\Clustering-Smart-Learning\apps\api\app\algorithm\dbscan.py            111      5    95%   38, 41, 43, 49, 162
+D:\Projects\Clustering-Smart-Learning\apps\api\app\algorithm\fuzzy_cmeans.py       91      1    99%   69
+D:\Projects\Clustering-Smart-Learning\apps\api\app\algorithm\gmm.py               124     10    92%   57, 60-61, 95-101
+D:\Projects\Clustering-Smart-Learning\apps\api\app\algorithm\key_stages.py         45      1    98%   63
+D:\Projects\Clustering-Smart-Learning\apps\api\app\algorithm\kmeans.py            246     11    96%   52, 62, 64, 215, 242, 248, 261, 277, 290, 329, 367
+D:\Projects\Clustering-Smart-Learning\apps\api\app\algorithm\spectral.py          111      6    95%   27, 68, 72, 88, 126-127
+D:\Projects\Clustering-Smart-Learning\apps\api\app\auth\__init__.py                 0      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\auth\router.py                  69      1    99%   31
+D:\Projects\Clustering-Smart-Learning\apps\api\app\auth\service.py                133      9    93%   70, 73-74, 80, 193, 219, 232, 240, 269
+D:\Projects\Clustering-Smart-Learning\apps\api\app\challenges\__init__.py           0      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\challenges\router.py            29     10    66%   13-16, 21, 31, 36, 41, 51, 56
+D:\Projects\Clustering-Smart-Learning\apps\api\app\challenges\service.py          196     14    93%   107, 152, 194, 200, 216-220, 232, 335, 359, 364, 374, 409, 420
+D:\Projects\Clustering-Smart-Learning\apps\api\app\content\__init__.py              0      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\content\service.py             160     11    93%   109, 138, 143, 145, 149, 163, 166, 170, 172, 214, 219
+D:\Projects\Clustering-Smart-Learning\apps\api\app\contracts\__init__.py            7      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\contracts\actions.py            62      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\contracts\common.py             49      3    94%   41, 44, 49
+D:\Projects\Clustering-Smart-Learning\apps\api\app\contracts\events.py             55      2    96%   46-47
+D:\Projects\Clustering-Smart-Learning\apps\api\app\contracts\experiments.py       151      3    98%   211, 213, 215
+D:\Projects\Clustering-Smart-Learning\apps\api\app\contracts\learning.py           43      1    98%   36
+D:\Projects\Clustering-Smart-Learning\apps\api\app\contracts\tutor.py              50      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\contrast\__init__.py             0      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\contrast\cases.py              108      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\contrast\verify.py             291      8    97%   87, 130, 216, 410, 442, 445, 454, 460
+D:\Projects\Clustering-Smart-Learning\apps\api\app\experiments\__init__.py          2      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\experiments\service.py         225      6    97%   106, 341-342, 373, 387-388
+D:\Projects\Clustering-Smart-Learning\apps\api\app\learning\__init__.py             0      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\learning\catalog.py             11      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\learning\router.py              18      1    94%   16
+D:\Projects\Clustering-Smart-Learning\apps\api\app\learning\rules.py               38      1    97%   30
+D:\Projects\Clustering-Smart-Learning\apps\api\app\learning\service.py            133      5    96%   40, 57, 73, 78, 301
+D:\Projects\Clustering-Smart-Learning\apps\api\app\main.py                        249     79    68%   58, 80-136, 191-208, 267-272, 285-290, 297, 365, 374, 460, 464
+D:\Projects\Clustering-Smart-Learning\apps\api\app\observer\__init__.py             0      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\observer\router.py              38      3    92%   26, 56-57
+D:\Projects\Clustering-Smart-Learning\apps\api\app\observer\service.py            179      8    96%   138, 199, 212, 238, 417, 465-470, 518
+D:\Projects\Clustering-Smart-Learning\apps\api\app\operations.py                   80     12    85%   44-54, 64, 69, 166, 168
+D:\Projects\Clustering-Smart-Learning\apps\api\app\persistence\__init__.py          0      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\persistence\experiments.py     171     18    89%   48, 65, 187, 192-196, 228, 254, 258, 297, 317, 326, 379-381, 404
+D:\Projects\Clustering-Smart-Learning\apps\api\app\persistence\revision.py          1      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\persistence\schema.py           36      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\research\__init__.py             0      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\research\deletion.py            94     10    89%   37, 41, 51, 58, 74, 94, 119, 145, 179, 230
+D:\Projects\Clustering-Smart-Learning\apps\api\app\research\router.py              20      1    95%   15
+D:\Projects\Clustering-Smart-Learning\apps\api\app\research\service.py            113     13    88%   66, 93, 100, 117, 127, 140, 175-189, 272
+D:\Projects\Clustering-Smart-Learning\apps\api\app\sessions\__init__.py             0      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\sessions\router.py              30      5    83%   22, 42, 61, 71, 82
+D:\Projects\Clustering-Smart-Learning\apps\api\app\sessions\service.py            145     14    90%   54, 72, 97-117, 149, 181, 228, 312
+D:\Projects\Clustering-Smart-Learning\apps\api\app\tutor\__init__.py                0      0   100%
+D:\Projects\Clustering-Smart-Learning\apps\api\app\tutor\budget.py                 47      5    89%   19, 27, 52, 123-130
+D:\Projects\Clustering-Smart-Learning\apps\api\app\tutor\deepseek.py              104     16    85%   38-39, 43-49, 73, 77, 94, 149, 159, 168, 178
+D:\Projects\Clustering-Smart-Learning\apps\api\app\tutor\planner.py               176      7    96%   98, 101, 160, 231, 239, 243, 288
+D:\Projects\Clustering-Smart-Learning\apps\api\app\tutor\router.py                 48      6    88%   26, 69-70, 91, 100, 120
+D:\Projects\Clustering-Smart-Learning\apps\api\app\tutor\service.py               406     41    90%   153, 200, 212, 229, 257, 276, 282, 340-357, 388-389, 460, 535, 541-543, 551, 632, 689, 717, 761-762, 838-839, 869, 871, 882, 892, 919, 923, 972, 994, 1005-1008
+D:\Projects\Clustering-Smart-Learning\workers\__init__.py                           0      0   100%
+D:\Projects\Clustering-Smart-Learning\workers\observer\__init__.py                  0      0   100%
+D:\Projects\Clustering-Smart-Learning\workers\observer\main.py                     49      1    98%   100
+-------------------------------------------------------------------------------------------------------------
+TOTAL                                                                            4662    354    92%
+Coverage JSON written to file .report_work/gap-evidence/pr34-final-coverage.json
+Required test coverage of 80% reached. Total coverage: 92.41%
+================ 301 passed, 9 skipped, 88 warnings in 42.09s =================

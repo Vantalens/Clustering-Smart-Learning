@@ -1,0 +1,111 @@
+{
+  "evidenceKind": "local-synthetic-topology",
+  "rcEligible": false,
+  "origin": "https://127.0.0.1:8443",
+  "checks": {
+    "builtWebApiProxy": true,
+    "webHttps": true,
+    "secureCookies": true,
+    "credentialRotation": true,
+    "foreignOriginAndCsrfRejected": true,
+    "sameOriginTutorSse": true,
+    "unreviewedTeachingClosed": true,
+    "operationsPrivate": true,
+    "authRateLimit429": true,
+    "databaseFailure503Traced": true,
+    "databaseRecovery": true,
+    "failureAlert": true
+  },
+  "metrics": {
+    "routes": {
+      "/health/ready": {
+        "requests": 23,
+        "errors": 20,
+        "limited": 0,
+        "p95Ms": 7.885
+      },
+      "/api/v1/algorithms": {
+        "requests": 1,
+        "errors": 0,
+        "limited": 0,
+        "p95Ms": 0.573
+      },
+      "/api/v1/auth/register": {
+        "requests": 1,
+        "errors": 0,
+        "limited": 0,
+        "p95Ms": 90.298
+      },
+      "/api/v1/auth/refresh": {
+        "requests": 1,
+        "errors": 0,
+        "limited": 0,
+        "p95Ms": 10.773
+      },
+      "/api/v1/sessions": {
+        "requests": 3,
+        "errors": 0,
+        "limited": 0,
+        "p95Ms": 8.781
+      },
+      "/api/v1/experiments/initialize": {
+        "requests": 1,
+        "errors": 0,
+        "limited": 0,
+        "p95Ms": 31.526
+      },
+      "/api/v1/conversations": {
+        "requests": 1,
+        "errors": 0,
+        "limited": 0,
+        "p95Ms": 8.41
+      },
+      "/api/v1/tutor/turns": {
+        "requests": 1,
+        "errors": 0,
+        "limited": 0,
+        "p95Ms": 20.045
+      },
+      "/api/v1/tutor/turns/{turn_id}/stream": {
+        "requests": 1,
+        "errors": 0,
+        "limited": 0,
+        "p95Ms": 19.483
+      },
+      "/api/v1/challenges": {
+        "requests": 1,
+        "errors": 0,
+        "limited": 0,
+        "p95Ms": 5.032
+      },
+      "/api/v1/auth/login": {
+        "requests": 4,
+        "errors": 0,
+        "limited": 0,
+        "p95Ms": 68.332
+      }
+    },
+    "providerUsage": {
+      "calls": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "unknownCalls": 0
+    },
+    "observerBacklog": 0,
+    "pendingInterventions": 0,
+    "alerts": [
+      {
+        "code": "API_ERROR_RATE",
+        "route": "/health/ready"
+      }
+    ],
+    "scope": "per-process API samples; shared database costs and worker offsets"
+  },
+  "images": {
+    "API_IMAGE": "sha256:af2d25de2cd35c36cf0f655bbfde2926d84adde3db6fbc1d1a3e8aed57b99d9d",
+    "WEB_IMAGE": "sha256:42ea4aff90567d9f26717fe9bbe4bf64c436b3f2d1e9548ab2db8e7bab2be88d",
+    "NGINX_IMAGE": "nginx:stable-bookworm@sha256:552e7481ca93ffccd046aa658dbbed22caefbc09c66fa7cd247cbb90b8a5c609"
+  },
+  "tlsTrust": "explicit rehearsal CA; no global trust modification",
+  "realProviderTested": false
+}

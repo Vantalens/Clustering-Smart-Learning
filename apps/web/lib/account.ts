@@ -72,7 +72,7 @@ export async function request<T>(path: string, init: RequestInit = {}, csrf = fa
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     if (
-      response.status === 401 && canRetry &&
+      response.status === 401 && canRetry && csrfCookie() !== null &&
       !["/auth/login", "/auth/register", "/auth/refresh"].includes(path)
     ) {
       if (refreshInFlight === null) {

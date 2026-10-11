@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from sqlalchemy import Connection, text
 
-CURRENT_DATABASE_REVISION = "20261010_0007"
+CURRENT_DATABASE_REVISION = "20261011_0008"
+REQUIRED_REVISION = CURRENT_DATABASE_REVISION
 
 
 def require_current_database_revision(connection: Connection, *, component: str) -> str:

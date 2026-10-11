@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
@@ -251,11 +252,12 @@ class LearningService:
         evidence: VerifiedEvidence,
         *,
         now: datetime | None = None,
+        connection: Connection | None = None,
     ) -> UUID:
         """Internal-only write; callers must verify scoring and content before invoking."""
         self._require_node(node_id)
         timestamp = _now(now)
-        with self.engine.begin() as connection:
+        with (self.engine.begin() if connection is None else nullcontext(connection)) as connection:
             self._lock_owner(connection, user_id)
             return self.record_verified_evidence_in_transaction(
                 connection, user_id, node_id, evidence, now=timestamp

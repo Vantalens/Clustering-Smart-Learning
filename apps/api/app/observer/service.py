@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import Engine, and_, func, insert, select, update
 
+from ..challenges.service import assessment_active, require_tutor_allowed
 from ..contracts.common import ContractModel
 from ..experiments.service import ExperimentServiceError
 from ..persistence.schema import (
@@ -236,7 +237,15 @@ class ObserverService:
         if not worker_id or len(worker_id) > 64:
             raise ValueError("worker_id must be 1–64 characters")
         with self.engine.begin() as connection:
+            blocked = assessment_active(connection, user_id)
             self._session(connection, user_id, session_id, lock=True)
+            if blocked:
+                last_sequence = connection.execute(
+                    select(observer_offsets.c.last_event_sequence).where(
+                        observer_offsets.c.session_id == session_id
+                    )
+                ).scalar_one_or_none()
+                return {"status": "assessment_blocked", "lastEventSequence": last_sequence or 0}
             offset = (
                 connection.execute(
                     select(observer_offsets)
@@ -408,7 +417,10 @@ class ObserverService:
             raise ExperimentServiceError("LAST_EVENT_ID_INVALID", "续传序号无效。", 422)
         now = now or datetime.now(timezone.utc)
         with self.engine.begin() as connection:
+            blocked = assessment_active(connection, user_id)
             self._session(connection, user_id, session_id, lock=True)
+            if blocked:
+                return []
             settings = connection.execute(
                 select(proactive_settings.c.enabled).where(proactive_settings.c.user_id == user_id)
             ).scalar_one_or_none()
@@ -485,6 +497,7 @@ class ObserverService:
         request: InterventionResponseRequest,
     ) -> dict[str, str]:
         with self.engine.begin() as connection:
+            require_tutor_allowed(connection, user_id)
             self._session(connection, user_id, session_id, lock=True)
             row = (
                 connection.execute(

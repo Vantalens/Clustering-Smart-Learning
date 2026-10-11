@@ -1,0 +1,67 @@
+{
+  "purpose": "PR34 integration with main GAP001-007",
+  "sourceCommit": "32dd5091cc7d64318cb92f0576c880fe24da80f8",
+  "mainIntegrationParent": "729fc7fe22ded129641c9615db93bca9a3094e71",
+  "dirty": true,
+  "environment": "local synthetic working tree; does not replace current PR CI",
+  "api": {
+    "passed": 336,
+    "skipped": 10,
+    "coveragePercent": 92.43801652892562
+  },
+  "postgres": {
+    "passed": 16,
+    "skipped": 0,
+    "freshLoopbackDatabase": true
+  },
+  "web": {
+    "typecheck": "pass",
+    "eslint": "pass",
+    "vitestPassed": 41
+  },
+  "legacyTaskSyntheticMigration": {
+    "purpose": "local-tutor-synthetic",
+    "revision": "20261011_0008",
+    "existingTablesPreserved": 31,
+    "oldRowsAndDigestsEqual": true,
+    "newAssessmentRows": 0,
+    "backupExcludedFromGit": true
+  },
+  "sources": [
+    {
+      "file": "apps/api/app/tutor/service.py",
+      "sha256": "522832a351f111866e647c466ae3d83476f0cb2efa2d579eef98346da0f69085"
+    },
+    {
+      "file": "apps/api/app/persistence/revision.py",
+      "sha256": "99c1a9e55b91f9aa6331c6c0a9e73b289e310300b442b0de4db71a2c70fd2a2b"
+    },
+    {
+      "file": "apps/api/migrations/versions/20261010_0007_learning_assessment_attempts.py",
+      "sha256": "1377827a78dde153901d428acf2f9fccc0f5970079b7ec02abed2247c4db0380"
+    },
+    {
+      "file": "apps/api/migrations/versions/20261011_0008_product_readiness.py",
+      "sha256": "12ef20940167a3d94849548b71a986eddf7839d095cc1c5704be2a00c02edae1"
+    },
+    {
+      "file": "apps/api/tests/test_tutor_stub.py",
+      "sha256": "534f7f0d974faaecb80e88ba4e488160621cba4356ba4924c45848f92c42856a"
+    },
+    {
+      "file": "apps/web/components/TutorPanel.tsx",
+      "sha256": "15480242568d0059c46b5d0aa582631332248539628c25d00460c9aac6cd2749"
+    },
+    {
+      "file": "apps/web/lib/tutor.ts",
+      "sha256": "c21ac54f90e402e4792a47eae94d4ccb79ec0a2929102c9383bba7cfa9de158e"
+    },
+    {
+      "file": "scripts/postgres_recovery_drill.py",
+      "sha256": "167fb7bba73c65559d5ba962570a201a7c44496fdade303f311b90e2ddce65f8"
+    }
+  ],
+  "rcEligible": false,
+  "teacherSignoff": false,
+  "independentSignoff": false
+}

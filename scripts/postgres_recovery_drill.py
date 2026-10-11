@@ -21,7 +21,7 @@ from alembic import command
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import MetaData, Table, create_engine, func, inspect, select, text
+from sqlalchemy import MetaData, Table, create_engine, func, insert, inspect, select, text
 from sqlalchemy.engine import URL, Engine, make_url
 
 from apps.api.app.auth.service import AuthService
@@ -30,7 +30,7 @@ from apps.api.app.experiments.service import ExperimentStepRequest, InitializeEx
 from apps.api.app.persistence.experiments import PersistentExperimentStore
 from apps.api.app.persistence.revision import CURRENT_DATABASE_REVISION
 from apps.api.app.sessions.service import CreateSessionRequest, EventBatchRequest, SessionService
-from apps.api.app.tutor.service import CreateConversationRequest, CreateTurnRequest, TutorService
+from apps.api.app.tutor.service import CreateConversationRequest, TutorService
 
 BASE_REVISION = "20261003_0004"
 HEAD_REVISION = CURRENT_DATABASE_REVISION
@@ -42,6 +42,14 @@ NEW_TABLES = {
     "learner_states",
     "mastery_records",
     "review_schedules",
+    "content_releases",
+    "content_release_audit",
+    "challenge_attempts",
+    "provider_budgets",
+    "provider_call_audit",
+    "deletion_receipts",
+    "research_exports",
+    "rate_limit_buckets",
 }
 
 
@@ -198,16 +206,22 @@ def _seed(engine: Engine) -> None:
     conversation = tutor.create_conversation(
         owner, CreateConversationRequest(session_id=session_id)
     )
-    tutor.create_turn(
-        owner,
-        CreateTurnRequest(
-            conversation_id=UUID(conversation["id"]),
-            student_message="合成恢复演练中的当前帧是什么？",
-            experiment_id=initial.experiment_id,
-            experiment_version=stepped.version,
-        ),
-        "recovery-tutor-turn",
-    )
+    # Freeze a legacy row instead of invoking a newer write service on the 0004 baseline.
+    legacy_turns = Table("tutor_turns", MetaData(), autoload_with=engine)
+    with engine.begin() as connection:
+        connection.execute(
+            insert(legacy_turns).values(
+                id=uuid4(),
+                user_id=owner,
+                conversation_id=UUID(conversation["id"]),
+                student_message="合成恢复演练中的当前帧是什么？",
+                experiment_id=initial.experiment_id,
+                experiment_version=stepped.version,
+                frame_id=stepped.frame.frame_id,
+                snapshot_anchor={},
+                provider="stub",
+            )
+        )
 
 
 def _normalized(value: Any) -> Any:
@@ -257,8 +271,10 @@ def _manifest(
         for name in checked_names:
             table = Table(name, metadata, schema="public", autoload_with=connection)
             available = {column.name for column in table.columns}
-            selected = only_columns[name] if only_columns is not None else tuple(
-                column.name for column in table.columns
+            selected = (
+                only_columns[name]
+                if only_columns is not None
+                else tuple(column.name for column in table.columns)
             )
             if not set(selected) <= available:
                 raise RuntimeError("Migration removed a previously existing column")
