@@ -248,7 +248,7 @@ class ChallengeService:
                         select(tutor_turns).where(
                             tutor_turns.c.user_id == user_id,
                             tutor_turns.c.status.in_(("queued", "processing")),
-                        )
+                        ).order_by(tutor_turns.c.id).with_for_update()
                     )
                     .mappings()
                     .all()

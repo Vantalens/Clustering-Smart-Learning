@@ -14,7 +14,7 @@ from alembic import command
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import Engine, create_engine, func, inspect, select
+from sqlalchemy import Engine, create_engine, event, func, inspect, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.engine import URL, make_url
 
@@ -32,6 +32,7 @@ from apps.api.app.persistence.schema import (
     experiments,
     learning_events,
     provider_call_audit,
+    tutor_stream_events,
     tutor_turns,
     users,
 )
@@ -546,3 +547,84 @@ def test_postgres_rereview_reuses_identical_snippets_and_preserves_active_releas
             knowledge_snippets.c.id.in_([item.id for item in replacement.snippets])
         )).scalars())
         assert statuses == {"retired"}
+
+
+def test_assessment_waits_for_concurrent_stop_without_duplicate_completion(
+    postgres_engine, monkeypatch,
+):
+    from apps.api.app.challenges.service import ChallengeService, StartChallenge
+    from apps.api.app.content.service import ContentService
+    from scripts.teaching_content import review_pack
+
+    monkeypatch.setenv("APP_ENV", "local")
+    monkeypatch.setenv("CONTENT_SYNTHETIC_PREVIEW", "1")
+    owner = AuthService(postgres_engine, "http://127.0.0.1:3000").register(
+        f"pg-stop-assessment-{uuid4().hex}@example.invalid", "LearningPass123"
+    ).user_id
+    pack = review_pack().model_copy(update={
+        "status": "synthetic", "release_id": "pg-stop-assessment-fixture",
+    })
+    ContentService(postgres_engine).import_package(pack, actor="fixture", synthetic=True)
+    session = UUID(SessionService(postgres_engine).create(
+        owner, CreateSessionRequest(knowledge_node_id=pack.cases[0].node_id), "stop-race-session"
+    )["id"])
+    snapshot = PersistentExperimentStore(postgres_engine).initialize(
+        owner, _experiment_request(session), "stop-race-experiment"
+    )
+    tutor = TutorService(postgres_engine)
+    conversation = UUID(tutor.create_conversation(
+        owner, CreateConversationRequest(session_id=session)
+    )["id"])
+    turn_id = UUID(tutor.create_turn(owner, CreateTurnRequest(
+        conversation_id=conversation, student_message="当前阶段",
+        experiment_id=snapshot.experiment_id,
+        experiment_version=snapshot.version,
+    ), "stop-race-turn")["turnId"])
+    stop_locked, continue_stop, stop_finished = Event(), Event(), Event()
+    original_turn = tutor._turn
+    def hold_stop(connection, user_id, requested_id, *, lock=False):
+        row = original_turn(connection, user_id, requested_id, lock=lock)
+        if lock and requested_id == turn_id:
+            stop_locked.set()
+            assert continue_stop.wait(timeout=10)
+        return row
+    monkeypatch.setattr(tutor, "_turn", hold_stop)
+
+    def pending_query(statement):
+        return (statement.lstrip().upper().startswith("SELECT") and
+                "FROM tutor_turns" in statement and "tutor_turns.status IN" in statement)
+    def before_query(connection, cursor, statement, parameters, context, executemany):
+        if pending_query(statement) and "FOR UPDATE" in statement.upper():
+            continue_stop.set()
+    def after_query(connection, cursor, statement, parameters, context, executemany):
+        if pending_query(statement) and "FOR UPDATE" not in statement.upper():
+            # Force the old unlocked read to become stale before assessment inserts its event.
+            continue_stop.set()
+            assert stop_finished.wait(timeout=10)
+    def stop():
+        try:
+            return tutor.stop(owner, turn_id)
+        finally:
+            stop_finished.set()
+    event.listen(postgres_engine, "before_cursor_execute", before_query)
+    event.listen(postgres_engine, "after_cursor_execute", after_query)
+    try:
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            try:
+                stopped = executor.submit(stop)
+                assert stop_locked.wait(timeout=10)
+                started = executor.submit(ChallengeService(postgres_engine).start, owner,
+                    StartChallenge(session_id=session, release_id=pack.release_id,
+                        case_id=pack.cases[0].case_id, mode="assessment", prediction="no"),
+                    "stop-race-assessment")
+                assert started.result(timeout=20)["status"] == "predicted"
+                assert stopped.result(timeout=20) == {"status": "stopped"}
+            finally:
+                continue_stop.set()
+    finally:
+        event.remove(postgres_engine, "before_cursor_execute", before_query)
+        event.remove(postgres_engine, "after_cursor_execute", after_query)
+    with postgres_engine.connect() as connection:
+        assert connection.execute(select(func.count()).select_from(tutor_stream_events).where(
+            tutor_stream_events.c.turn_id == turn_id
+        )).scalar_one() == 1
