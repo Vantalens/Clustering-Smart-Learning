@@ -46,6 +46,8 @@
 
 [CI 38077006077](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/38077006077)对应 head `948efbc9eb786acceaec6b6eed11e3919f2c60d9`，八项全部通过，包含 R1～R8。API/Worker 295 passed、8 skipped，覆盖率 92.39%；PostgreSQL E2E 通过，包含丢失测评恢复、旧帧零确认请求和返回原帧后成功确认。随后补充 R9 内容审计修复，其固定提交验证仍以 PR Checks 为准。
 
+[CI 38109353914](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/38109353914)对应 head `435fe159a52aa321ce27718d7e13ea6afb091d80`，八项全部通过，包含 R1～R9。随后补充 R10～R12 与本机端口恢复，后续固定提交结果继续以 PR Checks 为准。
+
 ## 审核和证据边界
 
 PR 自动代码评审返回以下问题，修复范围限于现有用户路径和一致性；实施前冻结为本 PR 阻断项。代码修复和本地回归已完成，最新 CI 与线程状态以 PR Checks 和实际评审线程为准。
@@ -60,7 +62,10 @@ PR 自动代码评审返回以下问题，修复范围限于现有用户路径�
 | PR34-R6 | P1 / security / observer-assessment / review | 测评入口取消账号所有待处理/已送达主动提示；生成、读取和响应使用同一账号测评锁，覆盖另一实验页和恢复旧候选 | `eb01a26`；pending/delivered 两类跨会话回归及测评结束后恢复通过 |
 | PR34-R7 | P2 / robustness / tutor-actions / review | 可见帧、实验或草稿不匹配时，在确认 HTTP 请求之前拒绝；建议保持 pending，可回原帧再确认 | `c3d9487`；浏览器回归检查旧帧零确认请求、返回原帧成功确认，结果以固定 PR CI 为准 |
 | PR34-R8 | P2 / security / synthetic-deletion / review | 删除同事务清理 compute/tutor/tutor-stream 的账号桶，保留其他账号和匿名桶；限流写入持有账号锁，迟到请求不能重建已删除账号的桶 | `080cef7`；删除计数、保留行、重试和三类迟到写入回归通过 |
-| PR34-R9 | P2 / security / content-audit / review | 正式审核包与 synthetic-fixture 标志组合在写入前拒绝；导入审计原因取自实际内容状态，不能把正式学生可见内容记为合成演练 | 收尾修复；矛盾组合不产生 release/snippet/audit 行，正常批准导入和幂等重试保留正确审计，本地回归通过 |
+| PR34-R9 | P2 / security / content-audit / review | 正式审核包与 synthetic-fixture 标志组合在写入前拒绝；导入审计原因取自实际内容状态，不能把正式学生可见内容记为合成演练 | `435fe15`；矛盾组合不产生 release/snippet/audit 行，正常批准导入和幂等重试保留正确审计，本地回归通过 |
+| PR34-R10 | P1 / bug / content-release / review | 重新审核复用内容相同的片段，ID/版本碰撞但内容不同则回滚；导入/撤回按一致锁顺序处理，共用片段仅在最后批准引用撤回时退休 | `8c83f58`；旧版本先撤回/后撤回两类本地回归通过，新增 PostgreSQL 实库用例由 CI 执行 |
+| PR34-R11 | P1 / educational / learning-evidence / review | 本人已有同案例尝试时，无辅助答题记 practice；只有本人未尝试的案例可记 transfer；返回 transferEligible 并说明同题复习 | `44eb84e`；练习/测评/放弃后的同题回归及新案例正向回归通过，浏览器增加同题复习路径 |
+| PR34-R12 | P2 / bug / review-lifecycle / review | 先完成该节点已存在的 pending 任务，再记录证据触发投影；保留旧 cancelled，新增下一次 pending 不误完成 | `6d26062`；真实两轮投影后再测评与答案重放回归通过 |
 
 R4/R5 影响可审计账本和学习记录一致性，按项目规范在当前 PR 修复。上表是 PR 等价问题跟踪，不代表人工独立审核已通过。
 
@@ -71,6 +76,10 @@ R6 涉及测评无辅助边界，R7 涉及动作确认审计，R8 涉及删除�
 R6～R8 修复后再次验证：API/Worker 295 passed、8 skipped，覆盖率 92.39%；产品准备度与 Observer 定向回归 55 passed。Web 类型、ESLint 和 32 项 Vitest 通过，新建 API/Web 镜像的 12 项 HTTPS 检查再次通过。分别保留[第二轮本地摘要](./evidence/PR34_FOLLOWUP_2026-10-11/review-followup-summary.json)、[API 原始记录](./evidence/PR34_FOLLOWUP_2026-10-11/pr34-followup-api.txt)和[HTTPS 原始记录](./evidence/PR34_FOLLOWUP_2026-10-11/pr34-followup-candidate-https.json)，旧归档不覆盖；新增浏览器回归由本 PR CI 执行。
 
 R9 补充内容审计断言后，产品准备度 45 项全部通过，Ruff 与 diff 检查通过，[原始回归记录](./evidence/PR34_FOLLOWUP_2026-10-11/pr34-content-provenance.txt)另存。测试中的 review receipts 明确为夹具，不是教师实际签署；本轮没有真实批准包进入本地服务或候选环境。
+
+R10～R12 与端口恢复后：API/Worker 301 passed、9 skipped，覆盖率 92.41%；产品准备度与证据工具定向回归 56 passed；Web 类型、ESLint、32 项 Vitest 通过。新增 PostgreSQL 再审核用例在本地全量中如实跳过，由固定 PR CI 的专用实库作业执行，不能把 skip 称为通过。[生命周期原始记录](./evidence/PR34_LIFECYCLE_2026-10-11/pr34-final-api.txt)和[本轮摘要](./evidence/PR34_LIFECYCLE_2026-10-11/review-lifecycle-summary.json)另存，不覆盖既有归档。
+
+本机服务重启时，Windows 将 7998～8097 列为保留端口，8000 绑定返回错误 13；18000 可绑定。`5fbb568` 新增私有 LOCAL_API_PORT 并同步回环 Web 代理，保留合成库/Stub 约束。当前 API 就绪、学习页和 Web API 代理均返回 200，代理元数据为 postgres/stub；未修改系统保留端口配置。默认 8000 的 CI/候选部署不变。
 
 代码自审覆盖所有权、来源/CSRF、可见帧/旧动作、测评锁、内容撤回、共享预算、迟到用量、删除重试及证据排除。Copilot 自动评审报告请求方额度不足，未执行代码评审；没有独立 reviewer 通过结论。真实教师、REV-001/002、研究实测、非作者复现、正式固定 main 候选和 Owner 放行继续开放。
 

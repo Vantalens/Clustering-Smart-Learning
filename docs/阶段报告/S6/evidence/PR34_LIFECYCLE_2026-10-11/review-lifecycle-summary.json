@@ -1,0 +1,72 @@
+{
+  "recordedAtUtc": "2026-10-11T04:01:26.537846+00:00",
+  "codeHead": "5fbb56800291928671f4e4de540483d755b54f49",
+  "workingTreeDirty": true,
+  "scope": "Local synthetic evidence with original user work retained; fixed PR CI is separate",
+  "sourceFileSha256": [
+    {
+      "file": "apps/api/app/content/service.py",
+      "sha256": "94f82a29b37265eeeacfff4db7fcbd9114e4b59e35d28831f76712b773ea200b"
+    },
+    {
+      "file": "apps/api/app/challenges/service.py",
+      "sha256": "ca71fc0c7bc61b482c948d1ffa9264bde14a9ed20417d78ae127795456d6ab01"
+    },
+    {
+      "file": "apps/api/tests/test_product_readiness.py",
+      "sha256": "f48d09ee129cc6563620e99d832f8010565ee7e53644b3811b47a4475101a553"
+    },
+    {
+      "file": "apps/api/tests/test_postgres_integration.py",
+      "sha256": "2e36330f1d750676f16056d988f2741c413c94974db7b3aad3ddb21063c6ffec"
+    },
+    {
+      "file": "apps/api/tests/test_evidence_tools.py",
+      "sha256": "4f468c7a9ae4cfb163ecc48baf314f8ee0f1828728f1a7e135a80841287c98c0"
+    },
+    {
+      "file": "apps/web/components/ChallengeWorkspace.tsx",
+      "sha256": "e9b59f55d72c0952037e528e0da5897782e7e3a53d97698d83e2aa1f629fe8cc"
+    },
+    {
+      "file": "apps/web/lib/challenges.ts",
+      "sha256": "1d823ba63069dbc71e2df4d421b78fe9404114a0a427b686b3486babc8d927a2"
+    },
+    {
+      "file": "tests/e2e/product-readiness.spec.ts",
+      "sha256": "a5567c31cc0384ccd37ac36e36aa48c9d31076a12bbaf1c92bb5c3bf790d2606"
+    },
+    {
+      "file": "scripts/local_tutor.py",
+      "sha256": "723411dc8cbb90a763c4e01b20b15622ed81fc76503f543e55fcf0b8ab2639db"
+    }
+  ],
+  "api": {
+    "passed": 301,
+    "skipped": 9,
+    "coveragePercent": 92.4066924066924
+  },
+  "targetedProductAndEvidence": {
+    "passed": 56
+  },
+  "web": {
+    "typecheck": "passed",
+    "eslint": "passed",
+    "vitestPassed": 32
+  },
+  "integration": "New PostgreSQL re-review test and familiar-case browser path await fixed PR CI",
+  "localHttp": {
+    "apiPort": 18000,
+    "apiReady": 200,
+    "webReady": 200,
+    "webProxyPersistence": "postgres",
+    "webProxyTutor": "stub"
+  },
+  "artifactSha256": [
+    {
+      "file": "pr34-final-api.txt",
+      "sha256": "2a085bcf4b17a1b934822780c66ecaddc0a3225e9601103dfa117c44e2345358"
+    }
+  ],
+  "rcEligible": false
+}
