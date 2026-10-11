@@ -201,7 +201,6 @@ class ChallengeService:
         fingerprint = bytes.fromhex(digest(payload.model_dump(mode="json", by_alias=True)))
         with self.engine.begin() as connection:
             self._owner(connection, user_id)
-            task = self._task(connection, user_id, payload.release_id, payload.case_id)
             cached = (
                 connection.execute(
                     select(idempotency_records).where(
@@ -218,6 +217,7 @@ class ChallengeService:
                         "IDEMPOTENCY_KEY_CONFLICT", "幂等请求不一致。", 409
                     )
                 return cached["response"]
+            task = self._task(connection, user_id, payload.release_id, payload.case_id)
             session = (
                 connection.execute(
                     select(learning_sessions).where(
@@ -411,11 +411,11 @@ class ChallengeService:
         with self.engine.begin() as connection:
             self._owner(connection, user_id)
             row = self._attempt(connection, user_id, attempt_id)
-            task = self._task(connection, user_id, row["release_id"], row["case_id"])
             if row["submission"] is not None:
                 if row["submission"]["answer"] != submitted:
                     raise ExperimentServiceError("ANSWER_IMMUTABLE", "已提交答案不可改写。", 409)
                 return self._present(row)
+            task = self._task(connection, user_id, row["release_id"], row["case_id"])
             if row["status"] != "running" or row["result"] is None:
                 raise ExperimentServiceError("RUN_REQUIRED", "请先运行两侧对照。", 409)
             required_frames = {

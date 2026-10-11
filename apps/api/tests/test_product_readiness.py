@@ -24,6 +24,7 @@ from apps.api.app.observer.service import (
 from apps.api.app.operations import OperationalMetrics, RateLimiter
 from apps.api.app.persistence.revision import REQUIRED_REVISION
 from apps.api.app.persistence.schema import (
+    challenge_attempts,
     content_release_audit,
     content_releases,
     deletion_receipts,
@@ -408,6 +409,38 @@ def test_catalog_recovers_orphaned_assessment_only_for_owner_even_after_retireme
         require_tutor_allowed(connection, owner)
 
 
+@pytest.mark.parametrize("mode", ["practice", "assessment"])
+@pytest.mark.parametrize("withdrawal", ["retired", "stale"])
+def test_start_retry_recovers_saved_attempt_before_mutable_content_checks(
+    engine, monkeypatch, mode, withdrawal,
+):
+    import apps.api.app.content.service as content
+
+    owner, pack = owner_and_package(engine)
+    session_id = UUID(SessionService(engine).create(
+        owner, CreateSessionRequest(knowledge_node_id=pack.cases[0].node_id), "lost-start-session"
+    )["id"])
+    payload = StartChallenge(session_id=session_id, release_id=pack.release_id,
+        case_id=pack.cases[0].case_id, mode=mode, prediction="no")
+    svc = ChallengeService(engine)
+    saved = svc.start(owner, payload, "lost-start")
+    if withdrawal == "retired":
+        ContentService(engine).retire(pack.release_id, actor="fixture", reason="withdraw")
+    else:
+        monkeypatch.setattr(content, "CHECKER_VERSION", content.CHECKER_VERSION + "-stale")
+    assert svc.start(owner, payload, "lost-start") == saved
+    with pytest.raises(ExperimentServiceError) as error:
+        svc.start(owner, payload.model_copy(update={"prediction": "yes"}), "lost-start")
+    assert error.value.code == "IDEMPOTENCY_KEY_CONFLICT"
+    with pytest.raises(ExperimentServiceError) as error:
+        svc.start(owner, payload, "new-start")
+    assert error.value.code in {"CONTENT_NOT_APPROVED", "CONTENT_CHANGED"}
+    with engine.connect() as connection:
+        assert connection.execute(
+            select(func.count()).select_from(challenge_attempts)
+        ).scalar_one() == 1
+
+
 @pytest.mark.parametrize("candidate_status", ["pending", "delivered"])
 def test_assessment_cancels_and_blocks_observer_hints_across_sessions(engine, candidate_status):
     owner, pack = owner_and_package(engine)
@@ -482,6 +515,34 @@ def test_assessment_cancels_and_blocks_observer_hints_across_sessions(engine, ca
     assert observer.process_session(
         owner, session_id, "fixture", now=now + timedelta(minutes=3)
     )["status"] == "candidate_created"
+
+
+@pytest.mark.parametrize("withdrawal", ["retired", "stale"])
+def test_saved_answer_replays_without_new_evidence_after_content_withdrawal(
+    engine, monkeypatch, withdrawal,
+):
+    import apps.api.app.content.service as content
+
+    owner, pack = owner_and_package(engine)
+    svc = ChallengeService(engine)
+    attempt_id, _, _ = start(engine, owner, pack)
+    ran = svc.run(owner, attempt_id)
+    payload = SubmitChallenge(conclusion="no", explanation="两侧完成帧的结构化结论。",
+        evidence_frame_ids=[ran["result"][side]["frames"][-1]["frameId"]
+                            for side in ("left", "right")])
+    saved = svc.submit(owner, attempt_id, payload)
+    if withdrawal == "retired":
+        ContentService(engine).retire(pack.release_id, actor="fixture", reason="withdraw")
+    else:
+        monkeypatch.setattr(content, "CHECKER_VERSION", content.CHECKER_VERSION + "-stale")
+    assert svc.submit(owner, attempt_id, payload)["submission"] == saved["submission"]
+    with pytest.raises(ExperimentServiceError) as error:
+        svc.submit(owner, attempt_id, payload.model_copy(update={"conclusion": "yes"}))
+    assert error.value.code == "ANSWER_IMMUTABLE"
+    with engine.connect() as connection:
+        assert connection.execute(
+            select(func.count()).select_from(learning_evidence)
+        ).scalar_one() == 2
 
 
 def test_content_retirement_and_frame_forgery_block_learning_writes(engine):
