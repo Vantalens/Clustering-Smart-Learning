@@ -62,10 +62,17 @@ def test_ablation_rejects_leakage_mismatched_samples_and_missing_review():
         evaluate(data)
 
 
-def test_candidate_needs_matching_signatures_two_runs_and_clean_main():
-    manifest = {"dirty": True, "branch": "agent/task", "sourceCommit": "fixed-sha"}
+def test_candidate_needs_matching_signatures_two_runs_and_clean_main(monkeypatch):
+    import scripts.evidence_bundle as archive_tools
+
+    # Policy fixture only; actual CLI obtains this identity from Git and source bytes.
+    manifest = {"dirty": True, "branch": "agent/task", "sourceCommit": "fixed-sha",
+        "sourceTreeDigest": "a" * 64}
+    current = dict(manifest)
+    monkeypatch.setattr(archive_tools, "repository_identity", lambda: dict(current))
     assert not check_candidate(manifest, {})["eligible"]
     manifest.update(dirty=False, branch="main")
+    current.update(dirty=False, branch="main")
     reviews = {
         key: {
             "status": "signed",
@@ -86,9 +93,28 @@ def test_candidate_needs_matching_signatures_two_runs_and_clean_main():
     ):
         reviews[name] = {"status": "passed", "sourceCommit": "fixed-sha"}
     assert check_candidate(manifest, reviews)["eligible"]
+    for field, changed in (("sourceCommit", "old-sha"), ("branch", "agent/changed"),
+        ("dirty", True), ("sourceTreeDigest", "b" * 64)):
+        original = current[field]
+        current[field] = changed
+        assert f"current repository identity mismatch: {field}" in (
+            check_candidate(manifest, reviews)["blockers"]
+        )
+        current[field] = original
     reviews["education"]["sourceCommit"] = "old-sha"
     reviews["non_author_reproduction"]["runs"] = 1
     assert len(check_candidate(manifest, reviews)["blockers"]) == 2
+
+
+def test_candidate_identity_read_failure_is_explicit_and_fails_closed(monkeypatch):
+    import scripts.evidence_bundle as archive_tools
+
+    def unavailable(*args, **kwargs):
+        raise OSError("fixture Git unavailable")
+    monkeypatch.setattr(archive_tools.subprocess, "check_output", unavailable)
+    result = check_candidate({"dirty": False, "branch": "main", "sourceCommit": "fixture"}, {})
+    assert not result["eligible"]
+    assert "cannot verify current repository identity" in result["blockers"]
 
 
 def test_credential_archive_rejection_leaves_no_partial_zip(tmp_path, monkeypatch):

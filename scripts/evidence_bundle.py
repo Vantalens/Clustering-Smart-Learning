@@ -55,8 +55,35 @@ def source_manifest():
     return sources
 
 
+def repository_identity():
+    sources = source_manifest()
+    return {
+        "sourceCommit": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+        ).strip(),
+        "branch": subprocess.check_output(
+            ["git", "branch", "--show-current"], cwd=ROOT, text=True
+        ).strip(),
+        "dirty": bool(subprocess.check_output(
+            ["git", "status", "--porcelain"], cwd=ROOT, text=True
+        )),
+        "sourceTreeDigest": hashlib.sha256(
+            json.dumps(sources, sort_keys=True).encode()
+        ).hexdigest(),
+        "sources": sources,
+    }
+
+
 def check_candidate(manifest: dict, reviews: dict):
     blockers = []
+    try:
+        current = repository_identity()
+    except (OSError, subprocess.CalledProcessError):
+        blockers.append("cannot verify current repository identity")
+    else:
+        for field in ("sourceCommit", "branch", "dirty", "sourceTreeDigest"):
+            if manifest.get(field) != current[field]:
+                blockers.append(f"current repository identity mismatch: {field}")
     if manifest["dirty"]:
         blockers.append("uncommitted working tree; no fixed main candidate")
     if manifest.get("branch") != "main":
@@ -102,20 +129,10 @@ def bundle(inputs: list[Path], destination: Path, *, node: str = "node"):
         ):
             raise ValueError("Runtime credentials cannot enter an evidence archive")
         targets.append(target)
-    sources = source_manifest()
-    identity = hashlib.sha256(json.dumps(sources, sort_keys=True).encode()).hexdigest()
-    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    branch = subprocess.check_output(
-        ["git", "branch", "--show-current"], cwd=ROOT, text=True
-    ).strip()
-    dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True))
+    identity = repository_identity()
     manifest = {
         "schemaVersion": "evidence-bundle-v1",
-        "sourceCommit": sha,
-        "branch": branch,
-        "dirty": dirty,
-        "sourceTreeDigest": identity,
-        "sources": sources,
+        **identity,
         "createdAt": datetime.now(timezone.utc).isoformat(),
         "evidenceKind": "local-synthetic",
         "environment": {
