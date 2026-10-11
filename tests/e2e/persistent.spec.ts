@@ -107,6 +107,7 @@ test("TEST-009/028 跨浏览器恢复最近算法与非默认参数，同时保�
     await first.getByLabel("密码").fill(password);
     await first.getByRole("button", { name: "创建账号并进入" }).click();
     await first.getByRole("button", { name: "开始新实验" }).click();
+    await expect(first).toHaveURL(/\/lab\/[0-9a-f-]{36}$/);
     const sessionId = new URL(first.url()).pathname.split("/").at(-1)!;
 
     const algorithm = first.locator("#algorithm-select");
