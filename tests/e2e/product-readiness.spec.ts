@@ -1,13 +1,32 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function registerSyntheticAccount(page: Page, email: string) {
+  await page.goto("/register");
+  await page.getByLabel("邮箱", { exact: true }).fill(email);
+  await page.getByLabel("密码", { exact: true }).fill("SyntheticReadinessPass123");
+  const submit = async () => {
+    const response = page.waitForResponse((item) =>
+      item.url().endsWith("/api/v1/auth/register") && item.request().method() === "POST");
+    await page.getByRole("button", { name: "创建账号并进入" }).click();
+    return response;
+  };
+  let response = await submit();
+  if (response.status() === 429) {
+    const seconds = Number(response.headers()["retry-after"]);
+    expect(Number.isInteger(seconds) && seconds > 0 && seconds <= 60).toBe(true);
+    // The combined suite has more registrations than one ingress window allows.
+    await page.waitForTimeout(seconds * 1000);
+    response = await submit();
+  }
+  expect(response.ok()).toBe(true);
+  await expect(page).toHaveURL(/\/learn$/);
+}
 
 test("completed K-Means playback permits matching Tutor confirmation", async ({ page }) => {
   test.skip(process.env.PERSISTENCE_MODE !== "postgres" || process.env.CONTENT_SYNTHETIC_PREVIEW !== "1",
     "Requires an explicitly enabled local synthetic teaching release");
-  await page.goto("/register");
-  await page.getByLabel("邮箱", { exact: true }).fill(`playback-${Date.now()}@example.invalid`);
-  await page.getByLabel("密码", { exact: true }).fill("SyntheticReadinessPass123");
-  await page.getByRole("button", { name: "创建账号并进入" }).click();
-  await expect(page).toHaveURL(/\/learn$/);
+  test.setTimeout(120_000);
+  await registerSyntheticAccount(page, `playback-${Date.now()}@example.invalid`);
   await page.getByRole("button", { name: "开始新实验" }).click();
   await page.getByRole("button", { name: "初始化新实验", exact: true }).click();
   await expect(page.locator(".lab-badge")).toContainText("实验版本 1");
@@ -34,13 +53,9 @@ test("completed K-Means playback permits matching Tutor confirmation", async ({ 
 test("Tutor visible-frame questions and persistent paired practice with server-enforced assessment", async ({ page }, testInfo) => {
   test.skip(process.env.PERSISTENCE_MODE !== "postgres" || process.env.CONTENT_SYNTHETIC_PREVIEW !== "1",
     "Requires an explicitly enabled local synthetic teaching release");
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const email = `readiness-${Date.now()}@example.invalid`;
-  await page.goto("/register");
-  await page.getByLabel("邮箱", { exact: true }).fill(email);
-  await page.getByLabel("密码", { exact: true }).fill("SyntheticReadinessPass123");
-  await page.getByRole("button", { name: "创建账号并进入" }).click();
-  await expect(page).toHaveURL(/\/learn$/);
+  await registerSyntheticAccount(page, email);
   await page.getByRole("button", { name: "开始新实验" }).click();
   await expect(page).toHaveURL(/\/lab\/[0-9a-f-]+$/);
   await page.getByRole("button", { name: "初始化新实验", exact: true }).click();

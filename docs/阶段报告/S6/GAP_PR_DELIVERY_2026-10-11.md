@@ -112,3 +112,7 @@ R16/R17 修复后，全量 API/Worker 为 339 passed、10 skipped，覆盖率 92
 原有 README、首页和 Next 自动生成文件已从专用 stash 恢复，并在启动前后核对三份 SHA-256 全部相同；未丢弃该 stash 或私有备份。重启后的学习页和 Web API 代理返回 200，完整 HTTP 注册→学习会话→初始化→明确可见帧提问→SSE text_delta/completed 通过，元数据为 postgres/stub，未调用真实模型。受既有浏览器工具安全限制，本轮未执行本机手动 UI 操作，浏览器交互由最新独立 CI 验证。
 
 [本轮摘要](./evidence/PR34_INGRESS_PLAYBACK_2026-10-11/ingress-playback-summary.json)、[API 记录](./evidence/PR34_INGRESS_PLAYBACK_2026-10-11/pr34-ingress-playback-api.txt)与[本机 Tutor 链路](./evidence/PR34_INGRESS_PLAYBACK_2026-10-11/pr34-integrated-local-tutor-smoke.json)另存。最新固定提交的 CI 和线程状态以 [PR Checks](https://github.com/Vantalens/Clustering-Smart-Learning/pull/34/checks) 为准，未覆盖或改写以前的归档。
+
+[CI 38115011591](https://github.com/Vantalens/Clustering-Smart-Learning/actions/runs/38115011591)对应 head `340f64eeca6e3728c98f7c1cdc67ac6221f8b0a7`：docs、api、postgres、recovery、web、e2e、secret-scan 七项通过；PostgreSQL 浏览器中的自然播放确认已通过，完整教学场景因合并后的第六次注册触发每分钟 5 次入口限制而停在注册页。本轮将教学测试改为遵守响应中的 Retry-After 后再提交一次，保持产品限制不变，后续固定提交重新执行全部 CI；不能把本次运行称为八项通过。
+
+另外从固定 `340f64e` 的 git archive 构建 API/Web 镜像，不包含原有未提交首页或私有配置；用新建的专用候选卷和独立子网完成 [12 项 HTTPS 检查](./evidence/PR34_INGRESS_PLAYBACK_2026-10-11/candidate-https-340f64e.json)，包含实际构建的 Web API 代理、来源/CSRF、SSE、未审核内容关闭、入口 429 和数据库故障/恢复告警。验证后只停止该次编排，旧卷和本机 Tutor 服务继续保留；rcEligible=false。后续 Retry-After 补丁只改测试和证据说明，API/Web 镜像对应源码保持上述固定版本。
