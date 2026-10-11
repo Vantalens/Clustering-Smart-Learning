@@ -76,6 +76,21 @@ def owner_and_package(engine, email="fixture@example.invalid"):
     return owner, package
 
 
+def approved_fixture(release_id):
+    # Test-only receipts exercise re-review; no real teacher approval is asserted.
+    pack = review_pack().model_copy(update={"release_id": release_id, "status": "approved"})
+    def receipt(content_hash):
+        return ReviewRecord(
+            reviewer_id=uuid4(), reviewer_name="synthetic-review-fixture",
+            reviewed_at=datetime.now(timezone.utc), reason="fixture", content_hash=content_hash,
+        )
+    for item in pack.snippets:
+        item.review = receipt(item.content_hash())
+    for item in pack.cases:
+        item.review = receipt(item.reviewed_hash())
+    return pack
+
+
 def start(engine, owner, package, case_id="MC-01-A", mode="practice"):
     task = next(item for item in package.cases if item.case_id == case_id)
     session_id = UUID(
@@ -145,6 +160,46 @@ def test_content_requires_human_receipts_and_immutable_hashes(engine, monkeypatc
             actor="fixture-test-only",
             synthetic=True,
         )
+
+
+@pytest.mark.parametrize("retire_first", [False, True])
+def test_rereview_reuses_unchanged_snippets_and_retires_only_unshared_sources(
+    engine, monkeypatch, retire_first,
+):
+    import apps.api.app.content.service as content
+
+    owner = AuthService(engine, "http://127.0.0.1:3000").register(
+        "rereview@example.invalid", "LearningPass123"
+    ).user_id
+    service = ContentService(engine)
+    first = approved_fixture("approved-first")
+    service.import_package(first, actor="fixture-only")
+    monkeypatch.setattr(content, "CHECKER_VERSION", content.CHECKER_VERSION + "-rereview")
+    assert ChallengeService(engine).catalog(owner)["items"] == []
+    if retire_first:
+        service.retire(first.release_id, actor="fixture-only", reason="checker update")
+    replacement = approved_fixture("approved-replacement")
+    service.import_package(replacement, actor="fixture-only")
+    service.retire(first.release_id, actor="fixture-only", reason="checker update")
+    assert len(ChallengeService(engine).catalog(owner)["items"]) == 24
+    with engine.connect() as connection:
+        snippets = connection.execute(select(knowledge_snippets)).mappings().all()
+        assert len(snippets) == len(replacement.snippets) == 9
+        assert all(row["status"] == "approved" for row in snippets)
+    changed = approved_fixture("approved-conflicting-snippet")
+    changed.snippets[0].body += "changed"
+    changed.snippets[0].review = replacement.snippets[0].review.model_copy(
+        update={"content_hash": changed.snippets[0].content_hash()}
+    )
+    with pytest.raises(ValueError, match="immutable"):
+        service.import_package(changed, actor="fixture-only")
+    with engine.connect() as connection:
+        assert connection.execute(select(content_releases.c.id).where(
+            content_releases.c.id == changed.release_id
+        )).first() is None
+    service.retire(replacement.release_id, actor="fixture-only", reason="withdraw fixture")
+    with engine.connect() as connection:
+        assert set(connection.execute(select(knowledge_snippets.c.status)).scalars()) == {"retired"}
 
 
 def test_drafts_and_synthetic_reviews_never_open_to_real_accounts(engine):

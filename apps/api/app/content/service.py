@@ -97,6 +97,41 @@ class ContentService:
         self.engine = engine
 
     @staticmethod
+    def _lock_releases(connection):
+        # Operator writes take the same order before touching shared snippets.
+        return connection.execute(
+            select(content_releases).order_by(content_releases.c.id).with_for_update()
+        ).mappings().all()
+
+    @staticmethod
+    def _publish_snippet(connection, item: ReleaseSnippet):
+        if connection.dialect.name == "postgresql":
+            from sqlalchemy.dialects.postgresql import insert as conflict_insert
+        else:
+            from sqlalchemy.dialects.sqlite import insert as conflict_insert
+        content = {
+            "id": item.id, "node_id": item.node_id, "version": item.version,
+            "title": item.title, "body": item.body,
+        }
+        connection.execute(
+            conflict_insert(knowledge_snippets).values(
+                **content, status="approved", reviewed_by=item.review.reviewer_id,
+                reviewed_at=item.review.reviewed_at,
+            ).on_conflict_do_nothing()
+        )
+        stored = connection.execute(
+            select(knowledge_snippets).where(knowledge_snippets.c.id == item.id).with_for_update()
+        ).mappings().first()
+        if stored is None or any(stored[key] != value for key, value in content.items()):
+            raise ValueError("Snippet ID/version is immutable; changed content needs a new version")
+        connection.execute(
+            update(knowledge_snippets).where(knowledge_snippets.c.id == item.id).values(
+                status="approved", reviewed_by=item.review.reviewer_id,
+                reviewed_at=item.review.reviewed_at,
+            )
+        )
+
+    @staticmethod
     def _review(review: ReviewRecord | None, expected: str, status: str):
         if status == "synthetic":
             if review is not None:
@@ -140,16 +175,9 @@ class ContentService:
         manifest = package.model_dump(mode="json", by_alias=True)
         package_digest = digest(manifest)
         with self.engine.begin() as connection:
-            previous = (
-                connection.execute(
-                    select(content_releases)
-                    .where(
-                        content_releases.c.id == package.release_id,
-                    )
-                    .with_for_update()
-                )
-                .mappings()
-                .first()
+            previous = next(
+                (row for row in self._lock_releases(connection) if row["id"] == package.release_id),
+                None,
             )
             if previous is not None:
                 if previous["digest"] != package_digest or previous["status"] == "retired":
@@ -167,18 +195,7 @@ class ContentService:
             )
             # Synthetic material never becomes a real approved Tutor source.
             for item in package.snippets if package.status == "approved" else ():
-                connection.execute(
-                    insert(knowledge_snippets).values(
-                        id=item.id,
-                        node_id=item.node_id,
-                        version=item.version,
-                        status="approved",
-                        title=item.title,
-                        body=item.body,
-                        reviewed_by=item.review.reviewer_id,
-                        reviewed_at=item.review.reviewed_at,
-                    )
-                )
+                self._publish_snippet(connection, item)
             connection.execute(
                 insert(content_release_audit).values(
                     id=uuid4(),
@@ -196,17 +213,8 @@ class ContentService:
         if not actor.strip() or not reason.strip() or len(actor) > 128 or len(reason) > 512:
             raise ValueError("Retirement needs actor and reason")
         with self.engine.begin() as connection:
-            row = (
-                connection.execute(
-                    select(content_releases)
-                    .where(
-                        content_releases.c.id == release_id,
-                    )
-                    .with_for_update()
-                )
-                .mappings()
-                .first()
-            )
+            releases = self._lock_releases(connection)
+            row = next((release for release in releases if release["id"] == release_id), None)
             if row is None:
                 raise ValueError("Release does not exist")
             already_retired = row["status"] == "retired"
@@ -217,7 +225,14 @@ class ContentService:
                 )
                 .values(status="retired")
             )
+            shared_ids = {
+                item["id"] for release in releases
+                if release["id"] != release_id and release["status"] == "approved"
+                for item in release["manifest"]["snippets"]
+            }
             for item in row["manifest"]["snippets"]:
+                if item["id"] in shared_ids:
+                    continue
                 connection.execute(
                     update(knowledge_snippets)
                     .where(

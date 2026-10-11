@@ -521,3 +521,28 @@ def test_postgres_paired_learning_and_synthetic_deletion_with_foreign_keys(
     assert receipt["invalidatedExportDigests"] == ["f" * 64]
     with postgres_engine.connect() as connection:
         assert connection.execute(select(users.c.id).where(users.c.id == owner)).first() is None
+
+
+def test_postgres_rereview_reuses_identical_snippets_and_preserves_active_release(postgres_engine):
+    from apps.api.app.content.service import ContentService
+    from apps.api.app.persistence.schema import knowledge_snippets
+    from apps.api.tests.test_product_readiness import approved_fixture
+
+    service = ContentService(postgres_engine)
+    first = approved_fixture("pg-approved-rereview-first")
+    replacement = approved_fixture("pg-approved-rereview-replacement")
+    service.import_package(first, actor="fixture-only")
+    service.retire(first.release_id, actor="fixture-only", reason="re-review fixture")
+    service.import_package(replacement, actor="fixture-only")
+    service.retire(first.release_id, actor="fixture-only", reason="retry old withdrawal")
+    with postgres_engine.connect() as connection:
+        rows = connection.execute(select(knowledge_snippets).where(
+            knowledge_snippets.c.id.in_([item.id for item in replacement.snippets])
+        )).mappings().all()
+        assert len(rows) == 9 and all(row["status"] == "approved" for row in rows)
+    service.retire(replacement.release_id, actor="fixture-only", reason="withdraw fixture")
+    with postgres_engine.connect() as connection:
+        statuses = set(connection.execute(select(knowledge_snippets.c.status).where(
+            knowledge_snippets.c.id.in_([item.id for item in replacement.snippets])
+        )).scalars())
+        assert statuses == {"retired"}
