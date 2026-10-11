@@ -248,6 +248,107 @@ def test_historical_tutor_uses_frozen_metadata_or_refuses_missing_snapshot(
         assert anchor["frameId"] == str(initial_frame_id)
 
 
+def test_historical_step_version_anchor_uses_persisted_command_metadata(context) -> None:
+    service, owner, _, session_id, experiment_id = context
+    conversation_id = UUID(
+        service.create_conversation(owner, CreateConversationRequest(session_id=session_id))["id"]
+    )
+    store = PersistentExperimentStore(service.engine)
+    store.step(
+        owner,
+        ExperimentStepRequest(experiment_id=experiment_id, expected_version=1),
+        "historical-step-v2",
+    )
+    store.step(
+        owner,
+        ExperimentStepRequest(experiment_id=experiment_id, expected_version=2),
+        "historical-step-v3",
+    )
+    with service.engine.connect() as connection:
+        version_two_frame_id = connection.execute(
+            select(experiment_frames.c.id).where(
+                experiment_frames.c.experiment_id == experiment_id,
+                experiment_frames.c.experiment_version == 2,
+            )
+        ).scalar_one()
+    with service.engine.begin() as connection:
+        # A later metadata update must never be mixed with an older visible frame.
+        connection.execute(update(experiments).where(experiments.c.id == experiment_id).values(
+            configuration={"k": 2},
+            dataset={"datasetVersion": "later", "points": [
+                {"id": "later-point", "x": 9, "y": 9}
+            ]},
+        ))
+    request = CreateTurnApiRequest(
+        conversation_id=conversation_id,
+        student_message="解释第二版的可见帧",
+        experiment_id=experiment_id,
+        experiment_version=2,
+        frame_id=version_two_frame_id,
+    )
+    turn_id = UUID(service.create_turn(owner, request, "historical-step-anchor")["turnId"])
+    with service.engine.connect() as connection:
+        anchor = connection.execute(select(tutor_turns.c.snapshot_anchor).where(
+            tutor_turns.c.id == turn_id
+        )).scalar_one()
+    assert anchor["configuration"]["k"] == 1
+    assert anchor["pointCount"] == 2
+    assert anchor["pointIds"] == ["p1", "p2"]
+    assert anchor["frameId"] == str(version_two_frame_id)
+
+
+def test_historical_command_without_metadata_snapshot_is_refused(context) -> None:
+    service, owner, _, session_id, experiment_id = context
+    conversation_id = UUID(
+        service.create_conversation(owner, CreateConversationRequest(session_id=session_id))["id"]
+    )
+    store = PersistentExperimentStore(service.engine)
+    store.step(
+        owner,
+        ExperimentStepRequest(experiment_id=experiment_id, expected_version=1),
+        "legacy-step-v2",
+    )
+    store.step(
+        owner,
+        ExperimentStepRequest(experiment_id=experiment_id, expected_version=2),
+        "legacy-step-v3",
+    )
+    with service.engine.connect() as connection:
+        version_two_frame_id = connection.execute(
+            select(experiment_frames.c.id).where(
+                experiment_frames.c.experiment_id == experiment_id,
+                experiment_frames.c.experiment_version == 2,
+            )
+        ).scalar_one()
+        legacy_response = dict(connection.execute(
+            select(experiment_commands.c.response).where(
+                experiment_commands.c.experiment_id == experiment_id,
+                experiment_commands.c.version == 2,
+            )
+        ).scalar_one())
+    # Rows written before metadata persistence carry frames only; strip the snapshot.
+    legacy_response.pop("configuration", None)
+    legacy_response.pop("dataset", None)
+    with service.engine.begin() as connection:
+        connection.execute(update(experiment_commands).where(
+            experiment_commands.c.experiment_id == experiment_id,
+            experiment_commands.c.version == 2,
+        ).values(response=legacy_response))
+    request = CreateTurnApiRequest(
+        conversation_id=conversation_id,
+        student_message="解释第二版的可见帧",
+        experiment_id=experiment_id,
+        experiment_version=2,
+        frame_id=version_two_frame_id,
+    )
+    with pytest.raises(ExperimentServiceError) as error:
+        service.create_turn(owner, request, "legacy-step-anchor")
+    assert error.value.code == "EXPERIMENT_FRAME_CONFLICT"
+    assert error.value.status_code == 409
+    with service.engine.connect() as connection:
+        assert connection.execute(select(tutor_turns.c.id)).first() is None
+
+
 def test_followup_freezes_bounded_completed_history_and_regeneration(context) -> None:
     service, owner, _, session_id, experiment_id = context
     conversation_id = UUID(

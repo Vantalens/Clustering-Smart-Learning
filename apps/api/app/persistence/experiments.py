@@ -102,7 +102,14 @@ class PersistentExperimentStore:
         operation: str,
         request,
         response,
+        *,
+        metadata: dict | None = None,
     ) -> None:
+        stored_response = response.model_dump(mode="json", by_alias=True)
+        if metadata:
+            # Step/run/reset responses carry frames only; persist the version's frozen
+            # configuration and dataset so historical Tutor anchors stay verifiable.
+            stored_response = {**stored_response, **metadata}
         connection.execute(
             insert(experiment_commands).values(
                 id=uuid4(),
@@ -110,7 +117,7 @@ class PersistentExperimentStore:
                 version=version,
                 operation=operation,
                 request=request.model_dump(mode="json", by_alias=True),
-                response=response.model_dump(mode="json", by_alias=True),
+                response=stored_response,
             )
         )
 
@@ -396,7 +403,18 @@ class PersistentExperimentStore:
                     for frame_order, frame in enumerate(frames)
                 ])
                 self._save_command(
-                    connection, request.experiment_id, version, operation, request, response
+                    connection,
+                    request.experiment_id,
+                    version,
+                    operation,
+                    request,
+                    response,
+                    metadata={
+                        "configuration": configuration.model_dump(
+                            mode="json", by_alias=True, exclude_none=True
+                        ),
+                        "dataset": dataset.model_dump(mode="json", by_alias=True),
+                    },
                 )
                 self._save_idempotency(connection, user_id, key, digest, response)
                 return response_type.model_validate(response)

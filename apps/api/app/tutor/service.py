@@ -241,7 +241,17 @@ class TutorService:
                 raise ExperimentServiceError(
                     "EXPERIMENT_FRAME_CONFLICT", "历史帧缺少对应的配置快照。", 409
                 )
-            configuration, dataset = frozen["configuration"], frozen["dataset"]
+            # Commands written before metadata persistence (and any corrupt row) lack the
+            # frozen snapshot; refuse them instead of failing with a server error.
+            configuration, dataset = frozen.get("configuration"), frozen.get("dataset")
+            if (
+                not isinstance(configuration, dict)
+                or not isinstance(dataset, dict)
+                or not isinstance(dataset.get("points"), list)
+            ):
+                raise ExperimentServiceError(
+                    "EXPERIMENT_FRAME_CONFLICT", "历史帧缺少对应的配置快照。", 409
+                )
         return {
             "experimentId": str(row["id"]),
             "experimentVersion": request.experiment_version,
