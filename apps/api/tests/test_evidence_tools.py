@@ -111,6 +111,14 @@ def test_local_settings_cannot_redirect_migration_or_enable_external_provider():
     }
     assert validated_settings(data)["TUTOR_PROVIDER"] == "stub"
     assert validated_settings(data)["APP_ENV"] == "local"
+    assert validated_settings(data)["API_PROXY_TARGET"] == "http://127.0.0.1:8000"
+    assert validated_settings({**data, "LOCAL_API_PORT": "18000",
+        "API_PROXY_TARGET": "https://external.example.invalid"})["API_PROXY_TARGET"] == (
+        "http://127.0.0.1:18000"
+    )
+    for invalid_port in (True, 0, 65536, "localhost:18000", " 18000"):
+        with pytest.raises(ValueError, match="LOCAL_API_PORT"):
+            validated_settings({**data, "LOCAL_API_PORT": invalid_port})
     for wrong in (
         "postgresql+psycopg://csl:p@other:55432/clustering_synthetic",
         data["DATABASE_URL"] + "?host=other",

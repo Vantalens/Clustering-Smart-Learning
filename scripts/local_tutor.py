@@ -44,13 +44,23 @@ def validated_settings(settings: dict) -> dict:
         or not url.password
     ):
         raise ValueError("Local Tutor can only use its isolated synthetic database")
+    raw_port = settings.get("LOCAL_API_PORT", "8000")
+    if isinstance(raw_port, bool) or not isinstance(raw_port, (int, str)):
+        raise ValueError("LOCAL_API_PORT must be an unprivileged loopback port")
+    try:
+        api_port = int(raw_port)
+    except ValueError:
+        raise ValueError("LOCAL_API_PORT must be an unprivileged loopback port") from None
+    if str(api_port) != str(raw_port) or not 1024 <= api_port <= 65535:
+        raise ValueError("LOCAL_API_PORT must be an unprivileged loopback port")
     fixed = {
         "APP_ENV": "local",
         "PERSISTENCE_MODE": "postgres",
         "TUTOR_PROVIDER": "stub",
         "PUBLIC_SITE_URL": "http://127.0.0.1:3000",
         "NEXT_PUBLIC_API_BASE_URL": "",
-        "API_PROXY_TARGET": "http://127.0.0.1:8000",
+        "LOCAL_API_PORT": str(api_port),
+        "API_PROXY_TARGET": f"http://127.0.0.1:{api_port}",
         "OBSERVER_ENABLED": "false",
         "CONTENT_SYNTHETIC_PREVIEW": "1",
         "RESEARCH_SYNTHETIC_CONSENT": "0",
@@ -142,7 +152,7 @@ def main():
     if args.mode == "api":
         import uvicorn
 
-        uvicorn.run("apps.api.app.main:app", host="127.0.0.1", port=8000)
+        uvicorn.run("apps.api.app.main:app", host="127.0.0.1", port=int(settings["LOCAL_API_PORT"]))
     else:
         node = settings.get("NODE_EXECUTABLE", "node")
         version = subprocess.check_output([node, "--version"], text=True).strip()

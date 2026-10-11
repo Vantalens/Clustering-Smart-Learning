@@ -74,6 +74,8 @@ uv run python -m scripts.local_tutor api
 uv run python -m scripts.local_tutor web
 ```
 
+若 API 端口 8000 被 Windows 保留，可在私有 `.report_work/local-tutor/runtime.json` 中设置 `LOCAL_API_PORT`，例如 `"18000"`，然后重启 API 和 Web。启动器仍仅监听回环地址，并同步本地 Web 代理。
+
 Web 启动器要求 Node 26.4.0；可在忽略目录 `.report_work/local-tutor/runtime.json` 的 `NODE_EXECUTABLE` 字段指向已安装的对应版本，不改系统 PATH。访问 [学习页](http://127.0.0.1:3000/learn)，注册或登录，点击“开始新实验”，待会话恢复后初始化，再在右侧 AI Tutor 提问，例如“当前阶段是什么？”或“当前 SSE 是多少？”。Tutor 回答锚定当前可见帧，切换时间轴或实验后旧动作会被拒绝。待审核资料不作为 approved 知识片段。
 
 `/challenges` 提供预测、双侧实验、解释与帧引用、程序核验和无辅助测评。合成任务只对显式本地开关下的 `.invalid` 测试账号显示；教师审核后才可受控导入真实内容。提交解释保留人工评分状态。交付边界、证据与审核入口见 [GAP-008～015 交付记录](docs/阶段报告/S6/GAP_008_015_DELIVERY_2026-10-11.md)。
