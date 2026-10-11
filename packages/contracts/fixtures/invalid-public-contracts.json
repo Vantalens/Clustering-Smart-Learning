@@ -108,7 +108,9 @@
     "payload": {
       "schemaVersion": 1,
       "actionId": "50000000-0000-4000-8000-000000000002",
+      "experimentId": "20000000-0000-4000-8000-000000000001",
       "experimentVersion": 1,
+      "frameId": "10000000-0000-4000-8000-000000000001",
       "executionMode": "automatic",
       "action": {
         "type": "suggest_parameter",

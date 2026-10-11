@@ -13,6 +13,29 @@ export interface TutorMessagePage {
   nextCursor: string | null;
 }
 
+export interface TutorFrameContext {
+  experimentId: string;
+  experimentVersion: number;
+  frameId: string;
+}
+
+export function teachingActionMatchesFrame(
+  action: TeachingAction,
+  frame: TutorFrameContext | null,
+): boolean {
+  return frame !== null &&
+    action.experimentId === frame.experimentId &&
+    action.experimentVersion === frame.experimentVersion &&
+    action.frameId === frame.frameId;
+}
+
+export function tutorTurnPayload(
+  conversationId: string, studentMessage: string, experimentId: string,
+  experimentVersion: number, frameId: string,
+) {
+  return { conversationId, studentMessage, experimentId, experimentVersion, frameId };
+}
+
 function requireRecord(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new ApiError("INVALID_RESPONSE", "Tutor 响应格式错误。", 200);
@@ -50,12 +73,14 @@ export async function getMessages(conversationId: string, cursor?: string): Prom
 
 export async function createTurn(
   conversationId: string, studentMessage: string, experimentId: string,
-  experimentVersion: number, idempotencyKey: string,
+  experimentVersion: number, frameId: string, idempotencyKey: string,
 ): Promise<string> {
   const value = requireRecord(await request<unknown>("/tutor/turns", {
     method: "POST",
     headers: { "Idempotency-Key": idempotencyKey },
-    body: JSON.stringify({ conversationId, studentMessage, experimentId, experimentVersion }),
+    body: JSON.stringify(tutorTurnPayload(
+      conversationId, studentMessage, experimentId, experimentVersion, frameId,
+    )),
   }, true));
   if (!isUuid(value.turnId) || value.status !== "queued") {
     throw new ApiError("INVALID_RESPONSE", "Tutor 回合格式错误。", 200);

@@ -109,9 +109,23 @@ def test_action_discriminator_and_permission_matrix_cover_all_variants() -> None
             {
                 "schemaVersion": 1,
                 "actionId": f"90000000-0000-4000-8000-{index:012d}",
+                "experimentId": "20000000-0000-4000-8000-000000000001",
                 "experimentVersion": 1,
+                "frameId": "10000000-0000-4000-8000-000000000001",
                 "executionMode": mode,
                 "action": action,
             }
         )
         assert validated.action.type == action["type"]
+
+
+def test_teaching_action_requires_complete_experiment_and_frame_anchor() -> None:
+    payload = copy.deepcopy(VALID["teachingActions"][0])
+    payload.pop("experimentId")
+    with pytest.raises(ValidationError):
+        TeachingAction.model_validate(payload)
+
+    payload = copy.deepcopy(VALID["teachingActions"][0])
+    payload.pop("frameId")
+    with pytest.raises(ValidationError):
+        TeachingAction.model_validate(payload)

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..contracts.common import AlgorithmId
+
 
 @dataclass(frozen=True, slots=True)
 class CatalogNode:
@@ -23,3 +25,21 @@ CATALOG = (
     CatalogNode("fcm.membership", "模糊隶属度", ("kmeans.update",)),
 )
 CATALOG_IDS = frozenset(node.id for node in CATALOG)
+
+# Tutor retrieval is scoped by the algorithm frozen in an experiment snapshot.
+# Keep this mapping beside the catalog so algorithms cannot silently drift to a
+# similarly named or unrelated knowledge node.
+ALGORITHM_KNOWLEDGE_NODE_IDS: dict[AlgorithmId, str] = {
+    "kmeans": "kmeans.assignment",
+    "dbscan": "dbscan.neighborhood",
+    "agglomerative": "agglomerative.linkage",
+    "gmm": "gmm.responsibility",
+    "spectral": "spectral.graph",
+    "fuzzy_cmeans": "fcm.membership",
+}
+
+
+def knowledge_node_for_algorithm(algorithm: AlgorithmId) -> str:
+    """Return the canonical reviewed-content node for an experiment algorithm."""
+
+    return ALGORITHM_KNOWLEDGE_NODE_IDS[algorithm]

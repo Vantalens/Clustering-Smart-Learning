@@ -12,7 +12,7 @@ from ..experiments.service import ExperimentServiceError
 from .service import (
     ConfirmActionRequest,
     CreateConversationRequest,
-    CreateTurnRequest,
+    CreateTurnApiRequest,
     DismissActionRequest,
     TutorService,
 )
@@ -49,7 +49,7 @@ def conversation_messages(
 
 @router.post("/tutor/turns")
 def create_turn(
-    payload: CreateTurnRequest,
+    payload: CreateTurnApiRequest,
     principal: AuthPrincipal = Depends(require_write),
     service: TutorService = Depends(get_tutor_service),
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),

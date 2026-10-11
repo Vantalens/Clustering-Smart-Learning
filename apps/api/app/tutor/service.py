@@ -19,6 +19,7 @@ from ..contracts.tutor import (
     UsageEvent,
 )
 from ..experiments.service import ExperimentServiceError, ExperimentStore
+from ..learning.catalog import knowledge_node_for_algorithm
 from ..persistence.schema import (
     conversations,
     experiment_frames,
@@ -73,8 +74,13 @@ class CreateConversationRequest(ContractModel):
 class CreateTurnRequest(ContractModel):
     conversation_id: UUID
     student_message: str = Field(min_length=1, max_length=2000)
-    experiment_id: UUID | None = None
+    experiment_id: UUID
     experiment_version: int = Field(ge=1)
+    frame_id: UUID | None = None
+
+
+class CreateTurnApiRequest(CreateTurnRequest):
+    frame_id: UUID
 
 
 class ConfirmActionRequest(ContractModel):
@@ -169,8 +175,7 @@ class TutorService:
             )
             .with_for_update()
         )
-        if request.experiment_id is not None:
-            query = query.where(experiments.c.id == request.experiment_id)
+        query = query.where(experiments.c.id == request.experiment_id)
         row = (
             connection.execute(
                 query.order_by(experiments.c.created_at.desc(), experiments.c.id.desc()).limit(1)
@@ -182,44 +187,43 @@ class TutorService:
             raise ExperimentServiceError(
                 "RESOURCE_NOT_FOUND", "当前学习会话没有可访问的实验。", 404
             )
-        if row["current_version"] != request.experiment_version:
+        if request.experiment_version > row["current_version"]:
             raise ExperimentServiceError(
                 "EXPERIMENT_VERSION_CONFLICT",
-                "实验版本已变化，请先刷新再提问。",
+                "实验版本不存在，请刷新后再提问。",
                 409,
                 {"currentVersion": row["current_version"]},
             )
-        frame = connection.execute(
-            select(experiment_frames.c.frame)
-            .where(
-                and_(
-                    experiment_frames.c.experiment_id == row["id"],
-                    experiment_frames.c.experiment_version <= request.experiment_version,
-                )
+        frame_query = select(experiment_frames.c.frame).where(
+            and_(
+                experiment_frames.c.experiment_id == row["id"],
+                experiment_frames.c.experiment_version == request.experiment_version,
             )
-            .order_by(
-                experiment_frames.c.experiment_version.desc(),
-                experiment_frames.c.frame_order.desc(),
-            )
-            .limit(1)
-        ).scalar_one_or_none()
+        )
+        if request.frame_id is not None:
+            frame_query = frame_query.where(experiment_frames.c.id == request.frame_id)
+        else:
+            # Compatibility for trusted in-process callers.
+            # The HTTP contract always requires frameId.
+            frame_query = frame_query.order_by(experiment_frames.c.frame_order.desc()).limit(1)
+        frame = connection.execute(frame_query).scalar_one_or_none()
         if frame is None:
-            raise ExperimentServiceError("STATE_CORRUPT", "实验缺少快照帧。", 500)
-        session = connection.execute(
-            select(learning_sessions.c.knowledge_node_id).where(
-                learning_sessions.c.id == session_id
+            raise ExperimentServiceError(
+                "EXPERIMENT_FRAME_CONFLICT",
+                "当前可见帧与实验版本不匹配，请刷新后再提问。",
+                409,
+                {"currentVersion": row["current_version"]},
             )
-        ).first()
         return {
             "experimentId": str(row["id"]),
-            "experimentVersion": row["current_version"],
+            "experimentVersion": request.experiment_version,
             "algorithm": row["algorithm"],
             "configuration": row["configuration"],
             "pointCount": len(row["dataset"]["points"]),
             "pointIds": [point["id"] for point in row["dataset"]["points"]],
             "frameId": frame["frameId"],
             "payload": frame["payload"],
-            "knowledgeNodeId": session.knowledge_node_id,
+            "knowledgeNodeId": knowledge_node_for_algorithm(row["algorithm"]),
         }
 
     def create_turn(
@@ -652,7 +656,14 @@ class TutorService:
 
     @staticmethod
     def _stream_rows(connection, turn_id: UUID, after_sequence: int) -> list[dict[str, object]]:
-        return list(
+        anchor = connection.execute(
+            select(
+                tutor_turns.c.experiment_id,
+                tutor_turns.c.experiment_version,
+                tutor_turns.c.frame_id,
+            ).where(tutor_turns.c.id == turn_id)
+        ).mappings().one()
+        rows = list(
             connection.execute(
                 select(tutor_stream_events.c.event)
                 .where(
@@ -666,6 +677,20 @@ class TutorService:
             .scalars()
             .all()
         )
+        enriched = []
+        for stored in rows:
+            event = dict(stored)
+            if event.get("type") == "teaching_action" and isinstance(event.get("data"), dict):
+                data = dict(event["data"])
+                if isinstance(data.get("action"), dict):
+                    action = dict(data["action"])
+                    action.setdefault("experimentId", str(anchor["experiment_id"]))
+                    action.setdefault("experimentVersion", anchor["experiment_version"])
+                    action.setdefault("frameId", str(anchor["frame_id"]))
+                    data["action"] = action
+                    event["data"] = data
+            enriched.append(event)
+        return enriched
 
     def stream_events(
         self, user_id: UUID, turn_id: UUID, after_sequence: int = 0
@@ -786,8 +811,25 @@ class TutorService:
                 raise ExperimentServiceError(
                     "RESOURCE_NOT_FOUND", "教学动作不存在或无权访问。", 404
                 )
+            frame_id = connection.execute(
+                select(tutor_turns.c.frame_id).where(tutor_turns.c.id == row["turn_id"])
+            ).scalar_one()
+            action_payload = dict(row["action"])
+            action_payload.setdefault("experimentId", str(row["experiment_id"]))
+            action_payload.setdefault("experimentVersion", row["experiment_version"])
+            action_payload.setdefault("frameId", str(frame_id))
+            action = TeachingAction.model_validate(action_payload)
+            if (
+                action.experiment_id != row["experiment_id"]
+                or action.experiment_version != row["experiment_version"]
+                or action.frame_id != frame_id
+            ):
+                raise ExperimentServiceError("ACTION_INVALID", "教学动作锚点无效。", 409)
             if row["status"] == "confirmed":
-                return {"status": "confirmed", "action": row["action"]}
+                return {
+                    "status": "confirmed",
+                    "action": action.model_dump(mode="json", by_alias=True),
+                }
             if row["status"] != "pending":
                 raise ExperimentServiceError("ACTION_ALREADY_DECIDED", "教学动作已被处理。", 409)
             if request.expected_experiment_version != row["experiment_version"]:
@@ -810,13 +852,16 @@ class TutorService:
                     409,
                     {"currentVersion": experiment.current_version},
                 )
-            action = TeachingAction.model_validate(row["action"])
             if action.execution_mode != "confirmation_required":
                 raise ExperimentServiceError("ACTION_INVALID", "动作无需确认。", 409)
             connection.execute(
                 update(teaching_actions)
                 .where(teaching_actions.c.id == action_id)
-                .values(status="confirmed", decided_at=datetime.now(timezone.utc))
+                .values(
+                    action=action.model_dump(mode="json", by_alias=True),
+                    status="confirmed",
+                    decided_at=datetime.now(timezone.utc),
+                )
             )
             return {"status": "confirmed", "action": action.model_dump(mode="json", by_alias=True)}
 

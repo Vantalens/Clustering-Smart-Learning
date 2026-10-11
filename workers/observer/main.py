@@ -4,17 +4,16 @@ import json
 import os
 from uuid import uuid4
 
-from sqlalchemy import Engine, and_, create_engine, exists, func, select, text
+from sqlalchemy import Engine, and_, create_engine, exists, func, select
 
 from apps.api.app.observer.service import ObserverService
+from apps.api.app.persistence.revision import require_current_database_revision
 from apps.api.app.persistence.schema import (
     learning_events,
     learning_sessions,
     observer_offsets,
     proactive_settings,
 )
-
-REQUIRED_REVISION = "20261003_0004"
 
 
 def run_batch(
@@ -86,11 +85,7 @@ def main() -> None:
     engine = create_engine(database_url, pool_pre_ping=True)
     try:
         with engine.connect() as connection:
-            revision = connection.execute(
-                text("SELECT version_num FROM alembic_version")
-            ).scalar_one()
-        if revision != REQUIRED_REVISION:
-            raise RuntimeError("Observer worker requires the current database migration")
+            require_current_database_revision(connection, component="Observer worker")
         result = run_batch(engine, limit=limit, worker_id=worker_id)
         print(json.dumps({"worker": "observer", "status": "ok", **result}))
     finally:

@@ -23,11 +23,13 @@ from .experiments import (
     RunExperimentRequest,
     RunExperimentResponse,
 )
+from .learning.assessments import AssessmentService
 from .learning.router import router as learning_router
 from .learning.service import LearningService
 from .observer.router import router as observer_router
 from .observer.service import ObserverService
 from .persistence.experiments import PersistentExperimentStore
+from .persistence.revision import require_current_database_revision
 from .research.router import router as research_router
 from .research.service import ResearchService
 from .sessions.router import router as sessions_router
@@ -84,6 +86,7 @@ async def lifespan(application: FastAPI):
     application.state.research_service = None
     application.state.observer_service = None
     application.state.learning_service = None
+    application.state.assessment_service = None
     if mode == "postgres":
         database_url = os.environ.get("DATABASE_URL", "")
         site_url = os.environ.get("PUBLIC_SITE_URL", "")
@@ -97,11 +100,7 @@ async def lifespan(application: FastAPI):
         engine = create_engine(database_url, pool_pre_ping=True)
         try:
             with engine.connect() as connection:
-                revision = connection.execute(
-                    text("SELECT version_num FROM alembic_version")
-                ).scalar_one()
-            if revision != "20261008_0006":
-                raise RuntimeError("Database migration is not at the required revision")
+                require_current_database_revision(connection, component="API")
             application.state.auth_service = AuthService(engine, site_url)
             application.state.persistence_engine = engine
             application.state.persistent_experiments = PersistentExperimentStore(engine)
@@ -116,6 +115,7 @@ async def lifespan(application: FastAPI):
             )
             application.state.observer_service = ObserverService(engine)
             application.state.learning_service = LearningService(engine)
+            application.state.assessment_service = AssessmentService(engine)
             yield
         finally:
             engine.dispose()
@@ -189,7 +189,7 @@ async def health_live(request: Request) -> HealthResponse:
 
 
 @app.get("/health/ready", response_model=HealthResponse, tags=["health"])
-async def health_ready(request: Request) -> HealthResponse:
+def health_ready(request: Request) -> HealthResponse:
     mode = _persistence_mode()
     if mode == "postgres":
         engine = request.app.state.persistence_engine
@@ -312,7 +312,7 @@ async def experiment_service_error_handler(request: Request, exc: ExperimentServ
     response_model=ExperimentSnapshotExport,
     tags=["experiments"],
 )
-async def initialize_experiment(
+def initialize_experiment(
     payload: InitializeExperimentRequest,
     request: Request,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
@@ -330,7 +330,7 @@ async def initialize_experiment(
     response_model=ExperimentSnapshotExport,
     tags=["experiments"],
 )
-async def get_experiment(experiment_id: UUID, request: Request) -> ExperimentSnapshotExport:
+def get_experiment(experiment_id: UUID, request: Request) -> ExperimentSnapshotExport:
     actor = _read_actor(request)
     if actor is None:
         return experiment_store.get_snapshot(experiment_id)
@@ -338,7 +338,7 @@ async def get_experiment(experiment_id: UUID, request: Request) -> ExperimentSna
 
 
 @app.post("/api/v1/experiments/step", response_model=ExperimentStepResponse, tags=["experiments"])
-async def step_experiment(
+def step_experiment(
     payload: ExperimentStepRequest,
     request: Request,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
@@ -350,7 +350,7 @@ async def step_experiment(
 
 
 @app.post("/api/v1/experiments/run", response_model=RunExperimentResponse, tags=["experiments"])
-async def run_experiment(
+def run_experiment(
     payload: RunExperimentRequest,
     request: Request,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
@@ -366,7 +366,7 @@ async def run_experiment(
     response_model=ExperimentStepResponse,
     tags=["experiments"],
 )
-async def reset_experiment(
+def reset_experiment(
     experiment_id: str,
     payload: ExperimentStepRequest,
     request: Request,

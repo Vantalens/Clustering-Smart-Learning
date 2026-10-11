@@ -257,39 +257,56 @@ class LearningService:
         timestamp = _now(now)
         with self.engine.begin() as connection:
             self._lock_owner(connection, user_id)
-            existing = connection.execute(select(learning_evidence).where(
+            return self.record_verified_evidence_in_transaction(
+                connection, user_id, node_id, evidence, now=timestamp
+            )
+
+    def record_verified_evidence_in_transaction(
+        self,
+        connection: Connection,
+        user_id: UUID,
+        node_id: str,
+        evidence: VerifiedEvidence,
+        *,
+        now: datetime,
+        recompute: bool = True,
+    ) -> UUID:
+        """Persist already-verified evidence inside a caller-owned transaction."""
+        self._require_node(node_id)
+        existing = connection.execute(select(learning_evidence).where(
                 learning_evidence.c.user_id == user_id,
                 learning_evidence.c.node_id == node_id,
                 learning_evidence.c.category == evidence.category,
                 learning_evidence.c.source_kind == evidence.source_kind,
                 learning_evidence.c.source_id == evidence.source_id,
             )).mappings().first()
-            if existing is not None:
-                if (
-                    existing["status"] != "accepted"
-                    or existing["score"] != evidence.score
-                    or existing["assisted"] != evidence.assisted
-                    or existing["source_version"] != evidence.source_version
-                ):
-                    raise ExperimentServiceError(
-                        "EVIDENCE_SOURCE_CONFLICT", "证据来源已存在不同结果。", 409
-                    )
-                return existing["id"]
-            evidence_id = uuid4()
-            connection.execute(insert(learning_evidence).values(
-                id=evidence_id,
-                user_id=user_id,
-                node_id=node_id,
-                category=evidence.category,
-                score=evidence.score,
-                assisted=evidence.assisted,
-                source_kind=evidence.source_kind,
-                source_id=evidence.source_id,
-                source_version=evidence.source_version,
-                status="accepted",
-                created_at=timestamp,
-            ))
-            self._recompute(connection, user_id, node_id, "new_evidence", timestamp)
+        if existing is not None:
+            if (
+                existing["status"] != "accepted"
+                or existing["score"] != evidence.score
+                or existing["assisted"] != evidence.assisted
+                or existing["source_version"] != evidence.source_version
+            ):
+                raise ExperimentServiceError(
+                    "EVIDENCE_SOURCE_CONFLICT", "证据来源已存在不同结果。", 409
+                )
+            return existing["id"]
+        evidence_id = uuid4()
+        connection.execute(insert(learning_evidence).values(
+            id=evidence_id,
+            user_id=user_id,
+            node_id=node_id,
+            category=evidence.category,
+            score=evidence.score,
+            assisted=evidence.assisted,
+            source_kind=evidence.source_kind,
+            source_id=evidence.source_id,
+            source_version=evidence.source_version,
+            status="accepted",
+            created_at=now,
+        ))
+        if recompute:
+            self._recompute(connection, user_id, node_id, "new_evidence", now)
         return evidence_id
 
     def invalidate_evidence(

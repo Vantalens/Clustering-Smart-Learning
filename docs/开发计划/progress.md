@@ -1,9 +1,9 @@
 # 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台项目进度
 
-版本：v0.25.0
-状态：固定 `main` 为 `e1bf4ad`，已包含 PR #30 合成恢复与 PR #31 Tutor 事务修复，合并后八项 CI 成功；完整需求验收和独立 Reviewer 签署仍待完成
+版本：v0.30.0
+状态：本地分支 `agent/tutor-gap-001-007` 已完成 GAP-001～007 的工程实现与定向验证，尚未提交或进入 CI；固定主线仍为任务基线 `4af31b2`
 适用年度：2027 年度四川大学大学生创新训练计划
-最后更新：2026-10-09
+最后更新：2026-10-11
 
 ## Done
 
@@ -44,6 +44,11 @@
 
 ## In Progress
 
+- GAP-001 已统一 API/Observer 数据库版本门禁；GAP-002 已让 Tutor HTTP 请求强制携带并校验时间轴当前可见 `frameId`，支持不可变历史帧提问并阻止草稿提问；GAP-003 已建立六算法到目录知识节点的唯一映射，让检索按冻结实验算法隔离，缺少审核内容时不跨算法回退。当前仅有本地定向证据：GAP-001 17 passed，GAP-002 Tutor 51 passed、Web 定向 4 passed、生产构建通过，GAP-003 Tutor 59 passed（含新增六算法映射与空检索降级用例）；真实 PostgreSQL、HTTP TestClient、浏览器时间轴 E2E、CI、提交、PR 和 Owner 验收仍未完成。阶段证据见 [GAP-001](../阶段报告/S7/GAP-001_OBSERVER_MIGRATION_GATE_2026-10-10.md)、[GAP-002](../阶段报告/S7/GAP-002_TUTOR_VISIBLE_FRAME_2026-10-10.md)及 [GAP-003](../阶段报告/S7/GAP-003_TUTOR_ALGORITHM_KNOWLEDGE_ISOLATION_2026-10-10.md)。
+- GAP-004 已贯通首条 `program_verified` K-Means 评估路径：预测提交后服务端运行固定实验，解释按不可变第一次分配帧核验，两类证据与掌握投影同事务提交，学习首页可进入挑战、复习和立即再测。学习模块定向 18 passed、覆盖率 89.84%，Web 客户端 5 passed、类型检查/Lint/生产构建通过；真实 PostgreSQL、HTTP/浏览器 E2E、教师内容审核、CI、提交、PR 和 Owner 验收仍未完成，因此不将其表述为正式课程闭环。阶段证据见 [GAP-004](../阶段报告/S7/GAP-004_LEARNING_EVIDENCE_PATH_2026-10-10.md)。
+- GAP-005 已恢复最近服务端实验算法及五类非 K-Means 的非默认参数，并将历史快照显示与本机未提交草稿分离；无草稿时“编辑新草稿”复制服务端快照，有草稿时继续原草稿。Web 全量 38 passed、类型检查与变更文件 ESLint 通过；`TEST-009/028` 双隔离浏览器用例已编写并可发现，但真实 PostgreSQL 浏览器执行、CI、提交、PR 和 Owner 验收仍未完成。阶段证据见 [GAP-005](../阶段报告/S7/GAP-005_ALGORITHM_SESSION_RECOVERY_2026-10-11.md)。
+- GAP-006 已将同步算法、实验 Store、SQLAlchemy 与就绪探测所在路由切换到 FastAPI 同步线程池调度，存活检查继续保持轻量异步；路由调度 2 passed、Ruff 通过。候选 PostgreSQL 并发、500 点、长历史和健康接口 P95 尚未执行。阶段证据见 [GAP-006](../阶段报告/S7/GAP-006_EVENT_LOOP_ISOLATION_2026-10-11.md)。
+- GAP-007 已让教学动作携带并双端校验实验 ID、版本和帧 ID，自动执行、确认前后及工作台执行器均拒绝跨视图迟到动作；Python 契约 15 passed、Tutor 59 passed、Web 40 passed，迟到动作 PostgreSQL 浏览器用例已编写并可发现但尚未执行。阶段证据见 [GAP-007](../阶段报告/S7/GAP-007_TEACHING_ACTION_IDENTITY_2026-10-11.md)。
 - TASK-022 已随 PR #28/31 进入 `main`，唯一计划外部模型提供方为 DeepSeek，默认 Stub；事务外请求、数据库生成认领、停止与过期恢复已验证，迁移链为 `0006`。最新主线 API **237 passed、6 skipped，覆盖率 93.22%**，一次性 PostgreSQL **12 passed**，分支与主线八项 CI 成功。真实账号、外部数据处理审核、跨进程及重启后预算、停止后计费用量审计和独立教学验收仍缺；见 [事务阶段记录](../阶段报告/S6/TASK-022_TUTOR_TRANSACTION_2026-10-08.md)及 [当前进度与任务拆分](../阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-09.md)。
 - PR #13 已在 `main` 交付账号与 Cookie/CSRF、会话/事件/回放、Alembic 迁移、实验事务与六算法 API、K-Means 和五算法前端工作台、最近实验恢复以及离线语义事件队列。Tutor Stub 已增加会话、冻结帧、审核片段过滤、SSE 续传、停止/重生成、非 Stub 输出降级与受控动作确认卡；外部提供方现按 ADR-015 选择 DeepSeek，默认仍为 Stub，未接入真实账号。研究模块新增默认关闭的授权、撤回、删除请求登记和仅限 `.invalid` 合成账号的伪名导出。Observer 新增同实验语义事件窗口、Worker 批处理、勿扰/版本/频率门控和默认关闭的 Web 提示。合并前 SQLite 隔离测试与内存模式下 API 114 项、Web 27 项通过，覆盖率 91.53%；迁移版本为 0004。这些是开发者本地证据，不代表 PostgreSQL 候选验收。
 - TASK-031 已随 PR #20 合入 `main`（`0e0d0d3`），提供本人学习证据与复习投影；当前规则限于内部核验数据，课程节点、评分来源和教育效果仍待独立审核。真实 PostgreSQL CI 已通过，但不替代带数据恢复或学习者验收。详见 [TASK-031 阶段报告](../阶段报告/S6/TASK-031_LEARNING_EVIDENCE_2026-10-04.md)。
@@ -102,9 +107,21 @@
 | S6 TASK-038 合成恢复 | `docs/阶段报告/S6/TASK-038_POSTGRES_RECOVERY_DRILL_2026-10-07.md` | PR #30 已合并；主线八项 CI 成功，候选 RTO/RPO 与独立复核待完成 |
 | S6 TASK-022 事务边界 | `docs/阶段报告/S6/TASK-022_TUTOR_TRANSACTION_2026-10-08.md` | PR #31 已合并；主线八项 CI、PostgreSQL 12 项与恢复 19 表通过，共享预算和独立验收待完成 |
 | S6 2026-10-09 进度与拆分 | `docs/阶段报告/S6/PROJECT_PROGRESS_WORKPACKAGES_2026-10-09.md` | 固定 `main` `e1bf4ad`；更新预算、候选质量和学生路径任务包，完整验收仍开放 |
+| S7 GAP-001 数据库版本门禁 | `docs/阶段报告/S7/GAP-001_OBSERVER_MIGRATION_GATE_2026-10-10.md` | 本地实现与定向验证完成，待提交、CI 和 Owner 验收 |
+| S7 GAP-002 Tutor 可见帧 | `docs/阶段报告/S7/GAP-002_TUTOR_VISIBLE_FRAME_2026-10-10.md` | 本地实现与定向验证完成，待浏览器/PostgreSQL CI 和 Owner 验收 |
+| S7 GAP-003 Tutor 算法知识隔离 | `docs/阶段报告/S7/GAP-003_TUTOR_ALGORITHM_KNOWLEDGE_ISOLATION_2026-10-10.md` | 本地实现与 Tutor 定向验证完成，待 PostgreSQL/CI、教学内容审核和 Owner 验收 |
+| S7 GAP-004 学习证据路径 | `docs/阶段报告/S7/GAP-004_LEARNING_EVIDENCE_PATH_2026-10-10.md` | 程序核验路径与本地定向验证完成，待教师审核、真实 PostgreSQL/浏览器 E2E、CI 和 Owner 验收 |
+| S7 GAP-005 算法会话恢复 | `docs/阶段报告/S7/GAP-005_ALGORITHM_SESSION_RECOVERY_2026-10-11.md` | 本地实现、单元验证与跨浏览器用例编写完成，待真实 PostgreSQL 浏览器执行、CI 和 Owner 验收 |
+| S7 GAP-006 事件循环隔离 | `docs/阶段报告/S7/GAP-006_EVENT_LOOP_ISOLATION_2026-10-11.md` | 本地实现与路由调度验证完成，待候选 PostgreSQL 并发/P95、CI 和 Owner 验收 |
+| S7 GAP-007 教学动作身份 | `docs/阶段报告/S7/GAP-007_TEACHING_ACTION_IDENTITY_2026-10-11.md` | 双端完整锚点与定向验证完成，待真实 PostgreSQL 浏览器执行、CI 和 Owner 验收 |
 
 ## 变更记录
 
+- v0.30.0（2026-10-11）：记录 GAP-006 同步阻塞路径线程池隔离及 GAP-007 教学动作完整身份锚定；候选性能与真实 PostgreSQL 浏览器门禁保持开放。
+- v0.29.0（2026-10-11）：记录 GAP-005 最近算法、服务端非默认参数与本机未提交草稿的分层恢复，以及尚未执行的 PostgreSQL 跨浏览器验收门禁。
+- v0.28.0（2026-10-10）：记录 GAP-004 程序核验预测—实验—解释—证据—复习—再测路径、`0007` 迁移和本地证据；不追认教师审核或正式课程闭环验收。
+- v0.27.0（2026-10-10）：记录 GAP-003 六算法知识节点映射、冻结实验算法检索隔离及无审核内容时禁止跨算法回退的本地证据；不追认教学审核、CI 或完整验收。
+- v0.26.0（2026-10-10）：记录本地 GAP-001/002 修复、精确可见帧契约、定向验证与尚未完成的 CI/浏览器/PostgreSQL 门禁；不追认合并或完整验收。
 - v0.25.0（2026-10-09）：同步 PR #30/#31 合入及固定主线八项 CI，记录合成恢复与 Tutor 事务外调用证据，更新共享预算、候选质量和学生路径任务拆分；完整需求与独立验收未追认。
 - v0.24.0（2026-10-08）：核对 PR #28 合入 `main` `97dfb7b`、分支与合并后主线七项 CI；更新 DeepSeek 后续门禁和任务拆分，完整需求与独立验收未追认。
 - v0.23.0（2026-10-08）：核对 PR #26 合入 `main` `f09bf26` 与七项主线 CI；将计划外部提供方改为 DeepSeek 并保持 Stub 默认，真实供应商与独立门禁不追认。
