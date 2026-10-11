@@ -692,6 +692,36 @@ def test_seen_case_is_review_and_only_unseen_case_creates_transfer(engine, previ
     assert unseen["submission"]["programScores"]["transfer"] == 1
 
 
+def test_reassessment_completes_prior_pending_review_before_creating_new_schedule(engine):
+    owner, pack = owner_and_package(engine)
+    svc = ChallengeService(engine)
+    def finish(case_id, mode):
+        attempt_id, _, _ = start(engine, owner, pack, case_id=case_id, mode=mode)
+        ran = svc.run(owner, attempt_id)
+        payload = SubmitChallenge(conclusion="no", explanation="提交完成帧证据。",
+            evidence_frame_ids=[ran["result"][side]["frames"][-1]["frameId"]
+                                for side in ("left", "right")])
+        return attempt_id, payload, svc.submit(owner, attempt_id, payload)
+    finish("MC-01-A", "practice")
+    finish("MC-01-B", "assessment")
+    with engine.connect() as connection:
+        before = dict(connection.execute(
+            select(review_schedules.c.id, review_schedules.c.status)
+        ).all())
+    assert "pending" in before.values() and "cancelled" in before.values()
+    attempt_id, payload, completed = finish("MC-01-A", "assessment")
+    assert svc.submit(owner, attempt_id, payload) == completed
+    with engine.connect() as connection:
+        after = dict(connection.execute(
+            select(review_schedules.c.id, review_schedules.c.status)
+        ).all())
+    for review_id, status in before.items():
+        assert after[review_id] == ("completed" if status == "pending" else status)
+    assert any(
+        status == "pending" and review_id not in before for review_id, status in after.items()
+    )
+
+
 def test_deletion_is_atomic_retryable_and_invalidates_exports_without_deleting_other_user(engine):
     owner, pack = owner_and_package(engine)
     start(engine, owner, pack)

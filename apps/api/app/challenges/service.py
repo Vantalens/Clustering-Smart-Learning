@@ -442,6 +442,14 @@ class ChallengeService:
                     float(payload.conclusion == task.expected_conclusion),
                 ),
             ]
+            # Complete the existing review before projection supersedes pending schedules.
+            connection.execute(
+                update(review_schedules).where(
+                    review_schedules.c.user_id == user_id,
+                    review_schedules.c.node_id == task.node_id,
+                    review_schedules.c.status == "pending",
+                ).values(status="completed")
+            )
             # These scores check only structured answers and frame references, never prose quality.
             for category, score in scores:
                 evidence_id = self.learning.record_verified_evidence(
@@ -482,17 +490,6 @@ class ChallengeService:
                     submission=submission,
                     completed_at=datetime.now(timezone.utc),
                 )
-            )
-            # A verified reassessment fulfills the prior review task; new schedules remain pending.
-            connection.execute(
-                update(review_schedules)
-                .where(
-                    review_schedules.c.user_id == user_id,
-                    review_schedules.c.node_id == task.node_id,
-                    review_schedules.c.created_at < row["created_at"],
-                    review_schedules.c.status == "pending",
-                )
-                .values(status="completed")
             )
             return self._present(self._attempt(connection, user_id, attempt_id))
 
