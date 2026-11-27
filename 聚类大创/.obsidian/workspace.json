@@ -1,0 +1,199 @@
+{
+  "main": {
+    "id": "103d97f2857136c9",
+    "type": "split",
+    "children": [
+      {
+        "id": "28a04ead79c8d07a",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "bd65e3f1af6b696f",
+            "type": "leaf",
+            "state": {
+              "type": "empty",
+              "state": {},
+              "icon": "lucide-file",
+              "title": "新标签页"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "214b466d59daeb0b",
+    "type": "split",
+    "children": [
+      {
+        "id": "b80bd3e6909e7873",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "164717f04273c07c",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "文件列表"
+            }
+          },
+          {
+            "id": "3d8c39bd0761b7ad",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "搜索"
+            }
+          },
+          {
+            "id": "7c62a7101eadcce0",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "书签"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "7c1a85157859b383",
+    "type": "split",
+    "children": [
+      {
+        "id": "2f2c1a7b80d8f9ea",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "c6087e95582ce8ea",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "模拟答辩_专家质疑与项目不足台账.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "反向链接"
+            }
+          },
+          {
+            "id": "3957fbaa337980e8",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "模拟答辩_专家质疑与项目不足台账.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "出链"
+            }
+          },
+          {
+            "id": "a942b7505cb4c63f",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "标签"
+            }
+          },
+          {
+            "id": "04e2121df2e1b510",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "添加笔记属性"
+            }
+          },
+          {
+            "id": "3b08cef9468a5bae",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "模拟答辩_专家质疑与项目不足台账.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "大纲"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:打开快速切换": false,
+      "graph:查看关系图谱": false,
+      "canvas:新建白板": false,
+      "daily-notes:打开/创建今天的日记": false,
+      "templates:插入模板": false,
+      "command-palette:打开命令面板": false,
+      "bases:新建数据库": false
+    }
+  },
+  "active": "bd65e3f1af6b696f",
+  "lastOpenFiles": [
+    "大创项目评估与选题分析报告.md",
+    "高校学生学习痛点与期望调研分析.pdf",
+    "聚类智学竞品分析报告.md",
+    "模拟答辩_专家质疑与项目不足台账.md",
+    "聚类智学五人组队与分工方案.md",
+    "聚类智学项目策划案_优化稿.md",
+    "大创申报书框架.md",
+    "聚类智学项目计划案.md",
+    "策划案.md"
+  ]
+}

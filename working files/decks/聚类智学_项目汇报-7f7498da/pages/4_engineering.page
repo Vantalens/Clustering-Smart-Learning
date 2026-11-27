@@ -1,0 +1,146 @@
+pageType: content
+background:
+  type: solid
+  color: "$paper"
+elements:
+  - elementId: accent-bar
+    elementType: shape
+    bounds: [0, 0, 6, 540]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+
+  - elementId: eyebrow
+    elementType: text
+    bounds: [64, 30, 400, 16]
+    content:
+      style: "$eyebrow"
+      wrap: false
+      text: 03 · 工程进展
+
+  - elementId: title
+    elementType: text
+    bounds: [64, 50, 760, 36]
+    content:
+      style: "$pagetitle"
+      wrap: false
+      text: 工程进展与验收边界
+
+  - elementId: header-rule
+    elementType: shape
+    bounds: [64, 98, 832, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  # ---- 左：已完成的工程实现 ----
+  - elementId: done-heading
+    elementType: text
+    bounds: [56, 116, 460, 20]
+    content:
+      fontSize: 14.5
+      bold: true
+      color: "$primary"
+      wrap: false
+      text: 已完成的工程实现
+
+  - elementId: done-list
+    elementType: text
+    bounds: [56, 144, 460, 244]
+    content:
+      fontSize: 12.5
+      color: "$ink"
+      lineHeight: 1.5
+      text: |
+        <p><strong>六算法运行时与专用过程帧</strong>，服务端确定性计算</p>
+        <p style="margin-top:9px"><strong>二维可视化工作台</strong>：单步、播放、回退与编辑</p>
+        <p style="margin-top:9px"><strong>账号注册登录、持久化</strong>与实验历史回放</p>
+        <p style="margin-top:9px"><strong>右侧 AI Tutor</strong>：默认确定性 Stub（固定规则回答）</p>
+        <p style="margin-top:9px"><strong>双侧挑战</strong>：预测 → 对照 → 解释 → 核验</p>
+        <p style="margin-top:9px"><strong>服务端无辅助测评</strong>：测评期间禁用 Tutor</p>
+        <p style="margin-top:9px"><strong>内容版本、审核元数据</strong>与撤回审计</p>
+        <p style="margin-top:9px"><strong>预算原子预留、用量结算</strong>与全链路审计</p>
+
+  - elementId: evidence-rule
+    elementType: shape
+    bounds: [56, 402, 460, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: evidence-text
+    elementType: text
+    bounds: [56, 412, 460, 58]
+    content:
+      fontSize: 11.5
+      color: "$ink"
+      lineHeight: 1.5
+      text: |
+        <p><strong>自动化测试记录</strong>（截至 2026-10-11）：</p>
+        <p>API／Worker 339 项通过、覆盖率 92.6%；HTTPS 候选演练 12 项通过；六算法确定性等价核对通过</p>
+
+  # ---- 中：粗分隔线 ----
+  - elementId: divider
+    elementType: shape
+    bounds: [540, 116, 3, 354]
+    shapeName: rect
+    fill: {type: solid, color: "$ink"}
+
+  # ---- 右：尚待完成 + 架构图 ----
+  - elementId: todo-heading
+    elementType: text
+    bounds: [568, 116, 336, 20]
+    content:
+      fontSize: 14.5
+      bold: true
+      color: "$accent"
+      wrap: false
+      text: 尚待完成的验收
+
+  - elementId: todo-list
+    elementType: text
+    bounds: [568, 144, 336, 112]
+    content:
+      fontSize: 12.5
+      color: "$ink"
+      lineHeight: 1.5
+      text: |
+        <p>教师逐例审核与自然语言解释评分</p>
+        <p style="margin-top:8px">DeepSeek 真实协议、成本与隐私验证</p>
+        <p style="margin-top:8px">真实学生试用与正式比较研究</p>
+        <p style="margin-top:8px">发布候选独立验收与非作者复现</p>
+
+  - elementId: arch-image
+    elementType: image
+    bounds: [568, 272, 336, 152]
+    src: media/architecture.png
+    fit: {mode: cover}
+    border: {style: solid, width: 1, color: "$hairline"}
+
+  - elementId: arch-caption
+    elementType: text
+    bounds: [568, 430, 336, 40]
+    content:
+      style: "$footnote"
+      text: 系统架构：浏览器工作台 → FastAPI 服务与契约 → 六算法引擎／受控 Tutor／账号与学习记录 → PostgreSQL
+
+  - elementId: footer-rule
+    elementType: shape
+    bounds: [64, 506, 832, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: footnote
+    elementType: text
+    bounds: [64, 512, 700, 20]
+    content:
+      style: "$footnote"
+      wrap: false
+      text: |
+        注：工程进展与测试数据截至 2026-10-11 交付记录（PR #34），汇报前未重新执行产品测试。
+
+  - elementId: page-num
+    elementType: text
+    bounds: [820, 512, 76, 14]
+    content:
+      style: "$footnote"
+      align: [right, top]
+      wrap: false
+      text: 04 / 08

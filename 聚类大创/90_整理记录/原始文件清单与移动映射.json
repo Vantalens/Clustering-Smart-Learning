@@ -1,0 +1,118 @@
+{
+  "task_id": "MAT-20261016",
+  "timestamp": "2026-10-16T10:26:24.871908+08:00",
+  "scope": "D:\\Projects\\Clustering-Smart-Learning\\聚类大创",
+  "local_head": "313967f74c607af5d2141a3f96b71967dd6256a5",
+  "source_material_count": 9,
+  "unchanged_obsidian_config_count": 4,
+  "backup": "整理前原始材料_20261016.zip",
+  "backup_sha256": "ac5d23dda7930ac93497099a7d8d6655f8271d4fa71e04b79dba73a21ec7807d",
+  "files": [
+    {
+      "original_path": "策划案.md",
+      "organized_path": "01_项目方案/策划案.md",
+      "bytes": 12854,
+      "sha256": "f371911d01cf86baffce2057f64daad05a8b1d952e5ad7b6f8548167c2b3b3b7",
+      "modified_ns": 1792116210234112200,
+      "original_missing_relative_links": []
+    },
+    {
+      "original_path": "聚类智学项目策划案_优化稿.md",
+      "organized_path": "01_项目方案/聚类智学项目策划案_优化稿.md",
+      "bytes": 14859,
+      "sha256": "411d16eb5be3bae66ad2e8197b266d39343b9b4fe8630cc4077be76413f53794",
+      "modified_ns": 1790647238491553100,
+      "original_missing_relative_links": []
+    },
+    {
+      "original_path": "聚类智学项目计划案.md",
+      "organized_path": "01_项目方案/聚类智学项目计划案.md",
+      "bytes": 9669,
+      "sha256": "d71bd3b879e5a9ac307b524b2370fbfc06f46f73e80088b269fd7994775111cf",
+      "modified_ns": 1792116345913132200,
+      "original_missing_relative_links": [
+        "../../开发计划/25_架构决策_ADR-015_DeepSeek提供方.md"
+      ]
+    },
+    {
+      "original_path": "高校学生学习痛点与期望调研分析.pdf",
+      "organized_path": "02_调研竞品/高校学生学习痛点与期望调研分析.pdf",
+      "bytes": 1271463,
+      "sha256": "c985a60359a3fb5f924d1ae314388acdd1bd17ddc791d6aab58b0221bdee2665",
+      "modified_ns": 1791519964093891400,
+      "original_missing_relative_links": []
+    },
+    {
+      "original_path": "聚类智学竞品分析报告.md",
+      "organized_path": "02_调研竞品/聚类智学竞品分析报告.md",
+      "bytes": 49002,
+      "sha256": "783bcfd2c23953078b56019c00be898bb91aee206c936bbd18c17c98c4958092",
+      "modified_ns": 1792116961332948600,
+      "original_missing_relative_links": [
+        "assets/竞品分析报告/figure-001.png",
+        "assets/竞品分析报告/figure-002.png",
+        "assets/竞品分析报告/figure-003.png"
+      ]
+    },
+    {
+      "original_path": "聚类智学五人组队与分工方案.md",
+      "organized_path": "03_团队执行/聚类智学五人组队与分工方案.md",
+      "bytes": 15635,
+      "sha256": "252f99afa354fd2f9eb916f03bcea7a727e50d5e24051d8a68a5f843ad0ba957",
+      "modified_ns": 1792116352445213700,
+      "original_missing_relative_links": []
+    },
+    {
+      "original_path": "大创申报书框架.md",
+      "organized_path": "04_申报答辩/大创申报书框架.md",
+      "bytes": 13692,
+      "sha256": "841744df62535a2ebb8f847d2e1f2e460295e2a4d2191fbb9286be81a76f2e3e",
+      "modified_ns": 1790155853535862200,
+      "original_missing_relative_links": []
+    },
+    {
+      "original_path": "大创项目评估与选题分析报告.md",
+      "organized_path": "04_申报答辩/大创项目评估与选题分析报告.md",
+      "bytes": 13812,
+      "sha256": "5d6361e06f5e26ac35238f5be99877e8fd964eee66ed7da84bac7ee1d368bc3b",
+      "modified_ns": 1790155435618196000,
+      "original_missing_relative_links": []
+    },
+    {
+      "original_path": "模拟答辩_专家质疑与项目不足台账.md",
+      "organized_path": "04_申报答辩/模拟答辩_专家质疑与项目不足台账.md",
+      "bytes": 27578,
+      "sha256": "b6c55f305be383532aae859f93846494d7ad9b345e0a3930f737fb313a18746e",
+      "modified_ns": 1790647772986015800,
+      "original_missing_relative_links": []
+    },
+    {
+      "original_path": ".obsidian/app.json",
+      "organized_path": ".obsidian/app.json",
+      "bytes": 2,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "modified_ns": 1792116323422317700
+    },
+    {
+      "original_path": ".obsidian/appearance.json",
+      "organized_path": ".obsidian/appearance.json",
+      "bytes": 2,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "modified_ns": 1792116323424322100
+    },
+    {
+      "original_path": ".obsidian/core-plugins.json",
+      "organized_path": ".obsidian/core-plugins.json",
+      "bytes": 666,
+      "sha256": "79985eff638a8a3f7fe2946dca1ed0872116d31028bb1498b0efb7ac4e11077b",
+      "modified_ns": 1792116322954697900
+    },
+    {
+      "original_path": ".obsidian/workspace.json",
+      "organized_path": ".obsidian/workspace.json",
+      "bytes": 5670,
+      "sha256": "d59b50af82aa1d48de29577fe3bb8235dadd76d53a38230a28d2597df89ba714",
+      "modified_ns": 1792116969409035400
+    }
+  ]
+}

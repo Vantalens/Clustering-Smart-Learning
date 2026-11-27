@@ -1,0 +1,217 @@
+{
+  "task_id": "MAT-20261016",
+  "audited_at": "2026-10-16T10:34:42.085554+08:00",
+  "checks": [
+    {
+      "name": "all_9_original_materials_and_4_configs_preserved",
+      "passed": true,
+      "details": [
+        {
+          "path": "01_项目方案/策划案.md",
+          "sha256_and_bytes_match": true,
+          "modified_time_matches": true
+        },
+        {
+          "path": "01_项目方案/聚类智学项目策划案_优化稿.md",
+          "sha256_and_bytes_match": true,
+          "modified_time_matches": true
+        },
+        {
+          "path": "01_项目方案/聚类智学项目计划案.md",
+          "sha256_and_bytes_match": true,
+          "modified_time_matches": true
+        },
+        {
+          "path": "02_调研竞品/高校学生学习痛点与期望调研分析.pdf",
+          "sha256_and_bytes_match": true,
+          "modified_time_matches": true
+        },
+        {
+          "path": "02_调研竞品/聚类智学竞品分析报告.md",
+          "sha256_and_bytes_match": true,
+          "modified_time_matches": true
+        },
+        {
+          "path": "03_团队执行/聚类智学五人组队与分工方案.md",
+          "sha256_and_bytes_match": true,
+          "modified_time_matches": true
+        },
+        {
+          "path": "04_申报答辩/大创申报书框架.md",
+          "sha256_and_bytes_match": true,
+          "modified_time_matches": true
+        },
+        {
+          "path": "04_申报答辩/大创项目评估与选题分析报告.md",
+          "sha256_and_bytes_match": true,
+          "modified_time_matches": true
+        },
+        {
+          "path": "04_申报答辩/模拟答辩_专家质疑与项目不足台账.md",
+          "sha256_and_bytes_match": true,
+          "modified_time_matches": true
+        },
+        {
+          "path": ".obsidian/app.json",
+          "sha256_and_bytes_match": true,
+          "modified_time_matches": true
+        },
+        {
+          "path": ".obsidian/appearance.json",
+          "sha256_and_bytes_match": true,
+          "modified_time_matches": true
+        },
+        {
+          "path": ".obsidian/core-plugins.json",
+          "sha256_and_bytes_match": true,
+          "modified_time_matches": true
+        },
+        {
+          "path": ".obsidian/workspace.json",
+          "sha256_and_bytes_match": true,
+          "modified_time_matches": true
+        }
+      ]
+    },
+    {
+      "name": "backup_contains_exact_original_13_files",
+      "passed": true,
+      "details": {
+        "file_count": 13,
+        "sha256": "ac5d23dda7930ac93497099a7d8d6655f8271d4fa71e04b79dba73a21ec7807d"
+      }
+    },
+    {
+      "name": "backup_archive_sha256",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "existing_unrelated_workspace_files_unchanged",
+      "passed": true,
+      "details": [
+        {
+          "path": "apps/web/next-env.d.ts",
+          "status": " M",
+          "sha256": "b8b3a344484b959af5e4e3fc1a1609dac3cb9ece0cdeb6c145be29bc4c491000"
+        },
+        {
+          "path": "apps/web/AGENTS.md",
+          "status": "??",
+          "sha256": "63f2c50380ed6303237cce215ce27af1d620d094c215e28d1b1538a3c070e3bb"
+        },
+        {
+          "path": "apps/web/CLAUDE.md",
+          "status": "??",
+          "sha256": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49"
+        },
+        {
+          "path": "docs/阶段报告/S6/LOCAL_DIRECTORY_UPDATE_2026-10-09.md",
+          "status": "??",
+          "sha256": "00215b1655eaa7a6aa9962d7531a10914eb89e8664fdf9a9026e28d60bd10239"
+        }
+      ]
+    },
+    {
+      "name": "no_new_changes_outside_materials_folder",
+      "passed": true,
+      "details": {
+        "existing_outside_changes": 4,
+        "current_outside_changes": 4
+      }
+    },
+    {
+      "name": "tracked_git_diff_unchanged",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "git_diff_check",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "generated_markdown_relative_links",
+      "passed": true,
+      "details": {
+        "checked": 45,
+        "broken": []
+      }
+    },
+    {
+      "name": "generated_document_metadata",
+      "passed": true,
+      "details": {
+        "documents": 6
+      }
+    },
+    {
+      "name": "all_3_competitor_images_restored",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "survey_displayed_ratios_recalculated",
+      "passed": true,
+      "details": {
+        "ratios": 8,
+        "raw_csv_recount": false
+      }
+    },
+    {
+      "name": "pptx_matches_validated_final_bytes",
+      "passed": true,
+      "details": {
+        "sha256": "70ab631e3650deaeb8fe5e21973c1dea8d01064ae246966232c77c7a35b1c61d"
+      }
+    },
+    {
+      "name": "pptx_structure_layout_fonts_chart_and_import",
+      "passed": true,
+      "details": null
+    },
+    {
+      "name": "pptx_8_slides_and_8_full_speaker_notes",
+      "passed": true,
+      "details": {
+        "slides": 8,
+        "notes": 8,
+        "spoken_chinese_characters": 1417
+      }
+    },
+    {
+      "name": "native_chart_values_match_report_rounded_ratios",
+      "passed": true,
+      "details": [
+        0.51,
+        0.462,
+        0.628
+      ]
+    },
+    {
+      "name": "three_native_editable_tables",
+      "passed": true,
+      "details": [
+        3,
+        4,
+        7
+      ]
+    },
+    {
+      "name": "all_8_final_slides_rendered",
+      "passed": true,
+      "details": null
+    }
+  ],
+  "passed": true,
+  "check_count": 17,
+  "generated_markdown_link_count": 45,
+  "manual_review": "Executor reviewed all 8 final slide renders; no clipping, overlap, missing labels or unresolved placeholders after revision. This is not independent teaching review or a native PowerPoint acceptance.",
+  "preserved_historical_link": "01_项目方案/聚类智学项目计划案.md retains one pre-existing obsolete ADR relative link; current ADR is linked from navigation and fact sheet.",
+  "limitations": [
+    "No native PowerPoint open/save verification",
+    "No product tests or current remote CI rerun",
+    "Raw survey CSV unavailable; report ratios only",
+    "No teacher approval, research efficacy or release acceptance inferred"
+  ]
+}

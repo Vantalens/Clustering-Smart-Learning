@@ -1,0 +1,88 @@
+pageType: cover
+background:
+  type: solid
+  color: "$paper"
+elements:
+  - elementId: accent-bar
+    elementType: shape
+    bounds: [0, 0, 6, 540]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+
+  - elementId: cover-eyebrow
+    elementType: text
+    bounds: [72, 112, 420, 16]
+    content:
+      style: "$eyebrow"
+      wrap: false
+      text: 大学生创新训练项目 · 项目进展汇报
+
+  - elementId: cover-title
+    elementType: text
+    bounds: [68, 136, 400, 78]
+    content:
+      fontFamily: 思源宋体
+      fontSize: 58
+      bold: true
+      color: "$ink"
+      wrap: false
+      text: 聚类智学
+
+  - elementId: cover-title-rule
+    elementType: shape
+    bounds: [72, 224, 64, 4]
+    shapeName: rect
+    fill: {type: solid, color: "$accent"}
+
+  - elementId: cover-subtitle
+    elementType: text
+    bounds: [72, 244, 384, 52]
+    content:
+      fontSize: 15
+      color: "$ink"
+      lineHeight: 1.6
+      text: 认知驱动的聚类算法智能教学与可视化实验平台的设计与实现
+
+  - elementId: cover-meta
+    elementType: text
+    bounds: [72, 314, 384, 18]
+    content:
+      fontSize: 12
+      color: "$muted"
+      wrap: false
+      text: 五人项目组 ｜ 2026 年 10 月 16 日
+
+  - elementId: cover-agenda-label
+    elementType: text
+    bounds: [72, 352, 384, 20]
+    content:
+      fontSize: 13
+      bold: true
+      color: "$primary"
+      wrap: false
+      text: 汇报内容
+
+  - elementId: cover-agenda
+    elementType: text
+    bounds: [72, 374, 384, 44]
+    content:
+      fontSize: 12.5
+      color: "$ink"
+      lineHeight: 1.6
+      text: |
+        <p>学习需求依据 · 平台方案 · 工程进展与验收边界</p>
+        <p>教学案例 · 研究验证安排 · 分工与待确认事项</p>
+
+  - elementId: cover-image
+    elementType: image
+    bounds: [492, 84, 404, 339]
+    src: media/workbench-overview.png
+    fit: {mode: cover}
+    border: {style: solid, width: 1, color: "$hairline"}
+
+  - elementId: cover-image-caption
+    elementType: text
+    bounds: [492, 432, 404, 28]
+    content:
+      style: "$footnote"
+      text: 平台界面实拍：六算法可视化实验与右侧 AI Tutor 面板（摄于 2026-10-10 演示环境）

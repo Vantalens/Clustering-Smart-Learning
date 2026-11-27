@@ -1,0 +1,47 @@
+version: v2
+title: 聚类智学——认知驱动的聚类算法智能教学与可视化实验平台（项目进展汇报 2026-10-16）
+size: [960, 540]
+customFonts:
+  - family: 思源宋体
+    src: "https://statics.kimi.ai/neo-design-static/p-font/思源宋体.ttf"
+theme:
+  colors:
+    paper: "#F5F1E8"
+    ink: "#26302B"
+    primary: "#2F5D50"
+    accent: "#B4663C"
+    muted: "#7E857F"
+    hairline: "#D9D3C6"
+    gridline: "#E4DECE"
+  textStyles:
+    eyebrow:
+      fontSize: 11
+      color: "$primary"
+      letterSpacing: 3
+      bold: true
+    pagetitle:
+      fontSize: 26
+      color: "$ink"
+      fontFamily: 思源宋体
+      bold: true
+    body:
+      fontSize: 13
+      color: "$ink"
+      lineHeight: 1.55
+    small:
+      fontSize: 10.5
+      color: "$muted"
+      lineHeight: 1.45
+    footnote:
+      fontSize: 9
+      color: "$muted"
+      lineHeight: 1.4
+pages:
+  - pages/1_cover.page
+  - pages/2_survey.page
+  - pages/3_loop.page
+  - pages/4_engineering.page
+  - pages/5_case.page
+  - pages/6_research.page
+  - pages/7_team.page
+  - pages/8_decisions.page

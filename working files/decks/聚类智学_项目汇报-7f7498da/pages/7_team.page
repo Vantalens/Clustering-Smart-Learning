@@ -1,0 +1,113 @@
+pageType: content
+background:
+  type: solid
+  color: "$paper"
+elements:
+  - elementId: accent-bar
+    elementType: shape
+    bounds: [0, 0, 6, 540]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+
+  - elementId: eyebrow
+    elementType: text
+    bounds: [64, 30, 400, 16]
+    content:
+      style: "$eyebrow"
+      wrap: false
+      text: 06 · 下一步分工
+
+  - elementId: title
+    elementType: text
+    bounds: [64, 50, 760, 36]
+    content:
+      style: "$pagetitle"
+      wrap: false
+      text: 下一阶段五人分工建议
+
+  - elementId: header-rule
+    elementType: shape
+    bounds: [64, 98, 832, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: team-table
+    elementType: table
+    bounds: [56, 122, 848, 292]
+    columnWidths: [0.15, 0.53, 0.32]
+    rowHeights: [0.14, 0.172, 0.172, 0.172, 0.172, 0.172]
+    style:
+      cellStyle:
+        fontSize: 13
+        color: "$ink"
+        align: [left, middle]
+        border: [null, null, {style: solid, width: 0.75, color: "$hairline"}, null]
+      firstRowStyle:
+        bold: true
+        fontSize: 12.5
+        color: "$primary"
+        align: [left, middle]
+        border: [null, null, {style: solid, width: 1.25, color: "$ink"}, null]
+      lastRowStyle:
+        border: [null, null, {style: solid, width: 1.25, color: "$ink"}, null]
+      firstColumnStyle:
+        bold: true
+        align: [left, middle]
+    rows:
+      - - text: 成员
+        - text: 下一阶段职责
+        - text: 可复核产物
+      - - text: 尧望
+        - text: 固定演示版本，统筹接口与验收
+        - text: 可重复的演示记录
+      - - text: 胡育诚
+        - text: 工作台与恢复路径的交互复查
+        - text: 异常路径检查单
+      - - text: 刘可欣
+        - text: 首批教学案例与算法事实复核
+        - text: 案例审核表
+      - - text: 李子正
+        - text: 当前帧 Tutor、异常降级与模型接入条件
+        - text: 降级路径与接入条件检查记录
+      - - text: 卢欣悦
+        - text: 测试脚本、试用材料与会议纪要
+        - text: 测试与试用材料包
+
+  - elementId: team-caveat-bar
+    elementType: shape
+    bounds: [56, 436, 4, 36]
+    shapeName: rect
+    fill: {type: solid, color: "$accent"}
+
+  - elementId: team-caveat
+    elementType: text
+    bounds: [72, 434, 824, 40]
+    content:
+      fontSize: 12
+      color: "$ink"
+      lineHeight: 1.5
+      text: |
+        <p><strong>说明：</strong>以上分工为下一阶段建议，主责、协作者与第一次检查日期经本次汇报确认后生效；分工不代表已有成果的归属，已有进展为团队共同完成。</p>
+
+  - elementId: footer-rule
+    elementType: shape
+    bounds: [64, 506, 832, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: footnote
+    elementType: text
+    bounds: [64, 512, 700, 20]
+    content:
+      style: "$footnote"
+      wrap: false
+      text: 依据：《聚类智学五人组队与分工方案》（2026-10），确认后落实为任务与验收方式。
+
+  - elementId: page-num
+    elementType: text
+    bounds: [820, 512, 76, 14]
+    content:
+      style: "$footnote"
+      align: [right, top]
+      wrap: false
+      text: 07 / 08
