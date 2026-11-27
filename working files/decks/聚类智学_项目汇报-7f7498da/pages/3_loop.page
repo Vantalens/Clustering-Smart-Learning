@@ -1,0 +1,277 @@
+pageType: content
+background:
+  type: solid
+  color: "$paper"
+elements:
+  - elementId: accent-bar
+    elementType: shape
+    bounds: [0, 0, 6, 540]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+
+  - elementId: eyebrow
+    elementType: text
+    bounds: [64, 30, 400, 16]
+    content:
+      style: "$eyebrow"
+      wrap: false
+      text: 02 · 平台方案
+
+  - elementId: title
+    elementType: text
+    bounds: [64, 50, 760, 36]
+    content:
+      style: "$pagetitle"
+      wrap: false
+      text: 学习活动：先预测、再实验、用帧证据解释
+
+  - elementId: header-rule
+    elementType: shape
+    bounds: [64, 98, 832, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  # ---- 学习闭环（四步） ----
+  - elementId: step1-num
+    elementType: text
+    bounds: [56, 118, 30, 26]
+    content: {fontFamily: 思源宋体, fontSize: 21, bold: true, color: "$primary", wrap: false, text: "1"}
+  - elementId: step1-title
+    elementType: text
+    bounds: [56, 148, 180, 20]
+    content: {fontSize: 14.5, bold: true, color: "$ink", wrap: false, text: 先作预测}
+  - elementId: step1-desc
+    elementType: text
+    bounds: [56, 170, 180, 32]
+    content: {fontSize: 11, color: "$muted", lineHeight: 1.4, text: 提交判断与理由，留作学习证据}
+
+  - elementId: arrow1
+    elementType: icon
+    bounds: [242, 142, 16, 16]
+    iconName: "fas:arrow-right"
+    fill: {type: solid, color: "$muted"}
+
+  - elementId: step2-num
+    elementType: text
+    bounds: [268, 118, 30, 26]
+    content: {fontFamily: 思源宋体, fontSize: 21, bold: true, color: "$primary", wrap: false, text: "2"}
+  - elementId: step2-title
+    elementType: text
+    bounds: [268, 148, 180, 20]
+    content: {fontSize: 14.5, bold: true, color: "$ink", wrap: false, text: 运行实验}
+  - elementId: step2-desc
+    elementType: text
+    bounds: [268, 170, 180, 32]
+    content: {fontSize: 11, color: "$muted", lineHeight: 1.4, text: 确定性程序计算标签、中心与指标}
+
+  - elementId: arrow2
+    elementType: icon
+    bounds: [454, 142, 16, 16]
+    iconName: "fas:arrow-right"
+    fill: {type: solid, color: "$muted"}
+
+  - elementId: step3-num
+    elementType: text
+    bounds: [480, 118, 30, 26]
+    content: {fontFamily: 思源宋体, fontSize: 21, bold: true, color: "$primary", wrap: false, text: "3"}
+  - elementId: step3-title
+    elementType: text
+    bounds: [480, 148, 180, 20]
+    content: {fontSize: 14.5, bold: true, color: "$ink", wrap: false, text: 引用帧证据}
+  - elementId: step3-desc
+    elementType: text
+    bounds: [480, 170, 180, 32]
+    content: {fontSize: 11, color: "$muted", lineHeight: 1.4, text: Tutor 锚定当前版本与可见帧作答}
+
+  - elementId: arrow3
+    elementType: icon
+    bounds: [666, 142, 16, 16]
+    iconName: "fas:arrow-right"
+    fill: {type: solid, color: "$muted"}
+
+  - elementId: step4-num
+    elementType: text
+    bounds: [692, 118, 30, 26]
+    content: {fontFamily: 思源宋体, fontSize: 21, bold: true, color: "$primary", wrap: false, text: "4"}
+  - elementId: step4-title
+    elementType: text
+    bounds: [692, 148, 180, 20]
+    content: {fontSize: 14.5, bold: true, color: "$ink", wrap: false, text: 解释与迁移}
+  - elementId: step4-desc
+    elementType: text
+    bounds: [692, 170, 180, 32]
+    content: {fontSize: 11, color: "$muted", lineHeight: 1.4, text: 练习检查理解，未见案例检验迁移}
+
+  # ---- 六算法分层 ----
+  - elementId: tier-label
+    elementType: text
+    bounds: [56, 224, 400, 18]
+    content:
+      fontSize: 12.5
+      bold: true
+      color: "$ink"
+      wrap: false
+      text: 六种算法按教学深度分层
+
+  - elementId: tierA-tag
+    elementType: text
+    bounds: [56, 254, 88, 40]
+    content:
+      fontSize: 12.5
+      bold: true
+      color: "$primary"
+      lineHeight: 1.35
+      text: |
+        <p>完整逐步</p>
+        <p>过程</p>
+
+  - elementId: algA1-name
+    elementType: text
+    bounds: [152, 250, 140, 20]
+    content: {fontSize: 14, bold: true, color: "$ink", wrap: false, text: K-Means}
+  - elementId: algA1-desc
+    elementType: text
+    bounds: [152, 272, 140, 30]
+    content: {fontSize: 10.5, color: "$muted", lineHeight: 1.35, text: 随机、K-Means++ 或手动初始化}
+
+  - elementId: sepA1
+    elementType: shape
+    bounds: [300, 254, 1, 44]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: algA2-name
+    elementType: text
+    bounds: [312, 250, 140, 20]
+    content: {fontSize: 14, bold: true, color: "$ink", wrap: false, text: DBSCAN}
+  - elementId: algA2-desc
+    elementType: text
+    bounds: [312, 272, 140, 30]
+    content: {fontSize: 10.5, color: "$muted", lineHeight: 1.35, text: 邻域半径与最少样本数}
+
+  - elementId: sepA2
+    elementType: shape
+    bounds: [460, 254, 1, 44]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: algA3-name
+    elementType: text
+    bounds: [472, 250, 150, 20]
+    content: {fontSize: 14, bold: true, color: "$ink", wrap: false, text: 凝聚式层次聚类}
+  - elementId: algA3-desc
+    elementType: text
+    bounds: [472, 272, 140, 30]
+    content: {fontSize: 10.5, color: "$muted", lineHeight: 1.35, text: 连接准则与合并树切割}
+
+  - elementId: tier-sep
+    elementType: shape
+    bounds: [56, 314, 566, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: tierB-tag
+    elementType: text
+    bounds: [56, 334, 88, 40]
+    content:
+      fontSize: 12.5
+      bold: true
+      color: "$primary"
+      lineHeight: 1.35
+      text: |
+        <p>关键阶段</p>
+        <p>快照</p>
+
+  - elementId: algB1-name
+    elementType: text
+    bounds: [152, 330, 140, 20]
+    content: {fontSize: 14, bold: true, color: "$ink", wrap: false, text: GMM}
+  - elementId: algB1-desc
+    elementType: text
+    bounds: [152, 352, 140, 30]
+    content: {fontSize: 10.5, color: "$muted", lineHeight: 1.35, text: 对数似然与责任度}
+
+  - elementId: sepB1
+    elementType: shape
+    bounds: [300, 334, 1, 44]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: algB2-name
+    elementType: text
+    bounds: [312, 330, 140, 20]
+    content: {fontSize: 14, bold: true, color: "$ink", wrap: false, text: 谱聚类}
+  - elementId: algB2-desc
+    elementType: text
+    bounds: [312, 352, 140, 30]
+    content: {fontSize: 10.5, color: "$muted", lineHeight: 1.35, text: 相似图、嵌入与划分}
+
+  - elementId: sepB2
+    elementType: shape
+    bounds: [460, 334, 1, 44]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: algB3-name
+    elementType: text
+    bounds: [472, 330, 150, 20]
+    content: {fontSize: 14, bold: true, color: "$ink", wrap: false, text: 模糊 C-Means}
+  - elementId: algB3-desc
+    elementType: text
+    bounds: [472, 352, 140, 30]
+    content: {fontSize: 10.5, color: "$muted", lineHeight: 1.35, text: 隶属度与模糊目标函数}
+
+  # ---- 右侧实拍图 ----
+  - elementId: selector-image
+    elementType: image
+    bounds: [648, 232, 256, 172]
+    src: media/algorithm-selector.png
+    fit: {mode: cover}
+    border: {style: solid, width: 1, color: "$hairline"}
+
+  - elementId: selector-caption
+    elementType: text
+    bounds: [648, 410, 256, 28]
+    content:
+      style: "$footnote"
+      text: 平台界面实拍：算法选择器中的六种算法（摄于 2026-10-10 演示环境）
+
+  # ---- 底部原则 ----
+  - elementId: principle-bar
+    elementType: shape
+    bounds: [56, 452, 4, 36]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+
+  - elementId: principle-text
+    elementType: text
+    bounds: [72, 450, 824, 40]
+    content:
+      fontSize: 12.5
+      color: "$ink"
+      lineHeight: 1.5
+      text: |
+        <p><strong>设计原则：</strong>确定性程序负责标签、中心与指标等算法事实；AI Tutor 引用这些事实组织教学解释，动作受权限与实验版本约束。</p>
+
+  - elementId: footer-rule
+    elementType: shape
+    bounds: [64, 506, 832, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: footnote
+    elementType: text
+    bounds: [64, 512, 700, 20]
+    content:
+      style: "$footnote"
+      wrap: false
+      text: 依据：产品需求文档与项目策划案（六种算法按教学深度分层设计）。
+
+  - elementId: page-num
+    elementType: text
+    bounds: [820, 512, 76, 14]
+    content:
+      style: "$footnote"
+      align: [right, top]
+      wrap: false
+      text: 03 / 08

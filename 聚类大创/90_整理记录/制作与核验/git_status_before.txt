@@ -1,0 +1,21 @@
+ M apps/web/next-env.d.ts
+?? apps/web/AGENTS.md
+?? apps/web/CLAUDE.md
+?? docs/阶段报告/S6/LOCAL_DIRECTORY_UPDATE_2026-10-09.md
+?? 聚类大创/.obsidian/app.json
+?? 聚类大创/.obsidian/appearance.json
+?? 聚类大创/.obsidian/core-plugins.json
+?? 聚类大创/.obsidian/workspace.json
+?? 聚类大创/90_整理记录/制作与核验/organize_materials.py
+?? 聚类大创/90_整理记录/制作与核验/survey-page-01.png
+?? 聚类大创/90_整理记录/制作与核验/survey-page-11.png
+?? 聚类大创/90_整理记录/整理前原始材料_20261016.zip
+?? 聚类大创/大创申报书框架.md
+?? 聚类大创/大创项目评估与选题分析报告.md
+?? 聚类大创/模拟答辩_专家质疑与项目不足台账.md
+?? 聚类大创/策划案.md
+?? 聚类大创/聚类智学五人组队与分工方案.md
+?? 聚类大创/聚类智学竞品分析报告.md
+?? 聚类大创/聚类智学项目策划案_优化稿.md
+?? 聚类大创/聚类智学项目计划案.md
+?? 聚类大创/高校学生学习痛点与期望调研分析.pdf

@@ -1,0 +1,213 @@
+pageType: content
+background:
+  type: solid
+  color: "$paper"
+elements:
+  - elementId: accent-bar
+    elementType: shape
+    bounds: [0, 0, 6, 540]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+
+  - elementId: eyebrow
+    elementType: text
+    bounds: [64, 30, 400, 16]
+    content:
+      style: "$eyebrow"
+      wrap: false
+      text: 05 · 研究设计
+
+  - elementId: title
+    elementType: text
+    bounds: [64, 50, 760, 36]
+    content:
+      style: "$pagetitle"
+      wrap: false
+      text: 可核验的教学机制与验证路径
+
+  - elementId: header-rule
+    elementType: shape
+    bounds: [64, 98, 832, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  # ---- 左：机制四条 ----
+  - elementId: mech1-num
+    elementType: text
+    bounds: [56, 118, 32, 28]
+    content: {fontFamily: 思源宋体, fontSize: 22, bold: true, color: "$primary", wrap: false, text: "1"}
+  - elementId: mech1-text
+    elementType: text
+    bounds: [96, 118, 448, 46]
+    content:
+      lineHeight: 1.4
+      text: |
+        <p><span style="font-size:13.5px; color:$ink;"><strong>证据来自学生主动提交</strong></span></p>
+        <p style="margin-top:3px"><span style="font-size:11px; color:$muted;">预测、解释与语义化操作；不凭点击或停顿推测情绪与能力</span></p>
+
+  - elementId: mech-rule1
+    elementType: shape
+    bounds: [96, 172, 448, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: mech2-num
+    elementType: text
+    bounds: [56, 184, 32, 28]
+    content: {fontFamily: 思源宋体, fontSize: 22, bold: true, color: "$primary", wrap: false, text: "2"}
+  - elementId: mech2-text
+    elementType: text
+    bounds: [96, 184, 448, 46]
+    content:
+      lineHeight: 1.4
+      text: |
+        <p><span style="font-size:13.5px; color:$ink;"><strong>程序核验实验事实</strong></span></p>
+        <p style="margin-top:3px"><span style="font-size:11px; color:$muted;">标签、中心与指标由确定性算法产生，学生可见回答依据</span></p>
+
+  - elementId: mech-rule2
+    elementType: shape
+    bounds: [96, 238, 448, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: mech3-num
+    elementType: text
+    bounds: [56, 250, 32, 28]
+    content: {fontFamily: 思源宋体, fontSize: 22, bold: true, color: "$primary", wrap: false, text: "3"}
+  - elementId: mech3-text
+    elementType: text
+    bounds: [96, 250, 448, 46]
+    content:
+      lineHeight: 1.4
+      text: |
+        <p><span style="font-size:13.5px; color:$ink;"><strong>教学动作受权限约束</strong></span></p>
+        <p style="margin-top:3px"><span style="font-size:11px; color:$muted;">实验版本锚定、动作白名单；修改数据或参数须经学生确认</span></p>
+
+  - elementId: mech-rule3
+    elementType: shape
+    bounds: [96, 304, 448, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: mech4-num
+    elementType: text
+    bounds: [56, 316, 32, 28]
+    content: {fontFamily: 思源宋体, fontSize: 22, bold: true, color: "$primary", wrap: false, text: "4"}
+  - elementId: mech4-text
+    elementType: text
+    bounds: [96, 316, 448, 46]
+    content:
+      lineHeight: 1.4
+      text: |
+        <p><span style="font-size:13.5px; color:$ink;"><strong>干预后再检查</strong></span></p>
+        <p style="margin-top:3px"><span style="font-size:11px; color:$muted;">正式测评关闭 Tutor，用未见案例评价迁移而非重复练习</span></p>
+
+  - elementId: mech-bound-bar
+    elementType: shape
+    bounds: [56, 392, 4, 40]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+
+  - elementId: mech-bound-text
+    elementType: text
+    bounds: [72, 390, 472, 44]
+    content:
+      fontSize: 12
+      color: "$ink"
+      lineHeight: 1.5
+      text: |
+        <p><strong>说明：</strong>上述机制降低受约束事实与动作的风险；教学类比与自由语言解释仍需人工评审，机制不保证完全消除错误。</p>
+
+  # ---- 右：验证路径 ----
+  - elementId: path-label
+    elementType: text
+    bounds: [592, 116, 312, 18]
+    content:
+      fontSize: 12.5
+      bold: true
+      color: "$ink"
+      wrap: false
+      text: 下一步验证路径
+
+  - elementId: path-line
+    elementType: shape
+    bounds: [600, 154, 2, 268]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: path-node1
+    elementType: shape
+    bounds: [595, 144, 12, 12]
+    shapeName: ellipse
+    fill: {type: solid, color: "$primary"}
+
+  - elementId: path-step1
+    elementType: text
+    bounds: [620, 140, 284, 56]
+    content:
+      lineHeight: 1.4
+      text: |
+        <p><span style="font-size:13.5px; color:$ink;"><strong>教师审核</strong></span></p>
+        <p style="margin-top:3px"><span style="font-size:11px; color:$muted;">误概念、对照案例与解释评分量表（审核人待确定）</span></p>
+
+  - elementId: path-node2
+    elementType: shape
+    bounds: [595, 232, 12, 12]
+    shapeName: ellipse
+    fill: {type: solid, color: "$primary"}
+
+  - elementId: path-step2
+    elementType: text
+    bounds: [620, 228, 284, 56]
+    content:
+      lineHeight: 1.4
+      text: |
+        <p><span style="font-size:13.5px; color:$ink;"><strong>可用性预测试</strong></span></p>
+        <p style="margin-top:3px"><span style="font-size:11px; color:$muted;">8–12 人（拟议目标，尚未招募）</span></p>
+
+  - elementId: path-node3
+    elementType: shape
+    bounds: [595, 320, 12, 12]
+    shapeName: ellipse
+    fill: {type: solid, color: "$primary"}
+
+  - elementId: path-step3
+    elementType: text
+    bounds: [620, 316, 284, 72]
+    content:
+      lineHeight: 1.4
+      text: |
+        <p><span style="font-size:13.5px; color:$ink;"><strong>正式比较</strong></span></p>
+        <p style="margin-top:3px"><span style="font-size:11px; color:$muted;">冻结条件、样本与评分规则后实施，在无 Tutor 辅助下评价未见场景</span></p>
+
+  - elementId: path-caveat
+    elementType: text
+    bounds: [592, 412, 312, 56]
+    content:
+      fontSize: 11.5
+      color: "$muted"
+      lineHeight: 1.5
+      text: 教学效果与因果结论依据实际研究数据判断；预测试人数为拟议目标，不代表已招募。
+
+  - elementId: footer-rule
+    elementType: shape
+    bounds: [64, 506, 832, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: footnote
+    elementType: text
+    bounds: [64, 512, 700, 20]
+    content:
+      style: "$footnote"
+      wrap: false
+      text: 依据：研究方案、课程矩阵与产品需求文档；竞品与论文优先权结论以正式检索为准。
+
+  - elementId: page-num
+    elementType: text
+    bounds: [820, 512, 76, 14]
+    content:
+      style: "$footnote"
+      align: [right, top]
+      wrap: false
+      text: 06 / 08

@@ -1,0 +1,152 @@
+pageType: final
+background:
+  type: solid
+  color: "$paper"
+elements:
+  - elementId: accent-bar
+    elementType: shape
+    bounds: [0, 0, 6, 540]
+    shapeName: rect
+    fill: {type: solid, color: "$primary"}
+
+  - elementId: eyebrow
+    elementType: text
+    bounds: [64, 30, 400, 16]
+    content:
+      style: "$eyebrow"
+      wrap: false
+      text: 07 · 待确认
+
+  - elementId: title
+    elementType: text
+    bounds: [64, 50, 760, 36]
+    content:
+      style: "$pagetitle"
+      wrap: false
+      text: 提请导师确认的四项事项
+
+  - elementId: header-rule
+    elementType: shape
+    bounds: [64, 98, 832, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: q1-num
+    elementType: text
+    bounds: [56, 124, 52, 32]
+    content: {fontFamily: 思源宋体, fontSize: 25, bold: true, color: "$primary", wrap: false, text: "01"}
+  - elementId: q1-text
+    elementType: text
+    bounds: [118, 126, 786, 48]
+    content:
+      lineHeight: 1.45
+      text: |
+        <p><span style="font-size:15px; color:$ink;"><strong>首批知识点</strong></span></p>
+        <p style="margin-top:2px"><span style="font-size:11.5px; color:$muted;">是否优先以「K-Means 初始化与收敛」作为首个试用案例？</span></p>
+
+  - elementId: q-rule1
+    elementType: shape
+    bounds: [118, 184, 786, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: q2-num
+    elementType: text
+    bounds: [56, 200, 52, 32]
+    content: {fontFamily: 思源宋体, fontSize: 25, bold: true, color: "$primary", wrap: false, text: "02"}
+  - elementId: q2-text
+    elementType: text
+    bounds: [118, 202, 786, 48]
+    content:
+      lineHeight: 1.45
+      text: |
+        <p><span style="font-size:15px; color:$ink;"><strong>内容与量规</strong></span></p>
+        <p style="margin-top:2px"><span style="font-size:11.5px; color:$muted;">误概念、对照案例与解释评分规则由谁审核？</span></p>
+
+  - elementId: q-rule2
+    elementType: shape
+    bounds: [118, 260, 786, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: q3-num
+    elementType: text
+    bounds: [56, 276, 52, 32]
+    content: {fontFamily: 思源宋体, fontSize: 25, bold: true, color: "$primary", wrap: false, text: "03"}
+  - elementId: q3-text
+    elementType: text
+    bounds: [118, 278, 786, 48]
+    content:
+      lineHeight: 1.45
+      text: |
+        <p><span style="font-size:15px; color:$ink;"><strong>试用与授权</strong></span></p>
+        <p style="margin-top:2px"><span style="font-size:11.5px; color:$muted;">在哪门课程、何时试用，需要哪些授权与审批？</span></p>
+
+  - elementId: q-rule3
+    elementType: shape
+    bounds: [118, 336, 786, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: q4-num
+    elementType: text
+    bounds: [56, 352, 52, 32]
+    content: {fontFamily: 思源宋体, fontSize: 25, bold: true, color: "$primary", wrap: false, text: "04"}
+  - elementId: q4-text
+    elementType: text
+    bounds: [118, 354, 786, 48]
+    content:
+      lineHeight: 1.45
+      text: |
+        <p><span style="font-size:15px; color:$ink;"><strong>下次阶段检查</strong></span></p>
+        <p style="margin-top:2px"><span style="font-size:11.5px; color:$muted;">何时检查，需提交哪些演示、缺陷与研究证据？</span></p>
+
+  - elementId: closing-rule
+    elementType: shape
+    bounds: [56, 424, 848, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: closing-text
+    elementType: text
+    bounds: [56, 440, 620, 48]
+    content:
+      lineHeight: 1.5
+      text: |
+        <p><span style="font-size:14px; color:$ink;"><strong>会后按确认结果固定负责人、约定日期与验收产物</strong></span></p>
+        <p style="margin-top:3px"><span style="font-size:11.5px; color:$muted;">申报级别、经费与周期等字段以学校正式通知为准</span></p>
+
+  - elementId: closing-thanks
+    elementType: text
+    bounds: [648, 444, 256, 28]
+    content:
+      fontFamily: 思源宋体
+      fontSize: 17
+      bold: true
+      color: "$primary"
+      align: [right, top]
+      wrap: false
+      text: 恳请各位老师、同学批评指正
+
+  - elementId: footer-rule
+    elementType: shape
+    bounds: [64, 506, 832, 1]
+    shapeName: rect
+    fill: {type: solid, color: "$hairline"}
+
+  - elementId: footnote
+    elementType: text
+    bounds: [64, 512, 700, 20]
+    content:
+      style: "$footnote"
+      wrap: false
+      text: 会后纪要内容：决定事项、负责人、约定日期与验收产物。
+
+  - elementId: page-num
+    elementType: text
+    bounds: [820, 512, 76, 14]
+    content:
+      style: "$footnote"
+      align: [right, top]
+      wrap: false
+      text: 08 / 08

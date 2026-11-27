@@ -1,0 +1,25 @@
+{
+  "files": [
+    {
+      "path": "apps/web/next-env.d.ts",
+      "status": " M",
+      "sha256": "b8b3a344484b959af5e4e3fc1a1609dac3cb9ece0cdeb6c145be29bc4c491000"
+    },
+    {
+      "path": "apps/web/AGENTS.md",
+      "status": "??",
+      "sha256": "63f2c50380ed6303237cce215ce27af1d620d094c215e28d1b1538a3c070e3bb"
+    },
+    {
+      "path": "apps/web/CLAUDE.md",
+      "status": "??",
+      "sha256": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49"
+    },
+    {
+      "path": "docs/阶段报告/S6/LOCAL_DIRECTORY_UPDATE_2026-10-09.md",
+      "status": "??",
+      "sha256": "00215b1655eaa7a6aa9962d7531a10914eb89e8664fdf9a9026e28d60bd10239"
+    }
+  ],
+  "tracked_diff_sha256": "0f8c63b49a35b36ee4f8d8989bae74bfd7ad3bff8d89692e4cc7e04820904873"
+}
